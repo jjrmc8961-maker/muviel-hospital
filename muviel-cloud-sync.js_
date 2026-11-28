@@ -1,0 +1,216 @@
+/**
+ * MUVIEL · Sincronización en la Red Hospitalaria (Firebase Firestore)
+ * Proyecto: muvielgest
+ */
+(function () {
+    // 1. Limpia cachés antiguos del Service Worker para asegurar que Netlify cargue siempre lo último
+    if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.getRegistrations().then(regs => {
+            regs.forEach(r => r.update());
+        });
+    }
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAIdA7L8GxSwPOUcibhQNdGyvoq8ZdwvIs",
+        authDomain: "muvielgest.firebaseapp.com",
+        projectId: "muvielgest",
+        storageBucket: "muvielgest.firebasestorage.app",
+        messagingSenderId: "12277752070",
+        appId: "1:12277752070:web:c1d73d1390a3c3a73c3e87",
+        measurementId: "G-JHNT9GF7DF"
+    };
+
+    const COLECCION_RAIZ = "muviel_red_hospitalaria_v1";
+    const LLAVES_BASE = [
+        "MUVIEL_GLOBAL_INSTITUCIONES_V1",
+        "muviel_areas_hospitalarias_v1",
+        "muviel_protocolo_qx_registros",
+        "muviel_consentimientos_v1",
+        "ceye_charolas_subesp_v1",
+        "ceye_pedidos_quirurgicos_v1",
+        "muviel_carros_rojos_v1",
+        "muviel_personal_hospitalario_v1",
+        "muviel_bitacora_movilidad_v1"
+    ];
+
+    let db = null;
+    let aplicandoDesdeNube = false;
+    let timersDebounce = {};
+
+    // Acceso crudo real al Storage del navegador (sin prefijos dobles)
+    const rawGet = Storage.prototype.getItem.bind(localStorage);
+    const rawSet = Storage.prototype.setItem.bind(localStorage);
+
+    function esLlaveSincronizable(k) {
+        if (!k) return false;
+        if (LLAVES_BASE.includes(k)) return true;
+        return LLAVES_BASE.some(base => k.endsWith("_" + base));
+    }
+
+    function docIdDeLlave(k) {
+        return k.replace(/[^a-zA-Z0-9_-]/g, "_");
+    }
+
+    function actualizarBadge(texto, colorFondo) {
+        let badge = document.getElementById("muviel-cloud-badge");
+        if (!badge && document.body) {
+            badge = document.createElement("button");
+            badge.type = "button";
+            badge.id = "muviel-cloud-badge";
+            badge.title = "Tocar para forzar sincronización con la nube";
+            badge.onclick = () => forzarSincronizacionCompleta();
+            badge.style.cssText = "position:fixed;bottom:12px;right:12px;z-index:99999;color:#fff;font-size:11px;font-weight:800;padding:6px 13px;border-radius:9999px;border:1px solid rgba(255,255,255,0.3);box-shadow:0 4px 14px rgba(0,0,0,0.35);cursor:pointer;";
+            document.body.appendChild(badge);
+        }
+        if (badge) {
+            badge.textContent = texto;
+            badge.style.background = colorFondo || "#0f172a";
+        }
+    }
+
+    function subirLlaveANube(llaveCompleta, valorString) {
+        if (!db || aplicandoDesdeNube || !esLlaveSincronizable(llaveCompleta) || !valorString) return;
+        const docId = docIdDeLlave(llaveCompleta);
+        clearTimeout(timersDebounce[docId]);
+        timersDebounce[docId] = setTimeout(async () => {
+            try {
+                await db.collection(COLECCION_RAIZ).doc(docId).set({
+                    key: llaveCompleta,
+                    payload: valorString,
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                }, { merge: true });
+                actualizarBadge("🟢 Red Activa · Sincronizado", "#065f46");
+            } catch (err) {
+                console.error("Error subiendo a Firestore:", err);
+                actualizarBadge("🔴 Error Nube (Tocar)", "#991b1b");
+            }
+        }, 300);
+    }
+
+    // Intercepta cualquier guardado en localStorage (con o sin prefijo de institución)
+    const prevSetItem = localStorage.setItem.bind(localStorage);
+    localStorage.setItem = function (k, v) {
+        prevSetItem(k, v);
+        // Busca la llave real guardada en el navegador
+        for (let i = 0; i < localStorage.length; i++) {
+            const realKey = localStorage.key(i);
+            if (realKey === k || realKey.endsWith("_" + k)) {
+                subirLlaveANube(realKey, rawGet(realKey));
+            }
+        }
+    };
+
+    function refrescarInterfazActiva() {
+        try {
+            if (typeof areasHospitalarias !== "undefined") {
+                const rawAreas = localStorage.getItem("muviel_areas_hospitalarias_v1");
+                if (rawAreas) {
+                    const parsed = JSON.parse(rawAreas);
+                    if (Array.isArray(parsed)) {
+                        areasHospitalarias.length = 0;
+                        parsed.forEach(a => areasHospitalarias.push(a));
+                    }
+                }
+            }
+            if (typeof actualizarDashboardMacro === "function") {
+                actualizarDashboardMacro();
+            }
+            if (typeof areaSeleccionadaId !== "undefined" && areaSeleccionadaId && typeof areasHospitalarias !== "undefined") {
+                const areaActiva = areasHospitalarias.find(a => a.id === areaSeleccionadaId);
+                if (areaActiva && typeof renderCensoGridArea === "function") {
+                    renderCensoGridArea(areaActiva);
+                }
+            }
+        } catch (e) {
+            console.warn("Refresco UI:", e);
+        }
+    }
+
+    async function forzarSincronizacionCompleta() {
+        if (!db) return;
+        actualizarBadge("🟡 Sincronizando...", "#92400e");
+        try {
+            // 1. Descarga todo lo que haya en Firestore
+            const snap = await db.collection(COLECCION_RAIZ).get();
+            const enNube = new Map();
+            snap.forEach(doc => {
+                const d = doc.data();
+                if (d && d.key && typeof d.payload === "string") {
+                    enNube.set(d.key, d.payload);
+                    if (rawGet(d.key) !== d.payload) {
+                        aplicandoDesdeNube = true;
+                        rawSet(d.key, d.payload);
+                        aplicandoDesdeNube = false;
+                    }
+                }
+            });
+
+            // 2. Sube cualquier dato local que aún no esté en Firestore
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                const val = rawGet(k);
+                if (esLlaveSincronizable(k) && val && !enNube.has(k)) {
+                    await db.collection(COLECCION_RAIZ).doc(docIdDeLlave(k)).set({
+                        key: k,
+                        payload: val,
+                        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    }, { merge: true });
+                }
+            }
+
+            refrescarInterfazActiva();
+            actualizarBadge("🟢 Red Activa · Sincronizado", "#065f46");
+        } catch (e) {
+            console.error(e);
+            actualizarBadge("🔴 Error de Red", "#991b1b");
+        }
+    }
+
+    function iniciarFirebase() {
+        if (!window.firebase) return;
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        db = firebase.firestore();
+        actualizarBadge("🟡 Conectando...", "#92400e");
+
+        // Escucha en tiempo real
+        db.collection(COLECCION_RAIZ).onSnapshot((snapshot) => {
+            let cambioDetectado = false;
+            snapshot.docChanges().forEach((change) => {
+                if (change.type === "added" || change.type === "modified") {
+                    const data = change.doc.data();
+                    if (!data || !data.key || typeof data.payload !== "string") return;
+                    if (rawGet(data.key) !== data.payload) {
+                        aplicandoDesdeNube = true;
+                        rawSet(data.key, data.payload);
+                        aplicandoDesdeNube = false;
+                        cambioDetectado = true;
+                    }
+                }
+            });
+
+            actualizarBadge("🟢 Red Activa · Sincronizado", "#065f46");
+            if (cambioDetectado) {
+                refrescarInterfazActiva();
+            }
+        }, (err) => {
+            console.error("Firestore error:", err);
+            actualizarBadge("🔴 Revisa Reglas Firebase", "#991b1b");
+        });
+
+        // Ejecuta sincronización inicial bidireccional a los 800ms de abrir
+        setTimeout(forzarSincronizacionCompleta, 800);
+    }
+
+    function cargarScript(src, cb) {
+        const s = document.createElement("script");
+        s.src = src;
+        s.onload = cb;
+        document.head.appendChild(s);
+    }
+
+    cargarScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js", function () {
+        cargarScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js", iniciarFirebase);
+    });
+})();
