@@ -6908,7 +6908,184 @@ function cerrarConsolaJefatura() {
             }
         }      
     </script>
-    <script src="muviel-cloud-sync.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script>
+    (function () {
+        const firebaseConfig = {
+            apiKey: "AIzaSyAIdA7L8GxSwPOUcibhQNdGyvoq8ZdwvIs",
+            authDomain: "muvielgest.firebaseapp.com",
+            projectId: "muvielgest",
+            storageBucket: "muvielgest.firebasestorage.app",
+            messagingSenderId: "12277752070",
+            appId: "1:12277752070:web:c1d73d1390a3c3a73c3e87",
+            measurementId: "G-JHNT9GF7DF"
+        };
+
+        const COLECCION_RAIZ = "muviel_red_hospitalaria_v1";
+        const LLAVES_BASE = [
+            "MUVIEL_GLOBAL_INSTITUCIONES_V1",
+            "muviel_areas_hospitalarias_v1",
+            "muviel_protocolo_qx_registros",
+            "muviel_consentimientos_v1",
+            "ceye_charolas_subesp_v1",
+            "ceye_pedidos_quirurgicos_v1",
+            "muviel_carros_rojos_v1",
+            "muviel_personal_hospitalario_v1",
+            "muviel_bitacora_movilidad_v1"
+        ];
+
+        let db = null;
+        let aplicandoDesdeNube = false;
+        let timersDebounce = {};
+
+        const rawGet = Storage.prototype.getItem.bind(localStorage);
+        const rawSet = Storage.prototype.setItem.bind(localStorage);
+
+        function esLlaveSincronizable(k) {
+            if (!k) return false;
+            return LLAVES_BASE.includes(k) || LLAVES_BASE.some(base => k.endsWith("_" + base));
+        }
+
+        function docIdDeLlave(k) {
+            return k.replace(/[^a-zA-Z0-9_-]/g, "_");
+        }
+
+        function actualizarBadge(texto, colorFondo) {
+            let badge = document.getElementById("muviel-cloud-badge");
+            if (!badge && document.body) {
+                badge = document.createElement("button");
+                badge.type = "button";
+                badge.id = "muviel-cloud-badge";
+                badge.onclick = () => forzarSincronizacionCompleta();
+                badge.style.cssText = "position:fixed;bottom:14px;right:14px;z-index:999999;color:#fff;font-size:11px;font-weight:800;padding:7px 14px;border-radius:9999px;border:1px solid rgba(255,255,255,0.35);box-shadow:0 4px 14px rgba(0,0,0,0.4);cursor:pointer;";
+                document.body.appendChild(badge);
+            }
+            if (badge) {
+                badge.textContent = texto;
+                badge.style.background = colorFondo || "#0f172a";
+            }
+        }
+
+        function subirLlaveANube(llaveCompleta, valorString) {
+            if (!db || aplicandoDesdeNube || !esLlaveSincronizable(llaveCompleta) || !valorString) return;
+            const docId = docIdDeLlave(llaveCompleta);
+            clearTimeout(timersDebounce[docId]);
+            timersDebounce[docId] = setTimeout(async () => {
+                try {
+                    await db.collection(COLECCION_RAIZ).doc(docId).set({
+                        key: llaveCompleta,
+                        payload: valorString,
+                        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    }, { merge: true });
+                    actualizarBadge("🟢 Red Activa · Sincronizado", "#065f46");
+                } catch (err) {
+                    actualizarBadge("🔴 Error Reglas Firebase", "#991b1b");
+                }
+            }, 300);
+        }
+
+        const prevSetItem = localStorage.setItem.bind(localStorage);
+        localStorage.setItem = function (k, v) {
+            prevSetItem(k, v);
+            for (let i = 0; i < localStorage.length; i++) {
+                const realKey = localStorage.key(i);
+                if (realKey === k || realKey.endsWith("_" + k)) {
+                    subirLlaveANube(realKey, rawGet(realKey));
+                }
+            }
+        };
+
+        function refrescarInterfazActiva() {
+            try {
+                if (typeof areasHospitalarias !== "undefined") {
+                    const rawAreas = localStorage.getItem("muviel_areas_hospitalarias_v1");
+                    if (rawAreas) {
+                        const parsed = JSON.parse(rawAreas);
+                        if (Array.isArray(parsed)) {
+                            areasHospitalarias.length = 0;
+                            parsed.forEach(a => areasHospitalarias.push(a));
+                        }
+                    }
+                }
+                if (typeof actualizarDashboardMacro === "function") actualizarDashboardMacro();
+                if (typeof areaSeleccionadaId !== "undefined" && areaSeleccionadaId && typeof areasHospitalarias !== "undefined") {
+                    const areaActiva = areasHospitalarias.find(a => a.id === areaSeleccionadaId);
+                    if (areaActiva && typeof renderCensoGridArea === "function") renderCensoGridArea(areaActiva);
+                }
+            } catch (e) {}
+        }
+
+        async function forzarSincronizacionCompleta() {
+            if (!db) return;
+            actualizarBadge("🟡 Sincronizando...", "#92400e");
+            try {
+                const snap = await db.collection(COLECCION_RAIZ).get();
+                const enNube = new Map();
+                snap.forEach(doc => {
+                    const d = doc.data();
+                    if (d && d.key && typeof d.payload === "string") {
+                        enNube.set(d.key, d.payload);
+                        if (rawGet(d.key) !== d.payload) {
+                            aplicandoDesdeNube = true;
+                            rawSet(d.key, d.payload);
+                            aplicandoDesdeNube = false;
+                        }
+                    }
+                });
+
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    const val = rawGet(k);
+                    if (esLlaveSincronizable(k) && val && !enNube.has(k)) {
+                        await db.collection(COLECCION_RAIZ).doc(docIdDeLlave(k)).set({
+                            key: k,
+                            payload: val,
+                            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                        }, { merge: true });
+                    }
+                }
+
+                refrescarInterfazActiva();
+                actualizarBadge("🟢 Red Activa · Sincronizado", "#065f46");
+            } catch (e) {
+                actualizarBadge("🔴 Error de Red", "#991b1b");
+            }
+        }
+
+        if (window.firebase) {
+            if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+            db = firebase.firestore();
+            actualizarBadge("🟡 Conectando Nube...", "#92400e");
+
+            db.collection(COLECCION_RAIZ).onSnapshot((snapshot) => {
+                let cambioDetectado = false;
+                snapshot.docChanges().forEach((change) => {
+                    if (change.type === "added" || change.type === "modified") {
+                        const data = change.doc.data();
+                        if (!data || !data.key || typeof data.payload !== "string") return;
+                        if (rawGet(data.key) !== data.payload) {
+                            aplicandoDesdeNube = true;
+                            rawSet(data.key, data.payload);
+                            aplicandoDesdeNube = false;
+                            cambioDetectado = true;
+                        }
+                    }
+                });
+
+                actualizarBadge("🟢 Red Activa · Sincronizado", "#065f46");
+                if (cambioDetectado) refrescarInterfazActiva();
+            }, () => {
+                actualizarBadge("🔴 Revisa Reglas Firebase", "#991b1b");
+            });
+
+            setTimeout(forzarSincronizacionCompleta, 800);
+        } else {
+            actualizarBadge("🔴 No cargó Firebase SDK", "#991b1b");
+        }
+    })();
+    </script>
 </body>
 </html>
+
 
