@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUVIEL | Clínica de Catéteres (NOM-022-SSA3)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- ENCABEZADO INSTITUCIONAL -->
+    <header class="bg-slate-900 text-white px-4 py-3 shadow-lg border-b border-teal-500/40 sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <a href="index.html" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-700 transition">
+                    ← Tablero Central
+                </a>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="bg-teal-600 text-white text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">NOM-022-SSA3-2012</span>
+                        <h1 class="text-base md:text-lg font-black tracking-tight">Clínica de Catéteres y Terapia de Infusión</h1>
+                    </div>
+                    <p id="subtitulo-institucion" class="text-[11px] text-slate-400 font-semibold">Cargando institución...</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <span id="badge-nube" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-amber-400">
+                    🟡 Conectando red...
+                </span>
+                <button onclick="exportarCSV()" class="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow transition">
+                    📊 Exportar Productividad
+                </button>
+                <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                    🖨️ Imprimir
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto p-4 space-y-5 flex-1">
+
+        <!-- TARJETAS DE PRODUCTIVIDAD Y DENOMINADORES NOM-045 -->
+        <section class="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div class="bg-white rounded-xl p-3.5 shadow-sm border border-slate-200">
+                <p class="text-[10px] font-extrabold text-slate-500 uppercase">Catéteres Activos</p>
+                <p id="kpi-activos" class="text-2xl font-black text-teal-700 mt-1">0</p>
+                <p class="text-[10px] text-slate-400 mt-0.5">En seguimiento clínico</p>
+            </div>
+            <div class="bg-white rounded-xl p-3.5 shadow-sm border border-indigo-200 bg-indigo-50/30">
+                <p class="text-[10px] font-extrabold text-indigo-700 uppercase">Días-CVC Acumulados</p>
+                <p id="kpi-dias-cvc" class="text-2xl font-black text-indigo-800 mt-1">0</p>
+                <p class="text-[10px] text-indigo-500 mt-0.5">Denominador UVEH NOM-045</p>
+            </div>
+            <div class="bg-white rounded-xl p-3.5 shadow-sm border border-amber-200 bg-amber-50/30">
+                <p class="text-[10px] font-extrabold text-amber-700 uppercase">Curación / Cambio Hoy</p>
+                <p id="kpi-alertas" class="text-2xl font-black text-amber-600 mt-1">0</p>
+                <p class="text-[10px] text-amber-600 mt-0.5">Apósito o circuito vencido</p>
+            </div>
+            <div class="bg-white rounded-xl p-3.5 shadow-sm border border-slate-200">
+                <p class="text-[10px] font-extrabold text-slate-500 uppercase">Curaciones Realizadas</p>
+                <p id="kpi-curaciones" class="text-2xl font-black text-slate-800 mt-1">0</p>
+                <p class="text-[10px] text-slate-400 mt-0.5">Productividad acumulada</p>
+            </div>
+            <div class="bg-white rounded-xl p-3.5 shadow-sm border border-rose-200 bg-rose-50/30 col-span-2 md:col-span-1">
+                <p class="text-[10px] font-extrabold text-rose-700 uppercase">Retiros c/ Complicación</p>
+                <p id="kpi-complicaciones" class="text-2xl font-black text-rose-600 mt-1">0</p>
+                <p class="text-[10px] text-rose-500 mt-0.5">Flebitis / Obstrucción / BRC</p>
+            </div>
+        </section>
+
+        <!-- RADAR AUTOMÁTICO DE PACIENTES EN ÁREAS HOSPITALARIAS -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 no-print">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                    <h2 class="text-xs font-black uppercase text-slate-700 tracking-wide">📡 Radar de Pacientes en Pisos y Áreas Críticas</h2>
+                    <p class="text-[11px] text-slate-500">Pacientes hospitalizados actualmente en el censo. Haz clic en <strong>+ Asignar Acceso Vascular</strong> para vincular sin recapturar.</p>
+                </div>
+                <button onclick="cargarCensoHospitalario()" class="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg border border-slate-300">
+                    ↻ Actualizar Censo
+                </button>
+            </div>
+            <div id="radar-pacientes-piso" class="flex gap-2.5 overflow-x-auto pb-2 text-xs"></div>
+        </section>
+
+        <!-- FORMULARIO DE ALTA DE DISPOSITIVO VASCULAR (NOM-022-SSA3) -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 no-print">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-3">
+                <h2 class="text-sm font-black text-slate-800 uppercase">➕ Registrar Instalación / Vigilancia de Acceso Vascular</h2>
+                <span class="text-[10px] font-bold text-teal-700 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded">Apego NOM-022-SSA3-2012</span>
+            </div>
+
+            <form id="form-cateter" onsubmit="registrarCateter(event)" class="space-y-3">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Paciente (Nombre Completo)</label>
+                        <input type="text" id="cat-paciente" required placeholder="Nombre del paciente" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Expediente / Cama</label>
+                        <input type="text" id="cat-expediente" required placeholder="Ej. EXP-4521 · UCI-02" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold uppercase">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Servicio / Área</label>
+                        <select id="cat-servicio" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white">
+                            <option value="UCI / Terapia Intensiva">UCI / Terapia Intensiva</option>
+                            <option value="Urgencias y Choque">Urgencias y Choque</option>
+                            <option value="Cirugía General">Cirugía General</option>
+                            <option value="Onco-Médica / Quimioterapia">Onco-Médica / Quimioterapia</option>
+                            <option value="Hospitalización Adultos">Hospitalización Adultos</option>
+                            <option value="Pediatría">Pediatría</option>
+                            <option value="Clínica Ambulatoria">Clínica Ambulatoria</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Grupo Etario / Condición</label>
+                        <select id="cat-poblacion" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white">
+                            <option value="Adulto">Adulto Estándar</option>
+                            <option value="Adulto Mayor / Capital Agotado">Adulto Mayor / Capital Venoso Agotado</option>
+                            <option value="Pediátrico / Neonatal">Pediátrico / Neonatal</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Tipo de Acceso Vascular</label>
+                        <select id="cat-tipo" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-teal-800 bg-teal-50/40">
+                            <option value="CVC">Catéter Venoso Central (CVC)</option>
+                            <option value="PICC">Catéter Central de Inserción Periférica (PICC)</option>
+                            <option value="PUERTO">Catéter Puerto Subcutáneo (Implantable)</option>
+                            <option value="LINEA_MEDIA">Catéter Línea Media (Midline)</option>
+                            <option value="PERIFERICO">Catéter Venoso Periférico Corto</option>
+                            <option value="HEMODIALISIS">Catéter Mahurkar / Hemodiálisis</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Sitio Anatómico y Calibre</label>
+                        <input type="text" id="cat-sitio" required placeholder="Ej. Yugular Der. 7Fr / Basílica 4Fr" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Fecha y Hora Instalación</label>
+                        <input type="datetime-local" id="cat-fecha-inst" required class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Tipo de Fijación / Apósito</label>
+                        <select id="cat-aposito" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+                            <option value="TRANSPARENTE">Apósito Transparente Semipermeable (Curación c/7 días)</option>
+                            <option value="GASA">Gasa Estéril y Adhesivo (Curación c/48 hrs)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Terapia / Circuito Infusión</label>
+                        <select id="cat-terapia" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+                            <option value="ESTANDAR">Soluciones / Medicamentos (Equipo c/72 hrs)</option>
+                            <option value="LIPIDOS_NPT">NPT / Lípidos / Hemoderivados (Equipo c/24 hrs)</option>
+                            <option value="QUIMIOTERAPIA">Citotóxicos / Quimioterapia (Equipo c/24 hrs)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- CHECKLIST DE INSTALACIÓN SEGURA NOM-022 -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    <p class="text-[10px] font-extrabold text-slate-700 uppercase mb-2">Verificación Obligatoria NOM-022-SSA3-2012 (Bundle de Inserción Segura):</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 text-[11px] font-semibold text-slate-700">
+                        <label class="flex items-center gap-1.5"><input type="checkbox" id="chk-barrera" checked class="rounded text-teal-600"> Barrera máxima / Higiene de manos</label>
+                        <label class="flex items-center gap-1.5"><input type="checkbox" id="chk-clorhexidina" checked class="rounded text-teal-600"> Antisepsia Clorhexidina 2% / Alcohol 70%</label>
+                        <label class="flex items-center gap-1.5"><input type="checkbox" id="chk-etiqueta" checked class="rounded text-teal-600"> Etiqueta con fecha, calibre y responsable</label>
+                        <label class="flex items-center gap-1.5"><input type="checkbox" id="chk-consentimiento" checked class="rounded text-teal-600"> Consentimiento informado (Numeral 7.1)</label>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <input type="text" id="cat-responsable" required placeholder="Nombre del profesional que instala / registra" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-full sm:w-80">
+                    <button type="submit" class="bg-teal-700 hover:bg-teal-800 text-white font-black text-xs px-5 py-2 rounded-xl shadow transition">
+                        ✓ Guardar Acceso Vascular y Sincronizar
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- TABLERO DE VIGILANCIA ACTIVA Y MANTENIMIENTO -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-black text-slate-800 uppercase">📋 Seguimiento Activo de Catéteres y Alertas NOM-022</h2>
+                    <p class="text-[11px] text-slate-500">Cálculo automático de días-catéter, próxima curación de sitio de inserción y cambio de circuito.</p>
+                </div>
+                <div class="flex gap-1.5 no-print">
+                    <button onclick="setFiltro('ACTIVOS')" id="btn-filtro-activos" class="px-3 py-1 rounded-lg text-xs font-bold bg-teal-700 text-white">Activos</button>
+                    <button onclick="setFiltro('ALERTAS')" id="btn-filtro-alertas" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">⚠️ Con Alerta</button>
+                    <button onclick="setFiltro('RETIRADOS')" id="btn-filtro-retirados" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Histórico / Retirados</button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-800 text-white text-[10px] uppercase">
+                            <th class="p-2.5">Paciente / Servicio</th>
+                            <th class="p-2.5">Dispositivo y Sitio</th>
+                            <th class="p-2.5 text-center">Días-Catéter</th>
+                            <th class="p-2.5">Estado Curación Apósito</th>
+                            <th class="p-2.5">Estado Circuito Infusión</th>
+                            <th class="p-2.5 text-center no-print">Acciones Clínicas</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-cateteres" class="divide-y divide-slate-200"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL DE RETIRO NORMATIVO (NUMERAL 6.4.6 - 6.4.9 NOM-022) -->
+    <div id="modal-retiro" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3">
+            <h3 class="text-sm font-black text-slate-800 uppercase border-b pb-2">🛑 Protocolo de Retiro de Catéter (NOM-022)</h3>
+            <input type="hidden" id="retiro-id">
+            <div>
+                <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Motivo del Retiro</label>
+                <select id="retiro-motivo" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                    <option value="FIN_TRATAMIENTO">Término de tratamiento / Alta hospitalaria (Sin complicación)</option>
+                    <option value="FLEBITIS">Complicación: Flebitis química / mecánica / infecciosa</option>
+                    <option value="OBSTRUCCION">Complicación: Obstrucción / Disfunción de lumen</option>
+                    <option value="SOSPECHA_BRC">Complicación: Sospecha de Bacteriemia (BRC · Se envía punta a cultivo)</option>
+                    <option value="EXTRAVASACION">Complicación: Extravasación / Infiltración</option>
+                    <option value="RECAMBIO_NORMATIVO">Recambio normativo (72 hrs periférico)</option>
+                </select>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 rounded-lg p-2.5 space-y-1.5 text-[11px] font-semibold text-amber-900">
+                <label class="flex items-center gap-1.5"><input type="checkbox" id="retiro-integridad" checked> Comprobada integridad completa de la punta (Num. 6.4.6)</label>
+                <label class="flex items-center gap-1.5"><input type="checkbox" id="retiro-sin-tijeras" checked> Retiro sin tijeras en material adhesivo (Num. 6.4.7)</label>
+                <label class="flex items-center gap-1.5"><input type="checkbox" id="retiro-cultivo"> Punta enviada a cultivo microbiológico (Num. 6.4.8)</label>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="cerrarModalRetiro()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700">Cancelar</button>
+                <button type="button" onclick="confirmarRetiro()" class="px-4 py-1.5 rounded-lg text-xs font-black bg-rose-700 text-white">Confirmar Retiro</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const sesion = JSON.parse(sessionStorage.getItem('MUVIEL_SESION_ACTIVA_V1') || localStorage.getItem('MUVIEL_SESION_ACTIVA_V1') || sessionStorage.getItem('muviel_sesion_activa_v1') || localStorage.getItem('muviel_sesion_activa_v1') || 'null');
+        const instCodigo = sesion?.institucionCodigo || 'HOSP-01';
+        const instNombre = sesion?.institucionNombre || 'Hospital General MUVIEL';
+        const usuarioNombre = sesion?.nombre || '';
+
+        document.getElementById('subtitulo-institucion').textContent = `${instNombre} (${instCodigo}) · Cumplimiento Normativo Terapia de Infusión`;
+        if (usuarioNombre) document.getElementById('cat-responsable').value = usuarioNombre;
+
+        const ahoraLocal = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        document.getElementById('cat-fecha-inst').value = ahoraLocal;
+
+        const KEY_CATETERES = `MUVIEL_INST_${instCodigo}_muviel_cateteres_v1`;
+        const KEY_AREAS = `MUVIEL_INST_${instCodigo}_muviel_areas_hospitalarias_v1`;
+
+        let filtroActual = 'ACTIVOS';
+
+        function obtenerCateteres() {
+            try { return JSON.parse(localStorage.getItem(KEY_CATETERES) || '[]'); }
+            catch { return []; }
+        }
+
+        function guardarCateteres(lista) {
+            localStorage.setItem(KEY_CATETERES, JSON.stringify(lista));
+            renderizarTodo();
+        }
+
+        function cargarCensoHospitalario() {
+            const contenedor = document.getElementById('radar-pacientes-piso');
+            let areas = [];
+            try { areas = JSON.parse(localStorage.getItem(KEY_AREAS) || '[]'); } catch {}
+
+            const pacientes = [];
+            areas.forEach(area => {
+                Object.entries(area.pacientes || {}).forEach(([camaId, p]) => {
+                    if (p && p.nombre) {
+                        pacientes.push({
+                            area: area.nombre || area.id,
+                            cama: camaId,
+                            nombre: p.nombre,
+                            expediente: p.expediente || 'S/E'
+                        });
+                    }
+                });
+            });
+
+            if (pacientes.length === 0) {
+                contenedor.innerHTML = `<div class="text-slate-400 italic py-2">No hay pacientes ocupando camas en el censo en este momento. Puedes registrar cualquier paciente manualmente abajo.</div>`;
+                return;
+            }
+
+            contenedor.innerHTML = pacientes.map(p => `
+                <div class="min-w-[230px] bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between shrink-0">
+                    <div>
+                        <div class="flex justify-between items-center text-[10px] font-black text-indigo-700 uppercase">
+                            <span>${p.area}</span>
+                            <span class="bg-indigo-100 px-1.5 py-0.5 rounded">${p.cama}</span>
+                        </div>
+                        <p class="font-bold text-slate-800 mt-1 truncate">${p.nombre}</p>
+                        <p class="text-[10px] text-slate-500">Exp: ${p.expediente}</p>
+                    </div>
+                    <button type="button" onclick="precargarPaciente('${p.nombre.replace(/'/g, "\\'")}', '${p.expediente} · ${p.cama}', '${p.area}')"
+                        class="mt-2 w-full bg-teal-600 hover:bg-teal-700 text-white text-[10px] font-bold py-1 rounded-lg transition">
+                        + Asignar Acceso Vascular
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function precargarPaciente(nombre, expCama, area) {
+            document.getElementById('cat-paciente').value = nombre;
+            document.getElementById('cat-expediente').value = expCama;
+            const sel = document.getElementById('cat-servicio');
+            for (let opt of sel.options) {
+                if (area.toLowerCase().includes(opt.value.split(' ')[0].toLowerCase())) {
+                    sel.value = opt.value;
+                    break;
+                }
+            }
+            document.getElementById('cat-sitio').focus();
+        }
+
+        function registrarCateter(e) {
+            e.preventDefault();
+            const fechaInst = document.getElementById('cat-fecha-inst').value;
+            const nuevo = {
+                id: 'CAT-' + Date.now(),
+                paciente: document.getElementById('cat-paciente').value.trim(),
+                expediente: document.getElementById('cat-expediente').value.trim().toUpperCase(),
+                servicio: document.getElementById('cat-servicio').value,
+                poblacion: document.getElementById('cat-poblacion').value,
+                tipo: document.getElementById('cat-tipo').value,
+                sitio: document.getElementById('cat-sitio').value.trim(),
+                fechaInstalacion: fechaInst,
+                ultimaCuracion: fechaInst,
+                ultimoCambioCircuito: fechaInst,
+                aposito: document.getElementById('cat-aposito').value,
+                terapia: document.getElementById('cat-terapia').value,
+                curacionesCount: 0,
+                responsable: document.getElementById('cat-responsable').value.trim(),
+                estado: 'ACTIVO',
+                fechaRetiro: null,
+                motivoRetiro: null,
+                cultivoEnviado: false
+            };
+
+            const lista = obtenerCateteres();
+            lista.unshift(nuevo);
+            guardarCateteres(lista);
+            e.target.reset();
+            document.getElementById('cat-fecha-inst').value = ahoraLocal;
+            if (usuarioNombre) document.getElementById('cat-responsable').value = usuarioNombre;
+        }
+
+        function evaluarCateter(c) {
+            const refFin = c.fechaRetiro ? new Date(c.fechaRetiro) : new Date();
+            const inst = new Date(c.fechaInstalacion);
+            const diasCateter = Math.max(1, Math.ceil((refFin - inst) / (1000 * 60 * 60 * 24)));
+
+            const hrsCuracion = (new Date() - new Date(c.ultimaCuracion)) / (1000 * 60 * 60);
+            const limiteCuracionHrs = c.aposito === 'GASA' ? 48 : 168;
+            const curacionVencida = c.estado === 'ACTIVO' && hrsCuracion >= limiteCuracionHrs;
+
+            const hrsCircuito = (new Date() - new Date(c.ultimoCambioCircuito)) / (1000 * 60 * 60);
+            const limiteCircuitoHrs = c.terapia === 'ESTANDAR' ? 72 : 24;
+            const circuitoVencido = c.estado === 'ACTIVO' && hrsCircuito >= limiteCircuitoHrs;
+
+            const hrsTotales = (new Date() - inst) / (1000 * 60 * 60);
+            const exencionPeriferico = c.poblacion !== 'Adulto';
+            const perifericoVencido = c.estado === 'ACTIVO' && c.tipo === 'PERIFERICO' && !exencionPeriferico && hrsTotales >= 72;
+
+            const esCentral = ['CVC', 'PICC', 'PUERTO', 'HEMODIALISIS'].includes(c.tipo);
+
+            return {
+                diasCateter,
+                curacionVencida,
+                hrsRestantesCuracion: Math.round(limiteCuracionHrs - hrsCuracion),
+                circuitoVencido,
+                hrsRestantesCircuito: Math.round(limiteCircuitoHrs - hrsCircuito),
+                perifericoVencido,
+                esCentral,
+                tieneAlerta: curacionVencida || circuitoVencido || perifericoVencido
+            };
+        }
+
+        function registrarCuracion(id) {
+            const lista = obtenerCateteres();
+            const idx = lista.findIndex(x => x.id === id);
+            if (idx === -1) return;
+            lista[idx].ultimaCuracion = new Date().toISOString();
+            lista[idx].curacionesCount = (lista[idx].curacionesCount || 0) + 1;
+            guardarCateteres(lista);
+        }
+
+        function registrarCambioCircuito(id) {
+            const lista = obtenerCateteres();
+            const idx = lista.findIndex(x => x.id === id);
+            if (idx === -1) return;
+            lista[idx].ultimoCambioCircuito = new Date().toISOString();
+            guardarCateteres(lista);
+        }
+
+        function abrirModalRetiro(id) {
+            document.getElementById('retiro-id').value = id;
+            document.getElementById('modal-retiro').classList.remove('hidden');
+            document.getElementById('modal-retiro').classList.add('flex');
+        }
+
+        function cerrarModalRetiro() {
+            document.getElementById('modal-retiro').classList.add('hidden');
+            document.getElementById('modal-retiro').classList.remove('flex');
+        }
+
+        function confirmarRetiro() {
+            const id = document.getElementById('retiro-id').value;
+            const motivo = document.getElementById('retiro-motivo').value;
+            const cultivo = document.getElementById('retiro-cultivo').checked || motivo === 'SOSPECHA_BRC';
+
+            const lista = obtenerCateteres();
+            const idx = lista.findIndex(x => x.id === id);
+            if (idx !== -1) {
+                lista[idx].estado = 'RETIRADO';
+                lista[idx].fechaRetiro = new Date().toISOString();
+                lista[idx].motivoRetiro = motivo;
+                lista[idx].cultivoEnviado = cultivo;
+                guardarCateteres(lista);
+            }
+            cerrarModalRetiro();
+        }
+
+        function setFiltro(f) {
+            filtroActual = f;
+            ['activos', 'alertas', 'retirados'].forEach(k => {
+                const btn = document.getElementById(`btn-filtro-${k}`);
+                btn.className = (k.toUpperCase() === f)
+                    ? 'px-3 py-1 rounded-lg text-xs font-bold bg-teal-700 text-white'
+                    : 'px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
+            });
+            renderizarTodo();
+        }
+
+        function renderizarTodo() {
+            const lista = obtenerCateteres();
+            let activos = 0, diasCvc = 0, alertas = 0, curaciones = 0, complicaciones = 0;
+
+            lista.forEach(c => {
+                const ev = evaluarCateter(c);
+                curaciones += (c.curacionesCount || 0);
+                if (ev.esCentral) diasCvc += ev.diasCateter;
+                if (c.estado === 'ACTIVO') {
+                    activos++;
+                    if (ev.tieneAlerta) alertas++;
+                } else if (c.motivoRetiro && !['FIN_TRATAMIENTO', 'RECAMBIO_NORMATIVO'].includes(c.motivoRetiro)) {
+                    complicaciones++;
+                }
+            });
+
+            document.getElementById('kpi-activos').textContent = activos;
+            document.getElementById('kpi-dias-cvc').textContent = diasCvc;
+            document.getElementById('kpi-alertas').textContent = alertas;
+            document.getElementById('kpi-curaciones').textContent = curaciones;
+            document.getElementById('kpi-complicaciones').textContent = complicaciones;
+
+            const filtrados = lista.filter(c => {
+                const ev = evaluarCateter(c);
+                if (filtroActual === 'ACTIVOS') return c.estado === 'ACTIVO';
+                if (filtroActual === 'ALERTAS') return c.estado === 'ACTIVO' && ev.tieneAlerta;
+                return c.estado !== 'ACTIVO';
+            });
+
+            const tbody = document.getElementById('tabla-cateteres');
+            if (filtrados.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400 font-semibold">No hay registros en esta vista.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtrados.map(c => {
+                const ev = evaluarCateter(c);
+                const badgeCuracion = c.estado !== 'ACTIVO'
+                    ? `<span class="text-slate-400">Retirado (${c.motivoRetiro})</span>`
+                    : ev.curacionVencida
+                        ? `<span class="bg-rose-100 text-rose-800 font-black px-2 py-0.5 rounded">⚠️ Curación vencida</span>`
+                        : `<span class="bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded">Vigente (${ev.hrsRestantesCuracion}h)</span>`;
+
+                const badgeCircuito = c.estado !== 'ACTIVO'
+                    ? `<span class="text-slate-400">—</span>`
+                    : ev.circuitoVencido
+                        ? `<span class="bg-amber-100 text-amber-800 font-black px-2 py-0.5 rounded">⚠️ Cambiar equipo</span>`
+                        : `<span class="bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded">OK (${ev.hrsRestantesCircuito}h)</span>`;
+
+                const alertaPerif = ev.perifericoVencido
+                    ? `<div class="mt-1 text-[10px] font-black text-rose-700">🛑 Superó 72h (Num. 6.12 NOM-022)</div>`
+                    : '';
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-2.5">
+                            <p class="font-black text-slate-800">${c.paciente}</p>
+                            <p class="text-[10px] text-slate-500 font-bold">${c.expediente} · ${c.servicio}</p>
+                        </td>
+                        <td class="p-2.5">
+                            <span class="font-black text-teal-800">${c.tipo}</span> · <span>${c.sitio}</span>
+                            <p class="text-[10px] text-slate-400">Inst: ${new Date(c.fechaInstalacion).toLocaleDateString()} · Curaciones: ${c.curacionesCount || 0}</p>
+                            ${alertaPerif}
+                        </td>
+                        <td class="p-2.5 text-center">
+                            <span class="inline-block bg-indigo-50 border border-indigo-200 text-indigo-800 font-black px-2.5 py-1 rounded-lg">${ev.diasCateter} d</span>
+                        </td>
+                        <td class="p-2.5">${badgeCuracion}</td>
+                        <td class="p-2.5">${badgeCircuito}</td>
+                        <td class="p-2.5 text-center no-print">
+                            ${c.estado === 'ACTIVO' ? `
+                                <div class="flex flex-wrap justify-center gap-1">
+                                    <button onclick="registrarCuracion('${c.id}')" class="bg-teal-600 hover:bg-teal-700 text-white text-[10px] font-bold px-2 py-1 rounded">🧼 Curación</button>
+                                    <button onclick="registrarCambioCircuito('${c.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold px-2 py-1 rounded">🔄 Equipo</button>
+                                    <button onclick="abrirModalRetiro('${c.id}')" class="bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold px-2 py-1 rounded">🛑 Retirar</button>
+                                </div>
+                            ` : `<span class="text-[10px] font-bold text-slate-400">${c.cultivoEnviado ? '🔬 Punta a Cultivo' : 'Cerrado'}</span>`}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function exportarCSV() {
+            const lista = obtenerCateteres();
+            const headers = ['ID', 'Paciente', 'Expediente', 'Servicio', 'Tipo', 'Sitio', 'FechaInstalacion', 'DiasCateter', 'Curaciones', 'Estado', 'MotivoRetiro', 'Cultivo'];
+            const rows = lista.map(c => {
+                const ev = evaluarCateter(c);
+                return [c.id, `"${c.paciente}"`, `"${c.expediente}"`, `"${c.servicio}"`, c.tipo, `"${c.sitio}"`, c.fechaInstalacion, ev.diasCateter, c.curacionesCount || 0, c.estado, c.motivoRetiro || '', c.cultivoEnviado ? 'SI' : 'NO'].join(',');
+            });
+            const blob = new Blob([headers.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Productividad_Cateteres_${instCodigo}_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+        }
+
+        cargarCensoHospitalario();
+        renderizarTodo();
+    </script>
+
+    <!-- SINCRONIZACIÓN EN TIEMPO REAL CON FIREBASE (MUVIELGEST) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAId47LBGxSwPOUcibhGNd3yvoq8ZdwvIs",
+            authDomain: "muvielgest.firebaseapp.com",
+            projectId: "muvielgest",
+            storageBucket: "muvielgest.firebasestorage.app",
+            messagingSenderId: "12277752970",
+            appId: "1:12277752970:web:c1d73d1398a3c3a73c3e87",
+            measurementId: "G-JHNT9GF7DF"
+        };
+
+        try {
+            const app = initializeApp(firebaseConfig);
+            const db = getFirestore(app);
+            const badge = document.getElementById('badge-nube');
+            const docIdDeLlave = (k) => k.replace(/[^a-zA-Z0-9_-]/g, "_");
+
+            function enlazarLlaveNube(llaveLocal, callbackAlRecibir) {
+                const ref = doc(db, "muviel_red_hospitalaria_v1", docIdDeLlave(llaveLocal));
+                let ignorarEco = false;
+
+                onSnapshot(ref, (snap) => {
+                    badge.textContent = "🟢 Red Activa · Sincronizado";
+                    badge.className = "text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-950 border border-emerald-600 text-emerald-300";
+                    if (snap.exists() && !ignorarEco) {
+                        const remoto = snap.data().payload;
+                        if (remoto && remoto !== localStorage.getItem(llaveLocal)) {
+                            localStorage.setItem(llaveLocal, remoto);
+                            callbackAlRecibir();
+                        }
+                    }
+                    ignorarEco = false;
+                });
+
+                const origSetItem = localStorage.setItem.bind(localStorage);
+                localStorage.setItem = function(k, v) {
+                    origSetItem(k, v);
+                    if (k === llaveLocal) {
+                        ignorarEco = true;
+                        setDoc(ref, { key: k, payload: v, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+                    }
+                };
+            }
+
+            enlazarLlaveNube(KEY_CATETERES, renderizarTodo);
+            enlazarLlaveNube(KEY_AREAS, cargarCensoHospitalario);
+        } catch (err) {
+            console.warn("Modo local sin red:", err);
+        }
+    </script>
+</body>
+</html>
