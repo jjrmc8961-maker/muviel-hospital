@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+   <script>
+(function() {
+    const KEY_INSTITUCIONES = 'MUVIEL_GLOBAL_INSTITUCIONES_V1';
+    const KEY_SESION = 'MUVIEL_SESION_ACTIVA_V1';
+    let sesionActual = null;
+    try { sesionActual = JSON.parse(sessionStorage.getItem(KEY_SESION) || localStorage.getItem(KEY_SESION)); } catch (e) {}
+    if (sesionActual && sesionActual.institucionCodigo) {
+        const prefijo = `MUVIEL_INST_${sesionActual.institucionCodigo}_`;
+        const _getItem = localStorage.getItem.bind(localStorage);
+        const _setItem = localStorage.setItem.bind(localStorage);
+        const _removeItem = localStorage.removeItem.bind(localStorage);
+        const esLlaveGlobal = (k) => k === KEY_INSTITUCIONES || k === KEY_SESION || k.startsWith('MUVIEL_INST_');
+        localStorage.getItem = function(k) { return esLlaveGlobal(k) ? _getItem(k) : _getItem(prefijo + k); };
+        localStorage.setItem = function(k, v) { return esLlaveGlobal(k) ? _setItem(k, v) : _setItem(prefijo + k, v); };
+        localStorage.removeItem = function(k) { return esLlaveGlobal(k) ? _removeItem(k) : _removeItem(prefijo + k); };
+    }
+})();
+</script> 
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUVIEL — Control y Auditoría de Carros Rojos</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        body { margin: 0; background: #f1f5f9; color: #0f172a; }
+        header { background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%); color: white; padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; box-shadow: 0 4px 12px rgba(127,29,29,0.25); }
+        header h1 { margin: 0; font-size: 1.15rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        header p { margin: 2px 0 0 0; font-size: 0.78rem; color: #fecaca; }
+        .container { max-width: 1320px; margin: 0 auto; padding: 1.25rem; }
+        .grid-carros { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+        .card-carro { background: white; border-radius: 1rem; border: 1px solid #e2e8f0; border-top: 5px solid #dc2626; padding: 1.1rem; box-shadow: 0 4px 10px rgba(0,0,0,0.04); display: flex; flex-direction: column; justify-content: space-between; gap: 0.85rem; }
+        .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; }
+        .sem-verde { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .sem-amarillo { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+        .sem-rojo { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .btn { border: none; border-radius: 0.55rem; padding: 0.55rem 0.9rem; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: 0.15s; }
+        .btn-red { background: #dc2626; color: white; }
+        .btn-red:hover { background: #b91c1c; }
+        .btn-dark { background: #1e293b; color: white; }
+        .btn-green { background: #15803d; color: white; }
+        .btn-amber { background: #d97706; color: white; }
+        .btn-outline { background: white; border: 1px solid #cbd5e1; color: #334155; }
+        .panel-detalle { background: white; border-radius: 1rem; border: 1px solid #cbd5e1; padding: 1.25rem; box-shadow: 0 10px 25px rgba(0,0,0,0.06); }
+        .cajon-box { border: 1px solid #e2e8f0; border-radius: 0.85rem; margin-bottom: 1.1rem; overflow: hidden; }
+        .cajon-header { background: #1e293b; color: white; padding: 0.65rem 1rem; font-weight: 800; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+        th { background: #f8fafc; color: #475569; text-align: left; padding: 0.55rem 0.7rem; border-bottom: 1px solid #e2e8f0; text-transform: uppercase; font-size: 0.68rem; }
+        td { padding: 0.55rem 0.7rem; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+        .lote-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; margin: 2px 0; font-weight: 600; flex-wrap: wrap; }
+        .check-turno { width: 20px; height: 20px; accent-color: #15803d; cursor: pointer; }
+        .kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+        .kpi-mini { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 0.7rem; }
+        @media print { .no-print { display: none !important; } body { background: white; } }
+    </style>
+</head>
+<body>
+    <header class="no-print">
+        <div>
+            <h1>🚑 Central de Carros Rojos — Trazabilidad por Lotes, Paloteo de Turno y Ciclo 7 Días</h1>
+            <p>Meta Operativa: 100% Semáforo Verde · Seguimiento Preventivo en Amarillo · Limpieza y Revisión Semanal Obligatoria</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-outline" onclick="crearNuevoCarroRojo()">+ Alta Nuevo Carro Rojo</button>
+            <button class="btn btn-dark" onclick="window.print()">🖨️ Imprimir Bitácora</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- VISTA GENERAL: FICHAS DE CARROS ROJOS CON CONTADOR DE DÍAS AL VENCIMIENTO Y LIMPIEZA 7 DÍAS -->
+        <div id="grid-carros-rojos" class="grid-carros"></div>
+
+        <!-- PANEL DETALLADO DEL CARRO SELECCIONADO -->
+        <div id="panel-auditoria-carro" class="panel-detalle" style="display:none;"></div>
+    </div>
+
+    <script>
+        const STORAGE_KEY_CARROS = 'muviel_carros_rojos_v2';
+        let carrosRojos = [];
+        let carroActivoId = null;
+
+        function fechaEnDias(dias) {
+            const d = new Date();
+            d.setDate(d.getDate() + dias);
+            return d.toISOString().split('T')[0];
+        }
+
+        function diasRestantes(fechaStr) {
+            if (!fechaStr) return 999;
+            const hoy = new Date();
+            hoy.setHours(0, 0, 0, 0);
+            const cad = new Date(fechaStr + 'T00:00:00');
+            return Math.round((cad - hoy) / (1000 * 60 * 60 * 24));
+        }
+
+        function diasDesde(fechaStr) {
+            if (!fechaStr) return 99;
+            const hoy = new Date();
+            hoy.setHours(0, 0, 0, 0);
+            const f = new Date(fechaStr + 'T00:00:00');
+            return Math.max(0, Math.round((hoy - f) / (1000 * 60 * 60 * 24)));
+        }
+
+        function semaforoPorDias(dias) {
+            if (dias < 0) return { clase: 'sem-rojo', nivel: 3, texto: `VENCIDO (hace ${Math.abs(dias)}d)` };
+            if (dias <= 90) return { clase: 'sem-amarillo', nivel: 2, texto: `⏳ ${dias} días (Seguimiento)` };
+            return { clase: 'sem-verde', nivel: 1, texto: `✅ ${dias} días (Vigente)` };
+        }
+
+        const PLANTILLA_BASE_CARROS = [
+            {
+                id: 'CR-UCI-01',
+                nombre: 'Carro Rojo 1 — UCI Adulto',
+                servicio: 'Unidad de Cuidados Intensivos',
+                ubicacion: 'Central de Enfermería UCI',
+                candadoActual: 'SEAL-88412',
+                desfibrilador: { equipo: 'Philips HeartStart XL+ (S/N: DF-88219)', testEnergia200J: true, paletasOk: true },
+                tanqueO2: { psi: 1800, capacidadMaxPSI: 2000, manometroOk: true },
+                ultimaLimpieza7d: fechaEnDias(-3),
+                responsableLimpieza: 'Elena Rostova (Lic. Enf.)',
+                bitacoraTurnos: [],
+                cajones: [
+                    {
+                        numero: 1,
+                        titulo: 'Cajón 1: Fármacos de Paro y Reanimación',
+                        insumos: [
+                            { id: 'F01', nombre: 'Epinefrina (Adrenalina) 1mg/1mL', req: 10, verificadoTurno: true, lotes: [{ lote: 'L-9921', cant: 10, caducidad: fechaEnDias(280) }] },
+                            { id: 'F02', nombre: 'Amiodarona 150mg/3mL', req: 6, verificadoTurno: true, lotes: [{ lote: 'AM-4410', cant: 2, caducidad: fechaEnDias(35) }, { lote: 'AM-5012', cant: 4, caducidad: fechaEnDias(240) }] },
+                            { id: 'F03', nombre: 'Atropina 1mg/1mL', req: 10, verificadoTurno: true, lotes: [{ lote: 'AT-1020', cant: 10, caducidad: fechaEnDias(195) }] },
+                            { id: 'F04', nombre: 'Bicarbonato de Sodio 0.75g (8.9%)', req: 10, verificadoTurno: true, lotes: [{ lote: 'BC-8812', cant: 10, caducidad: fechaEnDias(65) }] },
+                            { id: 'F05', nombre: 'Sulfato de Magnesio 1g/10mL', req: 4, verificadoTurno: true, lotes: [{ lote: 'SM-7340', cant: 4, caducidad: fechaEnDias(210) }] },
+                            { id: 'F06', nombre: 'Gluconato de Calcio 10% 1g', req: 4, verificadoTurno: true, lotes: [{ lote: 'GC-3109', cant: 4, caducidad: fechaEnDias(310) }] },
+                            { id: 'F07', nombre: 'Lidocaína 2% s/epinefrina 50mL', req: 2, verificadoTurno: true, lotes: [{ lote: 'LD-2091', cant: 2, caducidad: fechaEnDias(180) }] },
+                            { id: 'F08', nombre: 'Norepinefrina 4mg/4mL', req: 4, verificadoTurno: true, lotes: [{ lote: 'NR-9012', cant: 4, caducidad: fechaEnDias(150) }] },
+                            { id: 'F09', nombre: 'Dopamina 200mg/5mL', req: 4, verificadoTurno: true, lotes: [{ lote: 'DP-5511', cant: 4, caducidad: fechaEnDias(220) }] },
+                            { id: 'F10', nombre: 'Midazolam 15mg/3mL', req: 4, verificadoTurno: true, lotes: [{ lote: 'MZ-6610', cant: 4, caducidad: fechaEnDias(260) }] },
+                            { id: 'F11', nombre: 'Hidrocortisona 100mg / 500mg', req: 4, verificadoTurno: true, lotes: [{ lote: 'HC-1190', cant: 4, caducidad: fechaEnDias(300) }] },
+                            { id: 'F12', nombre: 'Furosemida 20mg/2mL', req: 5, verificadoTurno: true, lotes: [{ lote: 'FR-4402', cant: 5, caducidad: fechaEnDias(190) }] }
+                        ]
+                    },
+                    {
+                        numero: 2,
+                        titulo: 'Cajón 2: Vía Aérea e Intubación',
+                        insumos: [
+                            { id: 'VA01', nombre: 'Mango Laringoscopio Adulto c/pilas y foco', req: 2, verificadoTurno: true, lotes: [{ lote: 'EQ-LR01', cant: 2, caducidad: fechaEnDias(540) }] },
+                            { id: 'VA02', nombre: 'Hojas Curvas Macintosh (#2, #3, #4)', req: 3, verificadoTurno: true, lotes: [{ lote: 'EQ-MC03', cant: 3, caducidad: fechaEnDias(540) }] },
+                            { id: 'VA03', nombre: 'Tubos Endotraqueales c/globo (#7.0, #7.5, #8.0)', req: 6, verificadoTurno: true, lotes: [{ lote: 'ET-7721', cant: 6, caducidad: fechaEnDias(365) }] },
+                            { id: 'VA04', nombre: 'Cánulas Orofaríngeas Guedel (#3, #4, #5)', req: 3, verificadoTurno: true, lotes: [{ lote: 'GD-3310', cant: 3, caducidad: fechaEnDias(400) }] },
+                            { id: 'VA05', nombre: 'Guía Semirrígida / Fiador + Pinza Magill', req: 2, verificadoTurno: true, lotes: [{ lote: 'FM-1010', cant: 2, caducidad: fechaEnDias(500) }] },
+                            { id: 'VA06', nombre: 'Bolsa Válvula-Mascarilla (AMBU Adulto c/reservorio)', req: 1, verificadoTurno: true, lotes: [{ lote: 'AMB-01', cant: 1, caducidad: fechaEnDias(320) }] }
+                        ]
+                    },
+                    {
+                        numero: 3,
+                        titulo: 'Cajón 3: Accesos Vasculares, Soluciones y Venoclisis',
+                        insumos: [
+                            { id: 'AV01', nombre: 'Catéteres Periféricos (#14G, #16G, #18G, #20G)', req: 12, verificadoTurno: true, lotes: [{ lote: 'CP-8820', cant: 12, caducidad: fechaEnDias(290) }] },
+                            { id: 'AV02', nombre: 'Equipos Venoclisis (Normogotero / Microgotero)', req: 6, verificadoTurno: true, lotes: [{ lote: 'VN-4120', cant: 6, caducidad: fechaEnDias(250) }] },
+                            { id: 'AV03', nombre: 'Jeringas Desechables (3, 5, 10 y 20 mL)', req: 20, verificadoTurno: true, lotes: [{ lote: 'JR-9910', cant: 20, caducidad: fechaEnDias(340) }] },
+                            { id: 'AV04', nombre: 'Catéter Venoso Central Bilumen 7Fr + Llaves 3 vías', req: 2, verificadoTurno: true, lotes: [{ lote: 'CVC-201', cant: 2, caducidad: fechaEnDias(210) }] },
+                            { id: 'AV05', nombre: 'Solución Fisiológica 0.9% 500mL + Hartmann 500mL', req: 4, verificadoTurno: true, lotes: [{ lote: 'SL-500', cant: 4, caducidad: fechaEnDias(175) }] }
+                        ]
+                    },
+                    {
+                        numero: 4,
+                        titulo: 'Cajón 4: Sondas, Monitoreo y Material Complementario',
+                        insumos: [
+                            { id: 'SM01', nombre: 'Sondas de Aspiración (#14Fr, #16Fr) y Levin (#16Fr)', req: 6, verificadoTurno: true, lotes: [{ lote: 'SA-1416', cant: 6, caducidad: fechaEnDias(310) }] },
+                            { id: 'SM02', nombre: 'Electrodos Monitoreo Cardiaco (Paq. 30) + Gel Conductor', req: 2, verificadoTurno: true, lotes: [{ lote: 'EL-302', cant: 2, caducidad: fechaEnDias(140) }] },
+                            { id: 'SM03', nombre: 'Guantes Estériles (7, 7.5, 8) + Gasas + Tela Adhesiva', req: 10, verificadoTurno: true, lotes: [{ lote: 'GU-750', cant: 10, caducidad: fechaEnDias(380) }] },
+                            { id: 'SM04', nombre: 'Tabla Rígida RCP + Aspirador Portátil Operativo', req: 1, verificadoTurno: true, lotes: [{ lote: 'RCP-01', cant: 1, caducidad: fechaEnDias(900) }] }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        function cargarCarros() {
+            const guardado = JSON.parse(localStorage.getItem(STORAGE_KEY_CARROS));
+            if (Array.isArray(guardado) && guardado.length > 0) {
+                carrosRojos = guardado;
+            } else {
+                carrosRojos = JSON.parse(JSON.stringify(PLANTILLA_BASE_CARROS));
+                guardarCarros();
+            }
+        }
+
+        function guardarCarros() {
+            localStorage.setItem(STORAGE_KEY_CARROS, JSON.stringify(carrosRojos));
+        }
+
+        function analizarSaludCarro(carro) {
+            let minDiasCad = 9999;
+            let insumoCritico = 'Todos vigentes';
+            let amarillos = 0;
+            let rojos = 0;
+            let faltantes = 0;
+            let totalInsumos = 0;
+            let verificadosTurno = 0;
+
+            carro.cajones.forEach(c => {
+                c.insumos.forEach(ins => {
+                    totalInsumos++;
+                    if (ins.verificadoTurno) verificadosTurno++;
+                    const stockReal = (ins.lotes || []).reduce((s, l) => s + (parseInt(l.cant) || 0), 0);
+                    if (stockReal < ins.req) faltantes++;
+                    (ins.lotes || []).forEach(l => {
+                        if ((parseInt(l.cant) || 0) > 0) {
+                            const d = diasRestantes(l.caducidad);
+                            if (d < minDiasCad) {
+                                minDiasCad = d;
+                                insumoCritico = `${ins.nombre} (Lote ${l.lote})`;
+                            }
+                            if (d < 0) rojos++;
+                            else if (d <= 90) amarillos++;
+                        }
+                    });
+                });
+            });
+
+            const diasLimp = diasDesde(carro.ultimaLimpieza7d);
+            const diasRestantesLimp = 7 - diasLimp;
+            return { minDiasCad, insumoCritico, amarillos, rojos, faltantes, totalInsumos, verificadosTurno, diasLimp, diasRestantesLimp };
+        }
+
+        function renderFichasCarros() {
+            const cont = document.getElementById('grid-carros-rojos');
+            cont.innerHTML = carrosRojos.map(c => {
+                const st = analizarSaludCarro(c);
+                const semCad = semaforoPorDias(st.minDiasCad === 9999 ? 365 : st.minDiasCad);
+                const semLimp = st.diasRestantesLimp < 0
+                    ? { clase: 'sem-rojo', texto: `🚨 Limpieza 7d VENCIDA (${st.diasLimp}d)` }
+                    : st.diasRestantesLimp <= 1
+                        ? { clase: 'sem-amarillo', texto: `⏳ Limpieza 7d: toca en ${st.diasRestantesLimp}d` }
+                        : { clase: 'sem-verde', texto: `🧼 Limpieza 7d OK (restan ${st.diasRestantesLimp}d)` };
+
+                const estadoGlobal = (st.rojos > 0 || st.faltantes > 0)
+                    ? '<span class="badge sem-rojo">🔴 REQUIERE ATENCIÓN</span>'
+                    : st.amarillos > 0
+                        ? '<span class="badge sem-amarillo">🟡 SEGUIMIENTO PREVENTIVO</span>'
+                        : '<span class="badge sem-verde">🟢 100% ÓPTIMO / VERDE</span>';
+
+                return `
+                    <div class="card-carro" style="border-top-color:${st.rojos > 0 || st.faltantes > 0 ? '#dc2626' : st.amarillos > 0 ? '#d97706' : '#16a34a'};">
+                        <div>
+                            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px; border-bottom:1px solid #f1f5f9; padding-bottom:8px;">
+                                <div>
+                                    <span style="font-size:0.68rem; font-weight:800; color:#64748b; text-transform:uppercase;">${c.servicio}</span>
+                                    <h3 style="margin:2px 0 0 0; font-size:0.98rem; color:#0f172a;">🚑 ${c.nombre}</h3>
+                                </div>
+                                ${estadoGlobal}
+                            </div>
+
+                            <!-- CONTADOR DE DÍAS RESTANTES ANTES DE VENCIMIENTO -->
+                            <div style="margin-top:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:0.65rem; padding:0.6rem;">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <span style="font-size:0.72rem; font-weight:700; color:#475569;">Próximo vencimiento:</span>
+                                    <span class="badge ${semCad.clase}">${semCad.texto}</span>
+                                </div>
+                                <div style="font-size:0.7rem; color:#64748b; margin-top:4px;">Insumo guía: <strong>${st.insumoCritico}</strong></div>
+                            </div>
+
+                            <!-- CONTADOR DE LIMPIEZA Y REVISIÓN CADA 7 DÍAS -->
+                            <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center; font-size:0.74rem;">
+                                <span class="badge ${semLimp.clase}">${semLimp.texto}</span>
+                                <span style="color:#475569; font-weight:700;">🔒 ${c.candadoActual}</span>
+                            </div>
+
+                            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; text-align:center; margin-top:10px; font-size:0.72rem;">
+                                <div style="background:#f1f5f9; padding:5px; border-radius:6px;"><strong>Paloteo Turno</strong><br>${st.verificadosTurno}/${st.totalInsumos}</div>
+                                <div style="background:#fef9c3; padding:5px; border-radius:6px;"><strong>Amarillos</strong><br>${st.amarillos} lotes</div>
+                                <div style="background:#fee2e2; padding:5px; border-radius:6px;"><strong>Falt./Venc.</strong><br>${st.faltantes + st.rojos}</div>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-red" style="width:100%;" onclick="abrirAuditoriaCarro('${c.id}')">
+                            📋 Auditar Lotes, Paloteo de Turno y Ciclo 7 Días →
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+        function cerrarAuditoriaCarro() {
+            document.getElementById('panel-auditoria-carro').style.display = 'none';
+            document.getElementById('grid-carros-rojos').style.display = 'grid';
+            renderFichasCarros();
+        }
+
+        function abrirAuditoriaCarro(id) {
+            carroActivoId = id;
+            const c = carrosRojos.find(x => x.id === id);
+            if (!c) return;
+            const st = analizarSaludCarro(c);
+            const panel = document.getElementById('panel-auditoria-carro');
+            panel.style.display = 'block';
+            document.getElementById('grid-carros-rojos').style.display = 'none';
+            const cajonesHTML = c.cajones.map((caj, cIdx) => `
+                <div class="cajon-box">
+                    <div class="cajon-header">
+                        <span>📦 ${caj.titulo}</span>
+                        <button class="btn btn-outline" style="padding:3px 8px; font-size:0.7rem;" onclick="agregarInsumoACajon('${c.id}', ${cIdx})">+ Agregar Insumo</button>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width:45px; text-align:center;">Turno</th>
+                                    <th>Insumo / Fármaco</th>
+                                    <th style="text-align:center;">Req.</th>
+                                    <th style="text-align:center;">Exist. / Relación</th>
+                                    <th>Desglose por Lotes, Cantidades y Días a Caducar</th>
+                                    <th style="text-align:center;">Acciones Lote / Consumo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${caj.insumos.map((ins, iIdx) => {
+                                    const stockTotal = (ins.lotes || []).reduce((s, l) => s + (parseInt(l.cant) || 0), 0);
+                                    const diff = stockTotal - ins.req;
+                                    const relacionBadge = diff === 0
+                                        ? `<div style="font-size:0.68rem; color:#15803d; font-weight:800;">✓ Completo (${stockTotal}/${ins.req})</div>`
+                                        : diff < 0
+                                            ? `<div style="font-size:0.68rem; color:#dc2626; font-weight:800;">⚠️ Faltan ${Math.abs(diff)} pza(s)</div>`
+                                            : `<div style="font-size:0.68rem; color:#0369a1; font-weight:800;">ℹ️ Sobran +${diff} pza(s)</div>`;
+
+                                    const lotesHTML = (ins.lotes || []).map((l, lIdx) => {
+                                        const d = diasRestantes(l.caducidad);
+                                        const sem = semaforoPorDias(d);
+                                        return `<div class="lote-pill ${sem.clase}">
+                                            <span>Lote: <strong>${l.lote}</strong> · Exist:</span>
+                                            <input type="number" min="0" value="${l.cant}" onchange="actualizarCantidadLoteDirecta('${c.id}', ${cIdx}, ${iIdx}, ${lIdx}, this.value)" style="width:52px; padding:2px 4px; border:1px solid #94a3b8; border-radius:4px; font-weight:800; text-align:center; background:white; color:#0f172a;">
+                                            <span>· Cad: ${l.caducidad} (${sem.texto})</span>
+                                            <button type="button" title="Canjear Lote" onclick="canjearLoteInsumo('${c.id}', ${cIdx}, ${iIdx}, ${lIdx})" style="border:none; background:rgba(0,0,0,0.1); border-radius:4px; cursor:pointer; font-size:0.68rem; padding:1px 5px; font-weight:bold;">🔄</button>
+                                        </div>`;
+                                    }).join('<br>');
+
+                                    return `<tr style="${diff < 0 ? 'background:#fff1f2;' : diff > 0 ? 'background:#f0f9ff;' : ''}">
+                                        <td style="text-align:center;">
+                                            <input type="checkbox" class="check-turno" ${ins.verificadoTurno ? 'checked' : ''} onchange="toggleCheckTurno('${c.id}', ${cIdx}, ${iIdx}, this.checked)">
+                                        </td>
+                                        <td><strong>${ins.nombre}</strong></td>
+                                        <td style="text-align:center; font-weight:bold;">${ins.req}</td>
+                                        <td style="text-align:center;">
+                                            <div style="font-weight:900; font-size:0.9rem; color:${diff === 0 ? '#15803d' : diff < 0 ? '#dc2626' : '#0369a1'};">${stockTotal}</div>
+                                            ${relacionBadge}
+                                        </td>
+                                        <td>${lotesHTML || '<span style="color:#dc2626; font-weight:bold;">Sin lotes registrados</span>'}</td>
+                                        <td style="text-align:center; white-space:nowrap;">
+                                            <button class="btn btn-outline" style="padding:3px 7px; font-size:0.7rem;" onclick="agregarNuevoLote('${c.id}', ${cIdx}, ${iIdx})">+ Lote</button>
+                                            <button class="btn btn-red" style="padding:3px 7px; font-size:0.7rem;" onclick="registrarConsumoInsumo('${c.id}', ${cIdx}, ${iIdx})">- Uso</button>
+                                        </td>
+                                    </tr>`;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `).join('');
+
+            panel.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:2px solid #e2e8f0; padding-bottom:0.85rem; margin-bottom:1rem;">
+                         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-dark" onclick="cerrarAuditoriaCarro()">← Volver a Todos los Carros Rojos</button>
+                        <div>
+                            <h2 style="margin:0; font-size:1.1rem; color:#7f1d1d;">🚑 Auditoría Detallada: ${c.nombre}</h2>
+                            <span style="font-size:0.76rem; color:#475569;">${c.servicio} · Ubicación: ${c.ubicacion} · Candado Vigente: <strong>${c.candadoActual}</strong></span>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;" class="no-print">
+                        <button class="btn btn-green" onclick="validarPaloteoCompletoTurno('${c.id}')">✅ Validar Paloteo Turno (100%)</button>
+                        <button class="btn btn-amber" onclick="registrarLimpiezaSemanal7Dias('${c.id}')">🧼 Registrar Limpieza y Revisión 7 Días</button>
+                        <button class="btn btn-outline" onclick="cerrarAuditoriaCarro()">Cerrar Detalle</button>
+                    </div>
+           
+                </div>
+
+                <!-- EQUIPAMIENTO SUPERIOR Y LATERAL + CICLO 7 DÍAS -->
+                <div class="kpi-strip">
+                    <div class="kpi-mini">
+                        <div style="font-size:0.68rem; font-weight:800; color:#475569;">⚡ DESFIBRILADOR / MONITOR</div>
+                        <div style="font-size:0.78rem; font-weight:700; margin-top:3px;">${c.desfibrilador.equipo}</div>
+                        <label style="font-size:0.72rem; color:#15803d; font-weight:700; display:block; margin-top:4px;">
+                            <input type="checkbox" ${c.desfibrilador.testEnergia200J ? 'checked' : ''} onchange="toggleDesfibrilador('${c.id}', this.checked)"> Test 200J y Paletas OK
+                        </label>
+                    </div>
+                                       <div class="kpi-mini">
+                        <div style="font-size:0.68rem; font-weight:800; color:#475569;">🫁 TANQUE OXÍGENO PORTÁTIL</div>
+                        ${(() => {
+                            const o2 = obtenerEstadoTanqueO2(c.tanqueO2);
+                            return `
+                                <div style="font-size:0.82rem; font-weight:800; color:#0369a1; margin-top:3px;">${c.tanqueO2.psi} / ${o2.maxPSI} PSI (${o2.pct}%)</div>
+                                <div style="margin-top:4px;"><span class="badge ${o2.clase}">${o2.estado}</span></div>
+                            `;
+                        })()}
+                        <button class="btn btn-outline" style="padding:2px 7px; font-size:0.68rem; margin-top:6px;" onclick="actualizarPSI('${c.id}')">Registrar Lectura PSI</button>
+                    </div>
+                    <div class="kpi-mini">
+                        <div style="font-size:0.68rem; font-weight:800; color:#475569;">🧼 CICLO LIMPIEZA Y CADUCIDADES (7 DÍAS)</div>
+                        <div style="font-size:0.76rem; font-weight:700; margin-top:3px;">Última: ${c.ultimaLimpieza7d} (hace ${st.diasLimp}d)</div>
+                        <div style="font-size:0.7rem; color:#64748b;">Por: ${c.responsableLimpieza}</div>
+                    </div>
+                </div>
+
+                ${cajonesHTML}
+
+                <!-- BITÁCORA DE PALOTEOS DE TURNO Y LIMPIEZAS SEMANALES -->
+                <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:0.75rem; padding:0.85rem;">
+                    <h4 style="margin:0 0 0.5rem 0; font-size:0.82rem; color:#1e293b;">📜 Bitácora de Verificaciones por Turno y Limpiezas cada 7 Días</h4>
+                    ${(c.bitacoraTurnos || []).length === 0
+                        ? '<p style="margin:0; font-size:0.75rem; color:#64748b;">Aún no hay registros nuevos en esta sesión. Usa los botones superiores para validar turno o limpieza semanal.</p>'
+                        : `<ul style="margin:0; padding-left:1.2rem; font-size:0.75rem; color:#334155;">${c.bitacoraTurnos.map(b => `<li><strong>${b.fecha}</strong> — [${b.tipo}] ${b.detalle} (Resp: ${b.responsable})</li>`).join('')}</ul>`
+                    }
+                </div>
+            `;
+            panel.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function obtenerResponsableMuviel() {
+            const dir = JSON.parse(localStorage.getItem('ceye_directorio_profesionales')) || [];
+            return dir.length > 0 ? `${dir[0].nombre} (${dir[0].cargo || 'Enfermería'})` : 'Enfermería en Turno';
+        }
+
+        function toggleCheckTurno(carroId, cIdx, iIdx, checked) {
+            const c = carrosRojos.find(x => x.id === carroId);
+            if (!c) return;
+            c.cajones[cIdx].insumos[iIdx].verificadoTurno = checked;
+            guardarCarros();
+            renderFichasCarros();
+        }
+
+        function actualizarCantidadLoteDirecta(carroId, cIdx, iIdx, lIdx, nuevaCantStr) {
+            const c = carrosRojos.find(x => x.id === carroId);
+            if (!c) return;
+            const ins = c.cajones[cIdx].insumos[iIdx];
+            const loteObj = ins.lotes[lIdx];
+            const prev = parseInt(loteObj.cant) || 0;
+            const nuevo = Math.max(0, parseInt(nuevaCantStr) || 0);
+            if (prev === nuevo) return;
+
+            loteObj.cant = nuevo;
+            const stockTotal = ins.lotes.reduce((s, l) => s + (parseInt(l.cant) || 0), 0);
+            const diff = stockTotal - ins.req;
+            const estadoRel = diff === 0 ? 'COMPLETO' : diff < 0 ? `FALTANTE (-${Math.abs(diff)})` : `EXCEDENTE (+${diff})`;
+
+            c.bitacoraTurnos.unshift({
+                fecha: new Date().toLocaleString('es-MX'),
+                tipo: 'CONTEO FÍSICO DIRECTO',
+                detalle: `${ins.nombre} (Lote ${loteObj.lote}): ${prev} → ${nuevo} pzas. Relación actual: ${stockTotal}/${ins.req} [${estadoRel}].`,
+                responsable: obtenerResponsableMuviel()
+            });
+
+            guardarCarros();
+            renderFichasCarros();
+            abrirAuditoriaCarro(carroId);
+        }
+
+        function validarPaloteoCompletoTurno(carroId) {
+            const c = carrosRojos.find(x => x.id === carroId);
+            if (!c) return;
+            const resp = prompt('Nombre del profesional de enfermería que valida el paloteo del turno:', obtenerResponsableMuviel());
+            if (!resp) return;
+            const candado = prompt('Confirme número de candado / sello plástico íntegro:', c.candadoActual) || c.candadoActual;
+            c.candadoActual = candado;
+            c.cajones.forEach(caj => caj.insumos.forEach(ins => ins.verificadoTurno = true));
+            c.bitacoraTurnos.unshift({
+                fecha: new Date().toLocaleString('es-MX'),
+                tipo: 'PALOTEO DE TURNO',
+                detalle: `Verificación completa de 4 cajones y candado ${candado} íntegro.`,
+                responsable: resp
+            });
+            guardarCarros();
+            renderFichasCarros();
+            abrirAuditoriaCarro(carroId);
+            alert('✓ Paloteo de turno registrado correctamente.');
+        }
+
+        function registrarLimpiezaSemanal7Dias(carroId) {
+            const c = carrosRojos.find(x => x.id === carroId);
+            if (!c) return;
+            const resp = prompt('Responsable de limpieza exhaustiva y revisión física de caducidades (Ciclo 7 días):', obtenerResponsableMuviel());
+            if (!resp) return;
+            const nuevoCandado = prompt('Nuevo folio de candado colocado tras limpieza:', 'SEAL-' + Date.now().toString().slice(-5));
+            if (!nuevoCandado) return;
+            c.ultimaLimpieza7d = new Date().toISOString().split('T')[0];
+            c.responsableLimpieza = resp;
+            c.candadoActual = nuevoCandado;
+            c.bitacoraTurnos.unshift({
+                fecha: new Date().toLocaleString('es-MX'),
+                tipo: 'LIMPIEZA Y REVISIÓN 7 DÍAS',
+                detalle: `Desinfección integral, conteo físico y verificación de caducidades. Nuevo sello: ${nuevoCandado}.`,
+                responsable: resp
+            });
+            guardarCarros();
+            renderFichasCarros();
+            abrirAuditoriaCarro(carroId);
+            alert('🧼 Ciclo de 7 días reiniciado. Contador en 0 días transcurridos.');
+        }
+
+        function canjearLoteInsumo(carroId, cIdx, iIdx, lIdx) {
+            const c = carrosRojos.find(x => x.id === carroId);
+            const ins = c.cajones[cIdx].insumos[iIdx];
+            const loteObj = ins.lotes[lIdx];
+            const nuevoLote = prompt(`Canje preventivo de ${ins.nombre} (Lote anterior: ${loteObj.lote}).\nIngrese el NUEVO número de lote:`, '');
+            if (!nuevoLote) return;
+            const nuevaCad = prompt('Ingrese la NUEVA fecha de caducidad (AAAA-MM-DD):', fechaEnDias(365));
+            if (!nuevaCad) return;
+            const nuevaCant = parseInt(prompt('Cantidad ingresada del nuevo lote:', loteObj.cant)) || loteObj.cant;
+
+            ins.lotes[lIdx] = { lote: nuevoLote.trim(), cant: nuevaCant, caducidad: nuevaCad.trim() };
+            c.bitacoraTurnos.unshift({
+                fecha: new Date().toLocaleString('es-MX'),
+                tipo: 'CANJE DE LOTE',
+                detalle: `${ins.nombre}: se retiró lote ${loteObj.lote} y se ingresó lote ${nuevoLote} (Cad: ${nuevaCad}).`,
+                responsable: obtenerResponsableMuviel()
+            });
+            guardarCarros();
+            renderFichasCarros();
+            abrirAuditoriaCarro(carroId);
+        }
+
+        function agregarNuevoLote(carroId, cIdx, iIdx) {
+            const c = carrosRojos.find(x => x.id === carroId);
+            const ins = c.cajones[cIdx].insumos[iIdx];
+            const lote = prompt(`Agregar lote adicional para ${ins.nombre}.\nNúmero de lote:`);
+            if (!lote) return;
+            const cant = parseInt(prompt('Cantidad de piezas de este lote:', '1')) || 1;
+            const cad = prompt('Fecha de caducidad (AAAA-MM-DD):', fechaEnDias(300));
+            if (!cad) return;
+            ins.lotes.push({ lote: lote.trim(), cant, caducidad: cad.trim() });
+            guardarCarros();
+            renderFichasCarros();
+            abrirAuditoriaCarro(carroId);
+        }
+
+        function registrarConsumoInsumo(carroId, cIdx, iIdx) {
+            const c = carrosRojos.find(x => x.id === carroId);
+            const ins = c.cajones[cIdx].insumos[iIdx];
+            const usadas = parseInt(prompt(`Consumo / Apertura en urgencia de ${ins.nombre}.\n¿Cuántas piezas se utilizaron?`, '1')) || 0;
+            if (usadas <= 0) return;
+
+            ins.lotes.sort((a, b) => diasRestantes(a.caducidad) - diasRestantes(b.caducidad));
+            let porDescontar = usadas;
+            for (let i = 0; i < ins.lotes.length && porDescontar > 0; i++) {
+                const disp = parseInt(ins.lotes[i].cant) || 0;
+                if (disp <= porDescontar) {
+                    porDescontar -= disp;
+                    ins.lotes[i].cant = 0;
+                } else {
+                    ins.lotes[i].cant = disp - porDescontar;
+                    porDescontar = 0;
+                }
+            }
+            ins.lotes = ins.lotes.filter(l => l.cant > 0);
+            c.bitacoraTurnos.unshift({
+                fecha: new Date().toLocaleString('es-MX'),
+                tipo: 'CONSUMO / CÓDIGO AZUL',
+                detalle: `Se utilizaron ${usadas} pza(s) de ${ins.nombre}. Requiere reposición.`,
+                responsable: obtenerResponsableMuviel()
+            });
+            guardarCarros();
+            renderFichasCarros();
+            abrirAuditoriaCarro(carroId);
+        }
+
+        function agregarInsumoACajon(carroId, cIdx) {
+            const c = carrosRojos.find(x => x.id === carroId);
+            const nombre = prompt('Nombre del nuevo insumo o medicamento:');
+            if (!nombre) return;
+            const req = parseInt(prompt('Stock requerido reglamentario:', '2')) || 2;
+            const lote = prompt('Número de lote inicial:', 'LT-' + Date.now().toString().slice(-4));
+            const cad = prompt('Fecha de caducidad (AAAA-MM-DD):', fechaEnDias(365));
+            c.cajones[cIdx].insumos.push({
+                id: 'INS-' + Date.now().toString().slice(-4),
+                nombre: nombre.trim(),
+                req,
+                verificadoTurno: true,
+                lotes: [{ lote: lote || 'S/L', cant: req, caducidad: cad || fechaEnDias(365) }]
+            });
+            guardarCarros();
+            renderFichasCarros();
+            abrirAuditoriaCarro(carroId);
+        }
+
+        function toggleDesfibrilador(carroId, ok) {
+            const c = carrosRojos.find(x => x.id === carroId);
+            if (!c) return;
+            c.desfibrilador.testEnergia200J = ok;
+            guardarCarros();
+        }
+
+            function obtenerEstadoTanqueO2(tanque) {
+            const maxPSI = parseInt(tanque.capacidadMaxPSI) || 2000;
+            const actualPSI = Math.max(0, parseInt(tanque.psi) || 0);
+            const pct = Math.min(100, Math.round((actualPSI / maxPSI) * 100));
+            if (pct >= 80) return { pct, maxPSI, clase: 'sem-verde', estado: `✅ ${pct}% — Completo / Óptimo` };
+            if (pct >= 30) return { pct, maxPSI, clase: 'sem-amarillo', estado: `⚠️ ${pct}% — Reserva (Solicitar recarga)` };
+            return { pct, maxPSI, clase: 'sem-rojo', estado: `🚨 ${pct}% — Crítico (Reemplazar cilindro)` };
+        }
+
+        function actualizarPSI(carroId) {
+            const c = carrosRojos.find(x => x.id === carroId);
+            if (!c) return;
+            const maxPSI = parseInt(prompt('Capacidad máxima nominal de fábrica del cilindro (PSI):', c.tanqueO2.capacidadMaxPSI || 2000));
+            if (isNaN(maxPSI) || maxPSI <= 0) return;
+            const psi = parseInt(prompt(`Lectura actual del manómetro (0 a ${maxPSI} PSI):`, c.tanqueO2.psi));
+            if (!isNaN(psi) && psi >= 0) {
+                c.tanqueO2.capacidadMaxPSI = maxPSI;
+                c.tanqueO2.psi = psi;
+                const est = obtenerEstadoTanqueO2(c.tanqueO2);
+                c.bitacoraTurnos.unshift({
+                    fecha: new Date().toLocaleString('es-MX'),
+                    tipo: 'VERIFICACIÓN OXÍGENO',
+                    detalle: `Manómetro: ${psi} / ${maxPSI} PSI (${est.pct}%). Estado: ${est.estado}.`,
+                    responsable: obtenerResponsableMuviel()
+                });
+                guardarCarros();
+                renderFichasCarros();
+                abrirAuditoriaCarro(carroId);
+            }
+        }
+  
+           function crearNuevoCarroRojo() {
+            const nombre = prompt('Identificador del Carro Rojo (ej. Carro Rojo 2 — Urgencias):');
+            if (!nombre) return;
+            const servicio = prompt('Servicio asignado:', 'Urgencias y Choque') || 'General';
+            const copia = JSON.parse(JSON.stringify(PLANTILLA_BASE_CARROS[0]));
+            copia.id = 'CR-' + Date.now().toString().slice(-4);
+            copia.nombre = nombre.trim();
+            copia.servicio = servicio.trim();
+            copia.ubicacion = 'Central de Enfermería ' + servicio.trim();
+            copia.candadoActual = 'SEAL-' + Date.now().toString().slice(-5);
+            copia.ultimaLimpieza7d = new Date().toISOString().split('T')[0];
+            copia.bitacoraTurnos = [];
+            carrosRojos.push(copia);
+            guardarCarros();
+            renderFichasCarros();
+        }
+
+        window.onload = function() {
+            cargarCarros();
+            renderFichasCarros();
+        };
+    </script>
+    <script src="muviel-cloud-sync.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,2966 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MUVIEL · Gestión Integral de Calidad Total, Peritaje Técnico & Mejora Continua</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      --glass-bg: rgba(255, 255, 255, 0.88);
+      --glass-border: rgba(226, 232, 240, 0.9);
+    }
+    body {
+      background: radial-gradient(circle at top left, #eef2ff 0%, #f8fafc 45%, #ecfdf5 100%);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #0f172a;
+    }
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 10px -6px rgba(15, 23, 42, 0.04);
+    }
+    .pill-tab {
+      transition: all 0.2s ease;
+    }
+    .pill-tab.active {
+      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(49, 46, 129, 0.28);
+    }
+    .tool-pill.active {
+      background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+      color: #ffffff;
+      border-color: #0f766e;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      .glass-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ENCABEZADO INSTITUCIONAL -->
+  <header class="bg-indigo-950 text-white p-4 shadow-lg sticky top-0 z-40 no-print">
+    <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-3">
+      <div class="flex items-center gap-3">
+        <div id="hdr-logo-box" class="w-11 h-11 rounded-xl bg-indigo-800/80 border border-indigo-400/40 flex items-center justify-center font-black text-sm tracking-wider">
+          MUVIEL
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg md:text-xl font-black tracking-wide">SISTEMA DE GESTIÓN DE CALIDAD TOTAL · MUVIEL</h1>
+            <span id="badge-inst-activa" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">
+              Cargando institución...
+            </span>
+          </div>
+          <p class="text-xs text-indigo-200">Modelo Unificado de Valoración Integral, Evaluación y Logística · ISO 9000, SPC, Peritaje Técnico &amp; Enfermería</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="badge-usuario-activo" class="text-xs bg-indigo-900/90 border border-indigo-700 px-3 py-1.5 rounded-full text-indigo-100 font-semibold">
+          👤 Sesión activa
+        </span>
+        <button type="button" onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3.5 py-2 rounded-full border border-slate-600 transition">
+          🖨️ Imprimir Informe
+        </button>
+        <button type="button" onclick="exportarRespaldoCompletoJSON()" class="bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold px-3.5 py-2 rounded-full border border-teal-400/50 transition">
+          💾 Exportar Expediente (.json)
+        </button>
+        <label class="bg-amber-700 hover:bg-amber-600 text-white text-xs font-bold px-3.5 py-2 rounded-full border border-amber-400/50 transition cursor-pointer">
+          📂 Importar Archivo
+          <input type="file" accept=".json" class="hidden" onchange="importarRespaldoJSON(event)" />
+        </label>
+        <a href="index.html" class="bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold px-4 py-2 rounded-full border border-indigo-400/50 transition">
+          ← Tablero Principal
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAVEGACIÓN PRINCIPAL TIPO CÁPSULA -->
+  <nav class="max-w-7xl w-full mx-auto px-4 pt-4 no-print">
+    <div class="glass-card rounded-2xl p-2 flex flex-wrap gap-2">
+      <button type="button" data-tab="dashboard" onclick="cambiarVistaCalidad('dashboard')" class="pill-tab active px-3.5 py-2 rounded-full text-xs font-extrabold">
+        📊 Tablero &amp; ISO 9000 / Teóricos
+      </button>
+      <button type="button" data-tab="areas" onclick="cambiarVistaCalidad('areas')" class="pill-tab px-3.5 py-2 rounded-full text-xs font-extrabold text-slate-700 hover:bg-slate-100">
+        🏥 Áreas, PAT e Indicadores
+      </button>
+      <button type="button" data-tab="supervisores" onclick="cambiarVistaCalidad('supervisores')" class="pill-tab px-3.5 py-2 rounded-full text-xs font-extrabold text-slate-700 hover:bg-slate-100">
+        📥 Hallazgos Supervisores <span id="cnt-hallazgos-pill" class="ml-1 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px]">0</span>
+      </button>
+      <button type="button" data-tab="peritaje" onclick="cambiarVistaCalidad('peritaje')" class="pill-tab px-3.5 py-2 rounded-full text-xs font-extrabold text-slate-700 hover:bg-slate-100">
+        ⚖️ Peritaje Técnico &amp; Eventos <span id="cnt-peritajes-pill" class="ml-1 px-2 py-0.5 rounded-full bg-purple-700 text-white text-[10px]">0</span>
+      </button>
+      <button type="button" data-tab="herramientas" onclick="cambiarVistaCalidad('herramientas')" class="pill-tab px-3.5 py-2 rounded-full text-xs font-extrabold text-slate-700 hover:bg-slate-100">
+        📐 Pizarra: 7 Herramientas
+      </button>
+      <button type="button" data-tab="proyectos" onclick="cambiarVistaCalidad('proyectos')" class="pill-tab px-3.5 py-2 rounded-full text-xs font-extrabold text-slate-700 hover:bg-slate-100">
+        🚀 Proyectos PHVA
+      </button>
+      <button type="button" data-tab="auditoria" onclick="cambiarVistaCalidad('auditoria')" class="pill-tab px-3.5 py-2 rounded-full text-xs font-extrabold text-slate-700 hover:bg-slate-100">
+        🔏 Firmas de Edición
+      </button>
+    </div>
+  </nav>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-7xl w-full mx-auto px-4 py-5 flex-1 space-y-6">
+
+    <!-- ========================================================= -->
+    <!-- VISTA 1: TABLERO EJECUTIVO & MARCO TEÓRICO / NORMATIVO    -->
+    <!-- ========================================================= -->
+    <section id="vista-dashboard" class="space-y-6">
+      <!-- KPIs Ejecutivos -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+        <div class="glass-card rounded-2xl p-4 border-l-4 border-l-indigo-600">
+          <div class="text-[11px] font-bold uppercase text-slate-500">Áreas de Calidad</div>
+          <div id="kpi-areas" class="text-3xl font-black text-indigo-950 mt-1">0</div>
+          <div class="text-xs text-slate-500 mt-1">Objetivos, PAT e indicadores</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 border-l-4 border-l-rose-600">
+          <div class="text-[11px] font-bold uppercase text-slate-500">Hallazgos Supervisores</div>
+          <div id="kpi-hallazgos" class="text-3xl font-black text-rose-700 mt-1">0</div>
+          <div id="kpi-hallazgos-sub" class="text-xs text-slate-500 mt-1">0 pendientes de abordaje</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 border-l-4 border-l-purple-700">
+          <div class="text-[11px] font-bold uppercase text-slate-500">Dictámenes Peritaje</div>
+          <div id="kpi-peritajes" class="text-3xl font-black text-purple-900 mt-1">0</div>
+          <div id="kpi-peritajes-sub" class="text-xs text-slate-500 mt-1">0 centinela / adversos</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 border-l-4 border-l-teal-600">
+          <div class="text-[11px] font-bold uppercase text-slate-500">Proyectos de Mejora</div>
+          <div id="kpi-proyectos" class="text-3xl font-black text-teal-800 mt-1">0</div>
+          <div class="text-xs text-slate-500 mt-1">Ciclo PHVA / ISO 9001</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 border-l-4 border-l-amber-500">
+          <div class="text-[11px] font-bold uppercase text-slate-500">Cumplimiento PAT</div>
+          <div id="kpi-pat" class="text-3xl font-black text-amber-700 mt-1">0%</div>
+          <div class="text-xs text-slate-500 mt-1">Avance global anual</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 border-l-4 border-l-emerald-600">
+          <div class="text-[11px] font-bold uppercase text-slate-500">Pizarras Guardadas</div>
+          <div id="kpi-pizarras" class="text-3xl font-black text-emerald-800 mt-1">0</div>
+          <div class="text-xs text-slate-500 mt-1">Análisis estadísticos</div>
+        </div>
+      </div>
+
+      <!-- Marco Teórico Aplicado: ISO 9000 + Maestros de Calidad + Enfermería -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-3">
+          <div>
+            <h2 class="text-base font-black text-indigo-950 uppercase tracking-wide">
+              Fundamentos Aplicados de Calidad Total, ISO 9000 y Gestión del Cuidado
+            </h2>
+            <p class="text-xs text-slate-600">
+              Referentes teóricos y normativos integrados para sustentar diagnósticos, dictámenes técnicos, indicadores y proyectos de mejora.
+            </p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="cambiarVistaCalidad('peritaje')" class="bg-purple-900 hover:bg-purple-800 text-white text-xs font-bold px-4 py-2 rounded-full transition">
+              ⚖️ Nuevo Dictamen de Evento
+            </button>
+            <button type="button" onclick="cambiarVistaCalidad('proyectos')" class="bg-indigo-900 hover:bg-indigo-800 text-white text-xs font-bold px-4 py-2 rounded-full transition">
+              + Iniciar Proyecto PHVA
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-indigo-50/80 border border-indigo-200 rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black uppercase text-indigo-900">ISO 9000 / ISO 9001:2015</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-200 text-indigo-900">SGC</span>
+            </div>
+            <p class="text-xs text-slate-700 leading-relaxed">
+              <strong>7 Principios:</strong> Enfoque al paciente/usuario, liderazgo, compromiso del personal, enfoque basado en procesos, mejora continua (PHVA), toma de decisiones basada en evidencia y gestión de relaciones.
+            </p>
+            <div class="text-[11px] text-indigo-900 font-semibold pt-1">
+              Aplicación en MUVIEL: Estandarización de protocolos, pensamiento basado en riesgos y trazabilidad documental.
+            </div>
+          </div>
+
+          <div class="bg-teal-50/80 border border-teal-200 rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black uppercase text-teal-900">Avedis Donabedian</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-200 text-teal-900">Calidad Médica</span>
+            </div>
+            <p class="text-xs text-slate-700 leading-relaxed">
+              <strong>Tríada de Evaluación:</strong> <em>Estructura</em> (plantilla, carros rojos, insumos, tecnología), <em>Proceso</em> (ministración segura, enlaces de turno, bundles NOM-045) y <em>Resultado</em> (cero infecciones, seguridad clínica, satisfacción).
+            </p>
+            <div class="text-[11px] text-teal-900 font-semibold pt-1">
+              Aplicación en MUVIEL: Clasificación de indicadores y dictámenes por dimensión E-P-R.
+            </div>
+          </div>
+
+          <div class="bg-emerald-50/80 border border-emerald-200 rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black uppercase text-emerald-900">Deming, Juran, Crosby &amp; Ishikawa</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900">TQM / SPC</span>
+            </div>
+            <p class="text-xs text-slate-700 leading-relaxed">
+              <strong>Control y Cero Defectos:</strong> Deming (ciclo PHVA y distinción entre variación común y causas especiales), Juran (trilogía: planeación, control y mejora), Crosby (prevención) e Ishikawa (7 herramientas estadísticas).
+            </p>
+            <div class="text-[11px] text-emerald-900 font-semibold pt-1">
+              Aplicación en MUVIEL: Cartas de control, Pareto 80/20 e Ishikawa 6M editables.
+            </div>
+          </div>
+
+          <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black uppercase text-amber-900">Cuidado Perdido / Omitido (Kalisch)</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-200 text-amber-900">Enfermería</span>
+            </div>
+            <p class="text-xs text-slate-700 leading-relaxed">
+              Identifica intervenciones de enfermería requeridas que se omiten o retrasan (ministración puntual de fármacos, vigilancia, movilización, educación) por fallas de comunicación, insumos o carga laboral.
+            </p>
+            <div class="text-[11px] text-amber-900 font-semibold pt-1">
+              Aplicación en MUVIEL: Registro directo desde supervisores para prevenir omisiones.
+            </div>
+          </div>
+
+          <div class="bg-sky-50/80 border border-sky-200 rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black uppercase text-sky-900">Transferencias Seguras (SBAR / OMS)</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-200 text-sky-900">Seguridad</span>
+            </div>
+            <p class="text-xs text-slate-700 leading-relaxed">
+              Estandarización de la comunicación clínica en enlaces de turno y traslados intrahospitalarios (Situación, Antecedentes, Evaluación, Recomendación) para evitar pérdida de información crítica.
+            </p>
+            <div class="text-[11px] text-sky-900 font-semibold pt-1">
+              Aplicación en MUVIEL: Auditoría de causas de falla durante transferencias.
+            </div>
+          </div>
+
+          <div class="bg-purple-50/80 border border-purple-200 rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black uppercase text-purple-900">Peritaje Técnico &amp; Art. 34 (Ley Regl. Art. 5)</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-200 text-purple-900">Dictamen</span>
+            </div>
+            <p class="text-xs text-slate-700 leading-relaxed">
+              Evaluación técnica confidencial de eventos adversos, cuasifallas y centinelas valorando: principios científicos/técnicos (I), recursos/insumos disponibles (II), medidas tomadas (III), tiempo disponible (IV) y circunstancias especiales (V).
+            </p>
+            <div class="text-[11px] text-purple-900 font-semibold pt-1">
+              Aplicación en MUVIEL: Dictamen sistémico no punitivo conectado a 5 Porqués e Ishikawa.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resumen rápido de actividad reciente -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="glass-card rounded-2xl p-5">
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="text-sm font-black text-slate-900 uppercase">Últimos Hallazgos Supervisores</h3>
+            <button type="button" onclick="cambiarVistaCalidad('supervisores')" class="text-xs font-bold text-indigo-700 hover:underline">Ver todos →</button>
+          </div>
+          <div id="dash-lista-hallazgos" class="space-y-2 text-xs text-slate-600"></div>
+        </div>
+        <div class="glass-card rounded-2xl p-5">
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="text-sm font-black text-slate-900 uppercase">Dictámenes de Peritaje Interno</h3>
+            <button type="button" onclick="cambiarVistaCalidad('peritaje')" class="text-xs font-bold text-purple-800 hover:underline">Ver todos →</button>
+          </div>
+          <div id="dash-lista-peritajes" class="space-y-2 text-xs text-slate-600"></div>
+        </div>
+        <div class="glass-card rounded-2xl p-5">
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="text-sm font-black text-slate-900 uppercase">Proyectos de Mejora en Curso</h3>
+            <button type="button" onclick="cambiarVistaCalidad('proyectos')" class="text-xs font-bold text-teal-700 hover:underline">Ver todos →</button>
+          </div>
+          <div id="dash-lista-proyectos" class="space-y-2 text-xs text-slate-600"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VISTA 2: ÁREAS DE CALIDAD (DEFINICIÓN, METAS, PAT, IND.)   -->
+    <!-- ========================================================= -->
+    <section id="vista-areas" class="hidden space-y-6">
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-3">
+          <div>
+            <h2 class="text-base font-black text-indigo-950 uppercase">Gestión de Áreas de Calidad, Objetivos/Metas, PAT e Indicadores</h2>
+            <p class="text-xs text-slate-600">Crea o edita cada área de calidad hospitalaria con trazabilidad de firma en cada actualización.</p>
+          </div>
+          <button type="button" onclick="limpiarFormArea()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-full transition">
+            + Nueva Área
+          </button>
+        </div>
+
+        <form id="form-area-calidad" onsubmit="guardarAreaCalidad(event)" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+          <input type="hidden" id="area-edit-id" />
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Nombre del Área / Programa de Calidad *</label>
+            <input type="text" id="area-nombre" required placeholder="Ej. Seguridad en Medicación y Transferencias" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-semibold" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Enfoque Donabedian / ISO 9001 *</label>
+            <select id="area-enfoque" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-semibold">
+              <option value="Proceso · ISO 9001 Cláusula 8 (Operación)">Proceso · ISO 9001 Cláusula 8 (Operación)</option>
+              <option value="Estructura · ISO 9001 Cláusula 7 (Recursos)">Estructura · ISO 9001 Cláusula 7 (Recursos)</option>
+              <option value="Resultado · ISO 9001 Cláusula 9 (Evaluación)">Resultado · ISO 9001 Cláusula 9 (Evaluación)</option>
+              <option value="Mejora Continua · ISO 9001 Cláusula 10">Mejora Continua · ISO 9001 Cláusula 10</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Responsable / Líder de Calidad *</label>
+            <input type="text" id="area-responsable" required placeholder="Nombre del líder" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-semibold" />
+          </div>
+
+          <div class="md:col-span-2 lg:col-span-3">
+            <label class="font-bold text-slate-700 block mb-1">Definición y Alcance del Área *</label>
+            <textarea id="area-definicion" rows="2" required placeholder="Describe el propósito, procesos críticos que vigila, alcance por servicios y criterios normativos..." class="w-full p-2.5 rounded-xl border border-slate-300 bg-white"></textarea>
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="font-bold text-slate-700 block mb-1">Objetivos y Metas Estratégicas *</label>
+            <textarea id="area-objetivos" rows="2" required placeholder="Ej. Reducir en 40% las omisiones de medicación y lograr >=95% de apego al protocolo SBAR en enlaces de turno..." class="w-full p-2.5 rounded-xl border border-slate-300 bg-white"></textarea>
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Avance Plan Anual de Trabajo (PAT %)</label>
+            <input type="number" id="area-pat-avance" min="0" max="100" value="25" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-bold text-indigo-900" />
+          </div>
+
+          <div class="md:col-span-3">
+            <label class="font-bold text-slate-700 block mb-1">Actividades Clave del Plan Anual de Trabajo (PAT)</label>
+            <textarea id="area-pat-detalle" rows="2" placeholder="1. Auditoría mensual de enlaces de turno (Ene-Dic) | 2. Capacitación en doble verificación de fármacos | 3. Revisión trimestral de indicadores..." class="w-full p-2.5 rounded-xl border border-slate-300 bg-white"></textarea>
+          </div>
+
+          <!-- Bloque Indicador Principal del Área -->
+          <div class="md:col-span-3 bg-slate-50 border border-slate-200 rounded-xl p-3 grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Nombre del Indicador Clave</label>
+              <input type="text" id="area-ind-nombre" placeholder="Ej. % Apego a Transferencia Segura" class="w-full p-2 rounded-lg border border-slate-300 bg-white" />
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Fórmula de Cálculo</label>
+              <input type="text" id="area-ind-formula" placeholder="(Enlaces conformes / Total enlaces) × 100" class="w-full p-2 rounded-lg border border-slate-300 bg-white" />
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Meta Esperada (%)</label>
+              <input type="number" id="area-ind-meta" step="0.1" value="95" class="w-full p-2 rounded-lg border border-slate-300 bg-white font-bold" />
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Valor Actual (%)</label>
+              <input type="number" id="area-ind-actual" step="0.1" value="82" class="w-full p-2 rounded-lg border border-slate-300 bg-white font-bold" />
+            </div>
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="font-bold text-indigo-900 block mb-1">Motivo / Nota de Firma de Edición *</label>
+            <input type="text" id="area-motivo-firma" required placeholder="Ej. Alta inicial del programa / Actualización trimestral de indicador" class="w-full p-2.5 rounded-xl border border-indigo-300 bg-indigo-50/40" />
+          </div>
+          <div class="flex items-end justify-end">
+            <button type="submit" class="w-full bg-indigo-900 hover:bg-indigo-800 text-white font-extrabold py-2.5 px-5 rounded-full shadow transition">
+              💾 Guardar y Firmar Área
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Listado de Áreas Registradas -->
+      <div id="contenedor-areas-calidad" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VISTA 3: HALLAZGOS ENVIADOS POR SUPERVISORES DE ÁREA       -->
+    <!-- ========================================================= -->
+    <section id="vista-supervisores" class="hidden space-y-6">
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-3">
+          <div>
+            <h2 class="text-base font-black text-rose-950 uppercase">Bandeja de Hallazgos y Eventos Reportados por Supervisores</h2>
+            <p class="text-xs text-slate-600">
+              Captura incidencias detectadas en piso (fallas en transferencias, omisiones de medicación, riesgos clínicos) para dictaminarlas en Peritaje Técnico o convertirlas en proyectos de mejora.
+            </p>
+          </div>
+          <div class="flex gap-2">
+            <select id="filtro-hallazgos-estado" onchange="renderHallazgosSupervisores()" class="text-xs font-bold p-2 rounded-full border border-slate-300 bg-white">
+              <option value="TODOS">Todos los estatus</option>
+              <option value="Pendiente">Pendiente de abordaje</option>
+              <option value="En Peritaje">En Peritaje Técnico</option>
+              <option value="En Análisis">En análisis (Herramienta)</option>
+              <option value="En Proyecto">Convertido en Proyecto</option>
+              <option value="Cerrado">Cerrado / Verificado</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Formulario de Captura Directa (para Supervisores o Calidad) -->
+        <form id="form-hallazgo-supervisor" onsubmit="guardarHallazgoSupervisor(event)" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs bg-rose-50/50 border border-rose-200 rounded-xl p-4">
+          <input type="hidden" id="hall-edit-id" />
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Servicio / Área de Origen *</label>
+            <input type="text" id="hall-servicio" required placeholder="Ej. Medicina Interna / UCI / Urgencias" class="w-full p-2 rounded-lg border border-slate-300 bg-white font-semibold" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Turno del Evento *</label>
+            <select id="hall-turno" class="w-full p-2 rounded-lg border border-slate-300 bg-white font-semibold">
+              <option value="Matutino">Matutino</option>
+              <option value="Vespertino">Vespertino</option>
+              <option value="Nocturno">Nocturno</option>
+              <option value="Jornada Acumulada">Jornada Acumulada</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Categoría del Problema *</label>
+            <select id="hall-categoria" class="w-full p-2 rounded-lg border border-slate-300 bg-white font-semibold">
+              <option value="Transferencia / Enlace de Turno">Transferencia / Enlace de Turno</option>
+              <option value="Omisión / Retraso en Medicación">Omisión / Retraso en Medicación</option>
+              <option value="Identificación / Comunicación Clínica">Identificación / Comunicación Clínica</option>
+              <option value="Prevención IAAS / Dispositivos (NOM-045)">Prevención IAAS / Dispositivos (NOM-045)</option>
+              <option value="Riesgo de Caídas / Úlceras por Presión">Riesgo de Caídas / Úlceras por Presión</option>
+              <option value="Logística / Insumos / Equipamiento">Logística / Insumos / Equipamiento</option>
+              <option value="Otro Proceso Clínico">Otro Proceso Clínico</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Severidad / Riesgo Clínico *</label>
+            <select id="hall-severidad" class="w-full p-2 rounded-lg border border-slate-300 bg-white font-semibold">
+              <option value="Alta">🔴 Alta (Riesgo crítico al paciente)</option>
+              <option value="Media" selected>🟠 Media (Desviación recurrente)</option>
+              <option value="Baja">🟡 Baja (Oportunidad preventiva)</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="font-bold text-slate-700 block mb-1">Descripción del Problema Detectado *</label>
+            <input type="text" id="hall-descripcion" required placeholder="Ej. Omisión de dosis de antibiótico de las 14:00h durante traslado a imagenología..." class="w-full p-2 rounded-lg border border-slate-300 bg-white" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="font-bold text-slate-700 block mb-1">Causa Inmediata / Factores Observados por el Supervisor *</label>
+            <input type="text" id="hall-causa" required placeholder="Ej. Falta de checklist de transferencia inter-servicio y saturación en horario de enlace..." class="w-full p-2 rounded-lg border border-slate-300 bg-white" />
+          </div>
+
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Supervisor que Reporta *</label>
+            <input type="text" id="hall-supervisor" required placeholder="Nombre y cargo" class="w-full p-2 rounded-lg border border-slate-300 bg-white" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Frecuencia Observada (Casos)</label>
+            <input type="number" id="hall-frecuencia" min="1" value="1" class="w-full p-2 rounded-lg border border-slate-300 bg-white font-bold" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Estatus de Abordaje</label>
+            <select id="hall-estatus" class="w-full p-2 rounded-lg border border-slate-300 bg-white font-semibold">
+              <option value="Pendiente">Pendiente</option>
+              <option value="En Peritaje">En Peritaje Técnico</option>
+              <option value="En Análisis">En Análisis</option>
+              <option value="En Proyecto">En Proyecto</option>
+              <option value="Cerrado">Cerrado</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <button type="submit" class="w-full bg-rose-700 hover:bg-rose-600 text-white font-extrabold py-2 px-4 rounded-full shadow transition">
+              📤 Enviar / Actualizar Hallazgo
+            </button>
+          </div>
+        </form>
+
+        <!-- Tabla de Hallazgos -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900 text-white uppercase text-[11px]">
+                <th class="p-2.5 rounded-tl-xl">Fecha / Folio</th>
+                <th class="p-2.5">Área / Turno</th>
+                <th class="p-2.5">Categoría &amp; Severidad</th>
+                <th class="p-2.5">Problema y Causa Identificada</th>
+                <th class="p-2.5">Supervisor</th>
+                <th class="p-2.5">Estatus</th>
+                <th class="p-2.5 rounded-tr-xl text-right">Acciones de Calidad</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-hallazgos-supervisores" class="divide-y divide-slate-200 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VISTA 3B: PERITAJE TÉCNICO, CLASIFICADOR Y DICTAMEN ART.34-->
+    <!-- ========================================================= -->
+    <section id="vista-peritaje" class="hidden space-y-6">
+      <!-- Encabezado y Algoritmo Clasificador de Eventos -->
+      <div class="glass-card rounded-2xl p-5 space-y-4 border-t-4 border-t-purple-800">
+        <div class="flex flex-wrap justify-between items-start gap-3 border-b border-slate-200 pb-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-900">
+                ⚖️ Unidad Interna de Peritaje Técnico &amp; Seguridad del Paciente
+              </span>
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-900 text-amber-300">
+                🔒 Procedimiento Confidencial (Art. 34 Ley Regl. Art. 5 Const.)
+              </span>
+            </div>
+            <h2 class="text-base font-black text-indigo-950 uppercase mt-1">
+              Algoritmo Clasificador de Eventos (Cuasifalla · Incidente · Adverso · Centinela) y Dictamen Técnico
+            </h2>
+            <p class="text-xs text-slate-600">
+              Evaluación técnica sistémica y no punitiva para determinar la naturaleza del suceso, analizar las 5 circunstancias del Art. 34, ejecutar los 5 Porqués y vincular con Ishikawa 6M.
+            </p>
+          </div>
+          <button type="button" onclick="limpiarFormPeritaje()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-full transition no-print">
+            + Nuevo Dictamen
+          </button>
+        </div>
+
+        <!-- ALGORITMO INTERACTIVO DE CLASIFICACIÓN -->
+        <div class="bg-gradient-to-r from-purple-950 via-indigo-950 to-slate-900 text-white rounded-2xl p-4 space-y-3">
+          <div class="text-xs font-black uppercase tracking-wider text-purple-200">
+            🧭 Paso 1 · Algoritmo de Clasificación Clínica del Evento (Responde los 4 criterios)
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+            <div class="bg-white/10 border border-white/15 rounded-xl p-3">
+              <label class="font-bold text-purple-200 block mb-1">1. ¿El evento o error alcanzó al paciente?</label>
+              <select id="alg-ev-alcanzo" onchange="ejecutarAlgoritmoEvento()" class="w-full p-2 rounded-lg text-slate-900 font-bold bg-white">
+                <option value="NO">NO (Interceptado antes de llegar al paciente)</option>
+                <option value="SI" selected>SÍ (Llegó al paciente durante la atención)</option>
+              </select>
+            </div>
+            <div class="bg-white/10 border border-white/15 rounded-xl p-3">
+              <label class="font-bold text-purple-200 block mb-1">2. ¿Produjo daño físico, clínico o emocional?</label>
+              <select id="alg-ev-dano" onchange="ejecutarAlgoritmoEvento()" class="w-full p-2 rounded-lg text-slate-900 font-bold bg-white">
+                <option value="NO">NO (Sin lesión ni alteración clínica)</option>
+                <option value="SI" selected>SÍ (Hubo afectación asociada a la atención)</option>
+              </select>
+            </div>
+            <div class="bg-white/10 border border-white/15 rounded-xl p-3">
+              <label class="font-bold text-purple-200 block mb-1">3. Gravedad del daño observado</label>
+              <select id="alg-ev-gravedad" onchange="ejecutarAlgoritmoEvento()" class="w-full p-2 rounded-lg text-slate-900 font-bold bg-white">
+                <option value="NINGUNO">Ninguno (Sin daño)</option>
+                <option value="LEVE">Leve (Temporal, requiere observación mínima)</option>
+                <option value="MODERADO" selected>Moderado (Prolonga estancia o requiere tratamiento)</option>
+                <option value="GRAVE_PERMANENTE">Grave / Permanente / Pérdida funcional mayor</option>
+                <option value="MUERTE">Fallecimiento no esperado</option>
+              </select>
+            </div>
+            <div class="bg-white/10 border border-white/15 rounded-xl p-3">
+              <label class="font-bold text-purple-200 block mb-1">4. ¿Es un supuesto centinela específico?</label>
+              <select id="alg-ev-centinela-esp" onchange="ejecutarAlgoritmoEvento()" class="w-full p-2 rounded-lg text-slate-900 font-bold bg-white">
+                <option value="NO" selected>No aplica supuesto especial</option>
+                <option value="SI">Sí (Cirugía sitio/pac. erróneo, cuerpo extraño, fuga/suicidio, transfusión hemolítica, muerte materna/neonatal inesperada)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Resultado del Algoritmo Clasificador -->
+          <div id="caja-resultado-clasificacion" class="bg-white text-slate-900 rounded-xl p-3.5 flex flex-wrap justify-between items-center gap-3 border-l-8 border-l-amber-500">
+            <div class="space-y-0.5 flex-1 min-w-[260px]">
+              <div class="text-[10px] font-black uppercase text-slate-500">Dictamen Automático de Clasificación</div>
+              <div id="res-ev-tipo" class="text-base font-black text-amber-800">EVENTO ADVERSO (MODERADO)</div>
+              <p id="res-ev-protocolo" class="text-xs text-slate-700">
+                Requiere notificación a Calidad/Jefatura en &lt;24h, dictamen técnico bajo Art. 34 (Fracc. I–V), análisis de 5 Porqués y plan de mejora PHVA.
+              </p>
+            </div>
+            <span id="res-ev-badge-plazo" class="text-xs font-black px-3 py-1.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+              ⏱ Protocolo ACR &lt; 24–48 hrs
+            </span>
+          </div>
+        </div>
+
+        <!-- FORMULARIO DEL DICTAMEN PERICIAL Y ANÁLISIS CAUSA RAÍZ -->
+        <form id="form-peritaje-evento" onsubmit="guardarPeritajeEvento(event)" class="space-y-4 text-xs">
+          <input type="hidden" id="per-edit-id" />
+          <input type="hidden" id="per-origen-hallazgo-id" />
+          <input type="hidden" id="per-clasificacion-final" value="Evento Adverso" />
+
+          <!-- Datos Generales del Caso -->
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Servicio / Área Clínica *</label>
+              <input type="text" id="per-servicio" required placeholder="Ej. Quirófano / UCI / Medicina Interna" class="w-full p-2 rounded-lg border border-slate-300 bg-white font-semibold" />
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Turno y Fecha del Suceso *</label>
+              <input type="text" id="per-turno-fecha" required placeholder="Ej. Nocturno · 09/12/2026 02:30h" class="w-full p-2 rounded-lg border border-slate-300 bg-white font-semibold" />
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Expediente / Iniciales (Confidencial) *</label>
+              <input type="text" id="per-paciente" required placeholder="Ej. EXP-4092 · J.M.R. (64a)" class="w-full p-2 rounded-lg border border-slate-300 bg-white font-mono font-bold" />
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Proceso / Meta MISP Relacionada</label>
+              <select id="per-misp" class="w-full p-2 rounded-lg border border-slate-300 bg-white font-semibold">
+                <option value="MISP 3 · Medicamentos de Alto Riesgo">MISP 3 · Medicamentos de Alto Riesgo</option>
+                <option value="MISP 2 · Comunicación Efectiva / Transferencias">MISP 2 · Comunicación Efectiva</option>
+                <option value="MISP 4 · Cirugía y Procedimientos Seguros">MISP 4 · Cirugía Segura</option>
+                <option value="MISP 1 · Identificación Correcta del Paciente">MISP 1 · Identificación Correcta</option>
+                <option value="MISP 5 · Prevención de IAAS (NOM-045)">MISP 5 · Prevención IAAS</option>
+                <option value="MISP 6 · Prevención de Caídas / UPP">MISP 6 · Prevención Caídas / UPP</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="font-bold text-slate-700 block mb-1">Narrativa Cronológica Objetiva de los Hechos *</label>
+              <textarea id="per-hechos" rows="2" required placeholder="Describe los hechos verificables sin juicios de valor, secuencia temporal y respuesta clínica..." class="w-full p-2 rounded-lg border border-slate-300 bg-white"></textarea>
+            </div>
+            <div class="md:col-span-2">
+              <label class="font-bold text-slate-700 block mb-1">Acciones Inmediatas de Mitigación Aplicadas al Paciente *</label>
+              <textarea id="per-mitigacion" rows="2" required placeholder="Valoración médica inmediata, antídoto/soporte, notificación a familia y monitorización..." class="w-full p-2 rounded-lg border border-slate-300 bg-white"></textarea>
+            </div>
+          </div>
+
+          <!-- PASO 2: DICTAMINACIÓN TÉCNICA CONFORME AL ARTÍCULO 34 (FRACCIONES I A V) -->
+          <div class="bg-purple-50/70 border border-purple-200 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-2 border-b border-purple-200 pb-2">
+              <div>
+                <h3 class="text-xs font-black uppercase text-purple-950">
+                  📜 Paso 2 · Matriz de Dictaminación Técnica (Artículo 34 · Ley Reglamentaria del Art. 5 Constitucional)
+                </h3>
+                <p class="text-[11px] text-purple-900">
+                  Valora objetivamente las 5 circunstancias técnicas y estructurales antes de emitir conclusiones.
+                </p>
+              </div>
+              <button type="button" onclick="asistenteSintetizarDictamenArt34()" class="bg-purple-900 hover:bg-purple-800 text-white text-[11px] font-bold px-3.5 py-1.5 rounded-full transition">
+                ✨ Sintetizar Conclusión Técnica Art. 34
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div class="bg-white p-3 rounded-xl border border-purple-200 space-y-1.5">
+                <div class="flex justify-between items-center">
+                  <span class="font-black text-purple-950">Fracción I · Principios Científicos y Técnica</span>
+                  <select id="per-f1-estado" class="text-[11px] font-bold border rounded px-1.5 py-0.5 bg-slate-50">
+                    <option value="Cumplido">✓ Apego a lex artis</option>
+                    <option value="Parcial">⚠ Apego parcial / desviación</option>
+                    <option value="No cumplido">✕ Omisión de técnica/guía</option>
+                  </select>
+                </div>
+                <p class="text-[10px] text-slate-500">¿Se procedió conforme a principios científicos, GPC y técnica aceptada en enfermería/medicina?</p>
+                <textarea id="per-f1-texto" rows="2" placeholder="Evidencia documental y técnica observada..." class="w-full p-1.5 rounded border border-slate-300"></textarea>
+              </div>
+
+              <div class="bg-white p-3 rounded-xl border border-purple-200 space-y-1.5">
+                <div class="flex justify-between items-center">
+                  <span class="font-black text-purple-950">Fracción II · Recursos, Materiales e Insumos</span>
+                  <select id="per-f2-estado" class="text-[11px] font-bold border rounded px-1.5 py-0.5 bg-slate-50">
+                    <option value="Suficientes">✓ Recursos disponibles</option>
+                    <option value="Limitados">⚠ Desabasto / falla equipo</option>
+                    <option value="Insuficientes">✕ Carencia crítica Estructura</option>
+                  </select>
+                </div>
+                <p class="text-[10px] text-slate-500">¿Dispuso el personal de instrumentos, fármacos, carros rojos y entorno adecuado (Donabedian: Estructura)?</p>
+                <textarea id="per-f2-texto" rows="2" placeholder="Disponibilidad de insumos, bombas, etiquetas o equipo..." class="w-full p-1.5 rounded border border-slate-300"></textarea>
+              </div>
+
+              <div class="bg-white p-3 rounded-xl border border-purple-200 space-y-1.5">
+                <div class="flex justify-between items-center">
+                  <span class="font-black text-purple-950">Fracción III · Medidas de Seguridad Aplicadas</span>
+                  <select id="per-f3-estado" class="text-[11px] font-bold border rounded px-1.5 py-0.5 bg-slate-50">
+                    <option value="Aplicadas">✓ Barreras activas</option>
+                    <option value="Incompletas">⚠ Barreras incompletas</option>
+                    <option value="Ausentes">✕ Sin barreras de control</option>
+                  </select>
+                </div>
+                <p class="text-[10px] text-slate-500">¿Se tomaron todas las medidas indicadas para buen éxito (doble verificación, SBAR, bundles NOM-045)?</p>
+                <textarea id="per-f3-texto" rows="2" placeholder="Barreras que funcionaron o fallaron..." class="w-full p-1.5 rounded border border-slate-300"></textarea>
+              </div>
+
+              <div class="bg-white p-3 rounded-xl border border-purple-200 space-y-1.5">
+                <div class="flex justify-between items-center">
+                  <span class="font-black text-purple-950">Fracción IV · Tiempo Necesario y Carga NIC</span>
+                  <select id="per-f4-estado" class="text-[11px] font-bold border rounded px-1.5 py-0.5 bg-slate-50">
+                    <option value="Adecuado">✓ Dotación y tiempo acorde</option>
+                    <option value="Sobrecarga">⚠ Sobrecarga moderada</option>
+                    <option value="Critico">✕ Déficit severo personal/tiempo</option>
+                  </select>
+                </div>
+                <p class="text-[10px] text-slate-500">¿Se contó con tiempo suficiente y relación enfermera-paciente adecuada para el servicio?</p>
+                <textarea id="per-f4-texto" rows="2" placeholder="Índice enfermera-paciente, horas NIC o simultaneidad de urgencias..." class="w-full p-1.5 rounded border border-slate-300"></textarea>
+              </div>
+
+              <div class="bg-white p-3 rounded-xl border border-purple-200 space-y-1.5 md:col-span-2">
+                <div class="flex justify-between items-center">
+                  <span class="font-black text-purple-950">Fracción V · Otras Circunstancias Concurrentes del Caso Especial</span>
+                  <span class="text-[10px] font-bold text-purple-800">Contexto Sistémico</span>
+                </div>
+                <p class="text-[10px] text-slate-500">Cualquier otra circunstancia que pudiera haber influido en la deficiencia (emergencia súbita, falla de comunicación inter-área, comorbilidad compleja).</p>
+                <textarea id="per-f5-texto" rows="2" placeholder="Factores concurrentes del entorno hospitalario..." class="w-full p-1.5 rounded border border-slate-300"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- PASO 3: METODOLOGÍA DE LOS 5 PORQUÉS + VÍNCULO CON ISHIKAWA 6M -->
+          <div class="bg-teal-50/70 border border-teal-200 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-2 border-b border-teal-200 pb-2">
+              <div>
+                <h3 class="text-xs font-black uppercase text-teal-950">
+                  🔎 Paso 3 · Análisis de Causa Raíz: Los 5 Porqués &amp; Relación con Ishikawa (6M)
+                </h3>
+                <p class="text-[11px] text-teal-900">Profundiza desde el síntoma inmediato hasta la falla estructural o de proceso.</p>
+              </div>
+              <div class="flex gap-2 items-center">
+                <label class="font-bold text-teal-950">Espina Ishikawa Principal:</label>
+                <select id="per-ishikawa-rama" class="p-1.5 rounded-lg border border-teal-300 bg-white font-bold text-xs">
+                  <option value="Método / Proceso">Método / Proceso</option>
+                  <option value="Personal / Enfermería">Personal / Enfermería</option>
+                  <option value="Materiales / Insumos">Materiales / Insumos</option>
+                  <option value="Equipo / Tecnología">Equipo / Tecnología</option>
+                  <option value="Entorno / Comunicación">Entorno / Comunicación</option>
+                  <option value="Medición / Gestión">Medición / Gestión</option>
+                </select>
+                <button type="button" onclick="sincronizarPeritajeConIshikawa()" class="bg-teal-800 hover:bg-teal-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-full transition">
+                  📐 Enviar Causa a Pizarra Ishikawa
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-2.5">
+              <div>
+                <label class="font-bold text-teal-950 block mb-1">1° ¿Por qué ocurrió?</label>
+                <textarea id="per-pq1" rows="2" placeholder="Falla inmediata..." class="w-full p-2 rounded-lg border border-teal-300 bg-white"></textarea>
+              </div>
+              <div>
+                <label class="font-bold text-teal-950 block mb-1">2° ¿Por qué pasó eso?</label>
+                <textarea id="per-pq2" rows="2" placeholder="Condición previa..." class="w-full p-2 rounded-lg border border-teal-300 bg-white"></textarea>
+              </div>
+              <div>
+                <label class="font-bold text-teal-950 block mb-1">3° ¿Por qué existía esa condición?</label>
+                <textarea id="per-pq3" rows="2" placeholder="Falla de barrera..." class="w-full p-2 rounded-lg border border-teal-300 bg-white"></textarea>
+              </div>
+              <div>
+                <label class="font-bold text-teal-950 block mb-1">4° ¿Por qué falló el control?</label>
+                <textarea id="per-pq4" rows="2" placeholder="Factor organizacional..." class="w-full p-2 rounded-lg border border-teal-300 bg-white"></textarea>
+              </div>
+              <div>
+                <label class="font-black text-rose-900 block mb-1">5° CAUSA RAÍZ SISTÉMICA *</label>
+                <textarea id="per-pq5" rows="2" required placeholder="Causa raíz accionable..." class="w-full p-2 rounded-lg border border-rose-300 bg-rose-50/40 font-semibold"></textarea>
+              </div>
+            </div>
+
+            <div>
+              <label class="font-black text-indigo-950 block mb-1">Dictamen Técnico Final y Recomendaciones Preventivas (Confidencial) *</label>
+              <textarea id="per-dictamen-final" rows="2" required placeholder="Síntesis técnica del dictamen conforme al Art. 34, determinando factores sistémicos y barreras a rediseñar..." class="w-full p-2.5 rounded-xl border border-indigo-300 bg-white font-medium"></textarea>
+            </div>
+          </div>
+
+          <!-- Firma y Guardado del Dictamen -->
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Perito Interno / Revisor de Calidad *</label>
+              <input type="text" id="per-revisor" required class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-semibold" />
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Estatus del Dictamen</label>
+              <select id="per-estatus" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-bold">
+                <option value="En Dictaminación">En Dictaminación Técnica</option>
+                <option value="Dictaminado · Requiere Proyecto">Dictaminado · Requiere Proyecto PHVA</option>
+                <option value="Cerrado y Verificado">Cerrado y Verificado</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-bold text-purple-900 block mb-1">Motivo Firma de Edición *</label>
+              <input type="text" id="per-motivo-firma" required placeholder="Ej. Emisión de dictamen técnico inicial" class="w-full p-2.5 rounded-xl border border-purple-300 bg-purple-50/40" />
+            </div>
+            <div>
+              <button type="submit" class="w-full bg-purple-950 hover:bg-purple-900 text-white font-extrabold py-2.5 px-4 rounded-full shadow transition">
+                🔏 Guardar y Firmar Dictamen
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Listado de Dictámenes de Peritaje Técnico -->
+      <div id="lista-dictamenes-peritaje" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VISTA 4: PIZARRA INTERACTIVA DE LAS 7 HERRAMIENTAS        -->
+    <!-- ========================================================= -->
+    <section id="vista-herramientas" class="hidden space-y-6">
+      <!-- Algoritmo Selector de Herramienta -->
+      <div class="glass-card rounded-2xl p-5 bg-gradient-to-r from-teal-950 to-indigo-950 text-white">
+        <div class="flex flex-wrap justify-between items-center gap-4">
+          <div class="max-w-2xl space-y-1">
+            <div class="text-[11px] font-black uppercase tracking-wider text-teal-300">🧭 Algoritmo Asistente de Análisis Estadístico</div>
+            <h2 class="text-base font-black">¿Qué necesitas analizar hoy en tu servicio?</h2>
+            <p class="text-xs text-slate-200">Selecciona tu pregunta operativa y el algoritmo abrirá la herramienta ideal, precargará datos si lo deseas y generará el diagnóstico automático.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 items-center">
+            <select id="algoritmo-pregunta-herramienta" class="text-xs font-bold text-slate-900 bg-white px-3.5 py-2.5 rounded-full">
+              <option value="pareto">1. Identificar el 20% de causas que generan el 80% de fallas (Pareto)</option>
+              <option value="ishikawa">2. Desglosar causas raíz por 6M en un problema complejo (Ishikawa)</option>
+              <option value="control">3. Vigilar si un proceso clínico es estable o tiene causas especiales (Gráfico de Control)</option>
+              <option value="histograma">4. Ver cómo se distribuyen tiempos o mediciones continuas (Histograma)</option>
+              <option value="dispersion">5. Comprobar si una variable influye sobre otra, ej. carga vs. omisiones (Dispersión)</option>
+              <option value="verificacion">6. Contar frecuencia de eventos por turno o categoría en piso (Hoja de Verificación)</option>
+              <option value="estratificacion">7. Comparar desempeño entre áreas, turnos o categorías (Estratificación)</option>
+            </select>
+            <button type="button" onclick="ejecutarSelectorHerramienta()" class="bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs px-4 py-2.5 rounded-full transition">
+              Abrir Herramienta →
+            </button>
+            <button type="button" onclick="nutrirHerramientaDesdeSupervisores()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs px-4 py-2.5 rounded-full transition">
+              ⚡ Nutrir con Hallazgos de Supervisores
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selector de las 7 Herramientas -->
+      <div class="glass-card rounded-2xl p-3 flex flex-wrap gap-2 no-print">
+        <button type="button" data-tool="pareto" onclick="seleccionarHerramienta('pareto')" class="tool-pill active border border-slate-300 px-3.5 py-2 rounded-full text-xs font-extrabold">
+          1. Diagrama de Pareto (80/20)
+        </button>
+        <button type="button" data-tool="ishikawa" onclick="seleccionarHerramienta('ishikawa')" class="tool-pill border border-slate-300 px-3.5 py-2 rounded-full text-xs font-extrabold text-slate-700">
+          2. Ishikawa (Espina de Pescado 6M)
+        </button>
+        <button type="button" data-tool="control" onclick="seleccionarHerramienta('control')" class="tool-pill border border-slate-300 px-3.5 py-2 rounded-full text-xs font-extrabold text-slate-700">
+          3. Gráfico de Control (SPC ±3σ)
+        </button>
+        <button type="button" data-tool="histograma" onclick="seleccionarHerramienta('histograma')" class="tool-pill border border-slate-300 px-3.5 py-2 rounded-full text-xs font-extrabold text-slate-700">
+          4. Histograma de Distribución
+        </button>
+        <button type="button" data-tool="dispersion" onclick="seleccionarHerramienta('dispersion')" class="tool-pill border border-slate-300 px-3.5 py-2 rounded-full text-xs font-extrabold text-slate-700">
+          5. Gráfico de Dispersión (Correlación r)
+        </button>
+        <button type="button" data-tool="verificacion" onclick="seleccionarHerramienta('verificacion')" class="tool-pill border border-slate-300 px-3.5 py-2 rounded-full text-xs font-extrabold text-slate-700">
+          6. Hoja de Verificación (Check Sheet)
+        </button>
+        <button type="button" data-tool="estratificacion" onclick="seleccionarHerramienta('estratificacion')" class="tool-pill border border-slate-300 px-3.5 py-2 rounded-full text-xs font-extrabold text-slate-700">
+          7. Estratificación Multivariable
+        </button>
+      </div>
+
+      <!-- Barra de Metadatos de Pizarra Editable + Guardado Firmado -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs border-b border-slate-200 pb-4">
+          <input type="hidden" id="pizarra-edit-id" />
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Título de la Pizarra / Estudio *</label>
+            <input type="text" id="pizarra-titulo" value="Análisis de Causas en Transferencias y Medicación" class="w-full p-2 rounded-xl border border-slate-300 bg-white font-bold" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Servicio / Área Analizada</label>
+            <input type="text" id="pizarra-area" value="Hospitalización General" class="w-full p-2 rounded-xl border border-slate-300 bg-white font-semibold" />
+          </div>
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">Motivo de Firma de Edición *</label>
+            <input type="text" id="pizarra-motivo-firma" value="Captura y análisis estadístico en pizarra" class="w-full p-2 rounded-xl border border-indigo-300 bg-indigo-50/40" />
+          </div>
+          <div class="flex items-end gap-2">
+            <button type="button" onclick="guardarPizarraActual()" class="flex-1 bg-teal-700 hover:bg-teal-600 text-white font-extrabold py-2 px-3 rounded-full shadow transition">
+              💾 Guardar y Firmar Pizarra
+            </button>
+            <button type="button" onclick="exportarPizarraIndividualJSON()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-3 rounded-full transition" title="Descargar archivo editable de esta pizarra">
+              ⬇ .json
+            </button>
+          </div>
+        </div>
+
+        <!-- ÁREA DE TRABAJO DINÁMICA DE LA HERRAMIENTA SELECCIONADA -->
+        <div id="workspace-herramienta" class="space-y-4"></div>
+
+        <!-- DIAGNÓSTICO AUTOMÁTICO DEL ALGORITMO + PASO A PROYECTO -->
+        <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex flex-wrap justify-between items-center gap-3">
+          <div class="space-y-1 flex-1 min-w-[260px]">
+            <div class="text-[11px] font-black uppercase text-indigo-900">🤖 Interpretación Estadística Automática</div>
+            <p id="diagnostico-herramienta-texto" class="text-xs text-slate-800 font-medium leading-relaxed">
+              Ingresa o modifica datos en la tabla para generar la interpretación estadística.
+            </p>
+          </div>
+          <button type="button" onclick="enviarDiagnosticoAProyecto()" class="bg-indigo-900 hover:bg-indigo-800 text-white text-xs font-extrabold px-4 py-2.5 rounded-full shadow transition">
+            🚀 Convertir Hallazgo en Proyecto de Mejora →
+          </button>
+        </div>
+      </div>
+
+      <!-- Pizarras Almacenadas (Editables) -->
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-black text-slate-900 uppercase">Pizarras y Archivos Estadísticos Almacenados (Click para Editar)</h3>
+          <span class="text-xs text-slate-500">Cada edición registra firma con usuario, rol y marca de tiempo</span>
+        </div>
+        <div id="lista-pizarras-guardadas" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VISTA 5: ALGORITMO Y PROYECTOS DE MEJORA CONTINUA (PHVA)   -->
+    <!-- ========================================================= -->
+    <section id="vista-proyectos" class="hidden space-y-6">
+      <!-- Algoritmo Paso a Paso para Formular Proyecto -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-3">
+          <div>
+            <div class="text-[11px] font-black uppercase text-teal-700">🧠 Algoritmo Guiado · ISO 9001 + Donabedian + Ciclo PHVA</div>
+            <h2 class="text-base font-black text-indigo-950 uppercase">Formulación y Edición de Proyectos de Mejora Continua</h2>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="asistenteGenerarObjetivoSMART()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold px-3.5 py-2 rounded-full transition">
+              ✨ Autocompletar Objetivo SMART &amp; PHVA
+            </button>
+            <button type="button" onclick="limpiarFormProyecto()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-full transition">
+              + Nuevo Proyecto
+            </button>
+          </div>
+        </div>
+
+        <form id="form-proyecto-mejora" onsubmit="guardarProyectoMejora(event)" class="space-y-4 text-xs">
+          <input type="hidden" id="proy-edit-id" />
+          <input type="hidden" id="proy-origen-hallazgo-id" />
+
+          <!-- Paso 1: Identificación y Priorización -->
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div class="md:col-span-2">
+              <label class="font-bold text-slate-700 block mb-1">Paso 1 · Título del Proyecto de Mejora *</label>
+              <input type="text" id="proy-titulo" required placeholder="Ej. Implementación de Checklist SBAR y Doble Verificación en Transferencias" class="w-full p-2.5 rounded-lg border border-slate-300 bg-white font-bold" />
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Área / Servicio *</label>
+              <input type="text" id="proy-area" required placeholder="Ej. Hospitalización / UCI" class="w-full p-2.5 rounded-lg border border-slate-300 bg-white font-semibold" />
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Meta Internacional / Norma</label>
+              <select id="proy-misp" class="w-full p-2.5 rounded-lg border border-slate-300 bg-white font-semibold">
+                <option value="MISP 2 · Comunicación Efectiva en Transferencias">MISP 2 · Comunicación Efectiva</option>
+                <option value="MISP 3 · Seguridad en Medicación de Alto Riesgo">MISP 3 · Medicación Segura</option>
+                <option value="MISP 1 · Identificación Correcta del Paciente">MISP 1 · Identificación Correcta</option>
+                <option value="MISP 5 · Reducción de IAAS (NOM-045)">MISP 5 · Reducción de IAAS</option>
+                <option value="MISP 6 · Prevención de Caídas y UPP">MISP 6 · Prevención Caídas/UPP</option>
+                <option value="ISO 9001 · Estandarización Logística y Procesos">ISO 9001 · Procesos y Logística</option>
+              </select>
+            </div>
+
+            <!-- Matriz NPR / Priorización -->
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Severidad (1-5)</label>
+              <input type="number" id="proy-sev" min="1" max="5" value="4" onchange="recalcularPrioridadProyecto()" class="w-full p-2 rounded-lg border border-slate-300 bg-white font-bold" />
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Frecuencia (1-5)</label>
+              <input type="number" id="proy-frec" min="1" max="5" value="4" onchange="recalcularPrioridadProyecto()" class="w-full p-2 rounded-lg border border-slate-300 bg-white font-bold" />
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Factibilidad Impacto (1-5)</label>
+              <input type="number" id="proy-fact" min="1" max="5" value="4" onchange="recalcularPrioridadProyecto()" class="w-full p-2 rounded-lg border border-slate-300 bg-white font-bold" />
+            </div>
+            <div class="flex flex-col justify-center bg-white rounded-lg border border-slate-300 px-3 py-1.5">
+              <span class="text-[10px] font-bold uppercase text-slate-500">Índice de Prioridad Algoritmo</span>
+              <span id="proy-indice-prioridad" class="text-sm font-black text-rose-700">64 / 125 · PRIORIDAD ALTA</span>
+            </div>
+          </div>
+
+          <!-- Paso 2: Problema, Causa Raíz y Objetivo SMART -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Paso 2 · Definición del Problema y Línea Base *</label>
+              <textarea id="proy-problema" rows="3" required placeholder="Qué ocurre, dónde, frecuencia basal y brecha respecto a la meta..." class="w-full p-2.5 rounded-xl border border-slate-300 bg-white"></textarea>
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Paso 3 · Causa Raíz (Pareto / Ishikawa / Peritaje) *</label>
+              <textarea id="proy-causa-raiz" rows="3" required placeholder="Causas vitales detectadas mediante análisis estadístico o dictamen..." class="w-full p-2.5 rounded-xl border border-slate-300 bg-white"></textarea>
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Paso 4 · Objetivo SMART (Medible y Temporal) *</label>
+              <textarea id="proy-objetivo" rows="3" required placeholder="Incrementar de X% a Y% el indicador Z en el servicio W en un plazo de 12 semanas..." class="w-full p-2.5 rounded-xl border border-slate-300 bg-white"></textarea>
+            </div>
+          </div>
+
+          <!-- Paso 5: Ciclo PHVA (Planear - Hacer - Verificar - Actuar) -->
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3 bg-teal-50/60 p-3.5 rounded-xl border border-teal-200">
+            <div>
+              <label class="font-black text-teal-950 block mb-1">P · PLANEAR (Acciones y Estándar)</label>
+              <textarea id="proy-phva-p" rows="3" placeholder="Diseño de lista de cotejo, capacitación al personal, definición de indicadores..." class="w-full p-2 rounded-lg border border-teal-300 bg-white"></textarea>
+            </div>
+            <div>
+              <label class="font-black text-teal-950 block mb-1">H · HACER (Ejecución Piloto)</label>
+              <textarea id="proy-phva-h" rows="3" placeholder="Aplicación en turnos matutino/vespertino/nocturno, bitácora de supervisión..." class="w-full p-2 rounded-lg border border-teal-300 bg-white"></textarea>
+            </div>
+            <div>
+              <label class="font-black text-teal-950 block mb-1">V · VERIFICAR (Medición y Control)</label>
+              <textarea id="proy-phva-v" rows="3" placeholder="Comparación antes/después en carta de control y Pareto..." class="w-full p-2 rounded-lg border border-teal-300 bg-white"></textarea>
+            </div>
+            <div>
+              <label class="font-black text-teal-950 block mb-1">A · ACTUAR (Estandarización ISO)</label>
+              <textarea id="proy-phva-a" rows="3" placeholder="Incorporación al manual operativo institucional y auditoría permanente..." class="w-full p-2 rounded-lg border border-teal-300 bg-white"></textarea>
+            </div>
+          </div>
+
+          <!-- Paso 6: Seguimiento, Avance y Firma de Edición -->
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Líder Responsable *</label>
+              <input type="text" id="proy-responsable" required placeholder="Nombre del líder" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-semibold" />
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Fase PHVA Actual</label>
+              <select id="proy-fase" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-bold">
+                <option value="Planear">1. Planear (P)</option>
+                <option value="Hacer">2. Hacer (H)</option>
+                <option value="Verificar">3. Verificar (V)</option>
+                <option value="Actuar / Estandarizado">4. Actuar / Estandarizado (A)</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">Avance (%)</label>
+              <input type="number" id="proy-avance" min="0" max="100" value="20" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-bold text-teal-800" />
+            </div>
+            <div>
+              <label class="font-bold text-indigo-900 block mb-1">Motivo Firma de Edición *</label>
+              <input type="text" id="proy-motivo-firma" required placeholder="Ej. Creación inicial / Avance fase Hacer" class="w-full p-2.5 rounded-xl border border-indigo-300 bg-indigo-50/40" />
+            </div>
+            <div>
+              <button type="submit" class="w-full bg-indigo-950 hover:bg-indigo-900 text-white font-extrabold py-2.5 px-4 rounded-full shadow transition">
+                🔏 Guardar y Firmar Proyecto
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Tarjetas de Proyectos Almacenados -->
+      <div id="lista-proyectos-mejora" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VISTA 6: BITÁCORA INMUTABLE DE FIRMAS DE EDICIÓN          -->
+    <!-- ========================================================= -->
+    <section id="vista-auditoria" class="hidden space-y-4">
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-3">
+          <div>
+            <h2 class="text-base font-black text-indigo-950 uppercase">Bitácora Trazable de Firmas de Edición (ISO 9001 · Control Documental)</h2>
+            <p class="text-xs text-slate-600">
+              Registro cronológico de cada creación, edición o dictamen realizado en Áreas, Hallazgos, Peritajes, Pizarras Estadísticas y Proyectos de Mejora.
+            </p>
+          </div>
+          <span id="total-firmas-badge" class="text-xs font-extrabold px-3 py-1.5 rounded-full bg-indigo-100 text-indigo-900">
+            0 firmas registradas
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900 text-white uppercase text-[11px]">
+                <th class="p-2.5 rounded-tl-xl">Fecha y Hora</th>
+                <th class="p-2.5">Módulo / Documento</th>
+                <th class="p-2.5">Acción</th>
+                <th class="p-2.5">Firmado Por (Usuario · Rol · Cédula)</th>
+                <th class="p-2.5 rounded-tr-xl">Motivo / Detalle del Cambio</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-bitacora-firmas" class="divide-y divide-slate-200 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. CONTEXTO INSTITUCIONAL, AISLAMIENTO Y FIRMA DE USUARIO ACTIVO
+    // =========================================================================
+    function obtenerSesionActiva() {
+      try {
+        return JSON.parse(sessionStorage.getItem('MUVIEL_SESION_ACTIVA_V1') || localStorage.getItem('MUVIEL_SESION_ACTIVA_V1') || 'null') || {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    const SESION = obtenerSesionActiva();
+    const INST_CODIGO = SESION.institucionCodigo || 'HOSP-01';
+    const INST_NOMBRE = SESION.institucionNombre || 'Hospital General Sede Principal (Base)';
+    const FIRMANTE_NOMBRE = SESION.nombre || 'Gestor de Calidad Institucional';
+    const FIRMANTE_ROL = SESION.rol || 'Gestión de Calidad / Supervisión';
+    const FIRMANTE_CEDULA = SESION.cedula || 'N/A';
+
+    function keyInst(baseKey) {
+      return `MUVIEL_INST_${INST_CODIGO}_${baseKey}`;
+    }
+
+    const KEYS = {
+      AREAS: keyInst('muviel_calidad_areas_v1'),
+      EVENTOS: keyInst('muviel_calidad_eventos_v1'),
+      PERITAJES: keyInst('muviel_calidad_peritajes_v1'),
+      PROYECTOS: keyInst('muviel_calidad_proyectos_v1'),
+      PIZARRAS: keyInst('muviel_calidad_pizarras_v1'),
+      FIRMAS: keyInst('muviel_calidad_firmas_v1')
+    };
+
+    // =========================================================================
+    // 2. FIREBASE FIRESTORE SYNC (MISMA RED HOSPITALARIA MUVIEL)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyAIdA7L8GxSwPOUcibhQNdGyvoq8ZdwvIs",
+      authDomain: "muvielgest.firebaseapp.com",
+      projectId: "muvielgest",
+      storageBucket: "muvielgest.firebasestorage.app",
+      messagingSenderId: "12277752070",
+      appId: "1:12277752070:web:5a7c0b7a2f6e1c9d0e8f1a"
+    };
+    const COLECCION_RAIZ = "muviel_red_hospitalaria_v1";
+    let db = null;
+    let aplicandoNube = false;
+
+    function docIdDeLlave(k) {
+      return k.replace(/[^a-zA-Z0-9_-]/g, "_");
+    }
+
+    function guardarColeccion(key, data) {
+      localStorage.setItem(key, JSON.stringify(data));
+      if (db && !aplicandoNube) {
+        db.collection(COLECCION_RAIZ).doc(docIdDeLlave(key)).set({
+          llave: key,
+          valor: JSON.stringify(data),
+          actualizadoISO: new Date().toISOString(),
+          institucion: INST_CODIGO
+        }).catch(err => console.warn("Sync Calidad Firestore:", err));
+      }
+    }
+
+    function leerColeccion(key, fallback = []) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function iniciarFirestoreCalidad() {
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        db = firebase.firestore();
+        Object.values(KEYS).forEach(k => {
+          db.collection(COLECCION_RAIZ).doc(docIdDeLlave(k)).onSnapshot(snap => {
+            if (!snap.exists) return;
+            const d = snap.data();
+            if (!d || typeof d.valor !== 'string') return;
+            if (localStorage.getItem(k) === d.valor) return;
+            aplicandoNube = true;
+            localStorage.setItem(k, d.valor);
+            aplicandoNube = false;
+            refrescarTodoCalidad();
+          });
+        });
+      } catch (e) {
+        console.warn("Modo offline local activo:", e);
+      }
+    }
+
+    // =========================================================================
+    // 3. SISTEMA DE FIRMAS DE EDICIÓN INMUTABLES
+    // =========================================================================
+    function registrarFirmaEdicion(modulo, accion, documentoTitulo, motivo) {
+      const firmas = leerColeccion(KEYS.FIRMAS, []);
+      const sello = {
+        id: 'FIRM-' + Date.now(),
+        fechaHora: new Date().toLocaleString('es-MX'),
+        fechaISO: new Date().toISOString(),
+        modulo,
+        accion,
+        documentoTitulo,
+        usuario: FIRMANTE_NOMBRE,
+        rol: FIRMANTE_ROL,
+        cedula: FIRMANTE_CEDULA,
+        motivo: motivo || 'Actualización registrada'
+      };
+      firmas.unshift(sello);
+      guardarColeccion(KEYS.FIRMAS, firmas.slice(0, 500));
+      return sello;
+    }
+
+    // =========================================================================
+    // 4. SEMILLA INICIAL PROFESIONAL SI EL HOSPITAL AÚN NO TIENE DATOS
+    // =========================================================================
+    function inicializarDatosBaseCalidad() {
+      if (!localStorage.getItem(KEYS.AREAS)) {
+        guardarColeccion(KEYS.AREAS, [
+          {
+            id: 'AREA-CAL-01',
+            nombre: 'Continuidad del Cuidado y Transferencias Seguras (SBAR)',
+            enfoque: 'Proceso · ISO 9001 Cláusula 8 (Operación)',
+            responsable: FIRMANTE_NOMBRE,
+            definicion: 'Evalúa y estandariza los enlaces de turno y traslados intrahospitalarios entre hospitalización, urgencias, quirófano y terapia intensiva para evitar pérdida de información clínica.',
+            objetivos: 'Alcanzar >=95% de cumplimiento en transferencias estructuradas SBAR y reducir en 50% incidentes asociados a relevos.',
+            patAvance: 65,
+            patDetalle: '1. Implementación de hoja SBAR digital | 2. Auditoría semanal por supervisores | 3. Retroalimentación por turno.',
+            indNombre: '% Apego a Transferencia Segura SBAR',
+            indFormula: '(Transferencias sin omisión / Total transferencias evaluadas) × 100',
+            indMeta: 95,
+            indActual: 84,
+            firmas: [{ usuario: FIRMANTE_NOMBRE, rol: FIRMANTE_ROL, fecha: new Date().toLocaleString('es-MX'), motivo: 'Configuración base del área' }]
+          },
+          {
+            id: 'AREA-CAL-02',
+            nombre: 'Seguridad en la Ministración de Medicamentos y Prevención de Omisiones',
+            enfoque: 'Resultado · ISO 9001 Cláusula 9 (Evaluación)',
+            responsable: FIRMANTE_NOMBRE,
+            definicion: 'Vigilancia activa de los 10 correctos, medicamentos de alto riesgo (MISP 3) y detección temprana de cuidado omitido en horarios críticos.',
+            objetivos: 'Mantener tasa de omisión de medicación por debajo de 1.5% y 100% de doble verificación en electrolitos concentrados y anticoagulantes.',
+            patAvance: 72,
+            patDetalle: '1. Monitoreo de horarios pico de ministración | 2. Análisis Pareto de causas de omisión | 3. Semaforización de carros de medicación.',
+            indNombre: '% Oportunidad y Exactitud en Ministración',
+            indFormula: '(Dosis ministradas en tiempo y forma / Dosis prescritas) × 100',
+            indMeta: 98,
+            indActual: 93.5,
+            firmas: [{ usuario: FIRMANTE_NOMBRE, rol: FIRMANTE_ROL, fecha: new Date().toLocaleString('es-MX'), motivo: 'Configuración base del área' }]
+          }
+        ]);
+      }
+
+      if (!localStorage.getItem(KEYS.EVENTOS)) {
+        guardarColeccion(KEYS.EVENTOS, [
+          {
+            id: 'EVT-' + (Date.now() - 86400000),
+            fecha: new Date(Date.now() - 86400000).toLocaleString('es-MX'),
+            servicio: 'Medicina Interna',
+            turno: 'Vespertino',
+            categoria: 'Transferencia / Enlace de Turno',
+            severidad: 'Alta',
+            descripcion: 'Paciente trasladado desde Urgencias sin reporte verbal estructurado de alergia a penicilina ni balance hídrico acumulado.',
+            causa: 'Ausencia de lista de verificación obligatoria previa al traslado y saturación en cambio de turno.',
+            supervisor: 'Supervisión Turno Vespertino',
+            frecuencia: 4,
+            estatus: 'Pendiente'
+          },
+          {
+            id: 'EVT-' + (Date.now() - 43200000),
+            fecha: new Date(Date.now() - 43200000).toLocaleString('es-MX'),
+            servicio: 'Cirugía General',
+            turno: 'Nocturno',
+            categoria: 'Omisión / Retraso en Medicación',
+            severidad: 'Media',
+            descripcion: 'Retraso >60 min en dosis nocturna de profilaxis antibiótica y analgesia postoperatoria.',
+            causa: 'Demora en surtimiento de farmacia/CEyE y falta de alerta visual en kardex de enfermería.',
+            supervisor: 'Supervisión Turno Nocturno',
+            frecuencia: 6,
+            estatus: 'En Análisis'
+          }
+        ]);
+      }
+    }
+
+    // =========================================================================
+    // 5. NAVEGACIÓN ENTRE PESTAÑAS
+    // =========================================================================
+    function cambiarVistaCalidad(vista) {
+      ['dashboard', 'areas', 'supervisores', 'peritaje', 'herramientas', 'proyectos', 'auditoria'].forEach(v => {
+        const sec = document.getElementById('vista-' + v);
+        if (sec) sec.classList.toggle('hidden', v !== vista);
+      });
+      document.querySelectorAll('.pill-tab').forEach(btn => {
+        const activo = btn.getAttribute('data-tab') === vista;
+        btn.classList.toggle('active', activo);
+        if (!activo) btn.classList.add('text-slate-700');
+        else btn.classList.remove('text-slate-700');
+      });
+      if (vista === 'herramientas') {
+        setTimeout(() => renderHerramientaActiva(), 50);
+      }
+    }
+
+    // =========================================================================
+    // 6. CRUD DE ÁREAS DE CALIDAD (DEFINICIÓN, METAS, PAT, INDICADORES)
+    // =========================================================================
+    function limpiarFormArea() {
+      document.getElementById('form-area-calidad').reset();
+      document.getElementById('area-edit-id').value = '';
+      document.getElementById('area-responsable').value = FIRMANTE_NOMBRE;
+    }
+
+    function guardarAreaCalidad(e) {
+      e.preventDefault();
+      const areas = leerColeccion(KEYS.AREAS, []);
+      const editId = document.getElementById('area-edit-id').value;
+      const motivo = document.getElementById('area-motivo-firma').value.trim();
+      const nombre = document.getElementById('area-nombre').value.trim();
+
+      const firmaObj = {
+        usuario: FIRMANTE_NOMBRE,
+        rol: FIRMANTE_ROL,
+        cedula: FIRMANTE_CEDULA,
+        fecha: new Date().toLocaleString('es-MX'),
+        motivo
+      };
+
+      const payload = {
+        id: editId || ('AREA-CAL-' + Date.now().toString().slice(-5)),
+        nombre,
+        enfoque: document.getElementById('area-enfoque').value,
+        responsable: document.getElementById('area-responsable').value.trim(),
+        definicion: document.getElementById('area-definicion').value.trim(),
+        objetivos: document.getElementById('area-objetivos').value.trim(),
+        patAvance: parseFloat(document.getElementById('area-pat-avance').value) || 0,
+        patDetalle: document.getElementById('area-pat-detalle').value.trim(),
+        indNombre: document.getElementById('area-ind-nombre').value.trim() || 'Indicador General',
+        indFormula: document.getElementById('area-ind-formula').value.trim() || 'Cumplidos / Total × 100',
+        indMeta: parseFloat(document.getElementById('area-ind-meta').value) || 95,
+        indActual: parseFloat(document.getElementById('area-ind-actual').value) || 0
+      };
+
+      if (editId) {
+        const idx = areas.findIndex(a => a.id === editId);
+        if (idx >= 0) {
+          payload.firmas = [firmaObj, ...(areas[idx].firmas || [])];
+          areas[idx] = payload;
+        }
+        registrarFirmaEdicion('Áreas de Calidad', 'Edición', nombre, motivo);
+      } else {
+        payload.firmas = [firmaObj];
+        areas.unshift(payload);
+        registrarFirmaEdicion('Áreas de Calidad', 'Creación', nombre, motivo);
+      }
+
+      guardarColeccion(KEYS.AREAS, areas);
+      limpiarFormArea();
+      refrescarTodoCalidad();
+      alert('✓ Área de calidad guardada y firmada electrónicamente.');
+    }
+
+    function editarAreaCalidad(id) {
+      const area = leerColeccion(KEYS.AREAS, []).find(a => a.id === id);
+      if (!area) return;
+      document.getElementById('area-edit-id').value = area.id;
+      document.getElementById('area-nombre').value = area.nombre;
+      document.getElementById('area-enfoque').value = area.enfoque;
+      document.getElementById('area-responsable').value = area.responsable;
+      document.getElementById('area-definicion').value = area.definicion;
+      document.getElementById('area-objetivos').value = area.objetivos;
+      document.getElementById('area-pat-avance').value = area.patAvance;
+      document.getElementById('area-pat-detalle').value = area.patDetalle || '';
+      document.getElementById('area-ind-nombre').value = area.indNombre || '';
+      document.getElementById('area-ind-formula').value = area.indFormula || '';
+      document.getElementById('area-ind-meta').value = area.indMeta ?? 95;
+      document.getElementById('area-ind-actual').value = area.indActual ?? 0;
+      document.getElementById('area-motivo-firma').value = '';
+      document.getElementById('form-area-calidad').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function renderAreasCalidad() {
+      const areas = leerColeccion(KEYS.AREAS, []);
+      const cont = document.getElementById('contenedor-areas-calidad');
+      if (!areas.length) {
+        cont.innerHTML = '<div class="glass-card rounded-2xl p-6 text-xs text-slate-500 col-span-2 text-center">No hay áreas de calidad registradas aún.</div>';
+        return;
+      }
+      cont.innerHTML = areas.map(a => {
+        const cumple = a.indActual >= a.indMeta;
+        const badgeColor = cumple ? 'bg-emerald-100 text-emerald-900 border-emerald-300' : 'bg-amber-100 text-amber-900 border-amber-300';
+        const ultimaFirma = (a.firmas && a.firmas[0]) ? a.firmas[0] : null;
+        return `
+          <div class="glass-card rounded-2xl p-5 flex flex-col justify-between space-y-3 border-t-4 ${cumple ? 'border-t-emerald-600' : 'border-t-indigo-600'}">
+            <div class="space-y-2">
+              <div class="flex justify-between items-start gap-2">
+                <div>
+                  <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900">${a.enfoque}</span>
+                  <h3 class="text-sm font-black text-slate-900 mt-1">${a.nombre}</h3>
+                </div>
+                <button type="button" onclick="editarAreaCalidad('${a.id}')" class="bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-bold px-3 py-1 rounded-full transition no-print">
+                  ✏️ Editar
+                </button>
+              </div>
+              <p class="text-xs text-slate-600"><strong>Definición:</strong> ${a.definicion}</p>
+              <p class="text-xs text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-200"><strong>Objetivos y Metas:</strong> ${a.objetivos}</p>
+              <div class="text-xs text-slate-700">
+                <div class="flex justify-between font-bold mb-1">
+                  <span>Plan Anual de Trabajo (PAT)</span>
+                  <span class="text-indigo-900">${a.patAvance}%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                  <div class="h-full bg-indigo-600" style="width:${Math.min(100, a.patAvance)}%"></div>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">${a.patDetalle || 'Sin actividades detalladas'}</p>
+              </div>
+              <div class="p-3 rounded-xl border ${badgeColor} flex justify-between items-center text-xs">
+                <div>
+                  <div class="font-black">${a.indNombre}</div>
+                  <div class="text-[10px] opacity-80">${a.indFormula}</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-base font-black">${a.indActual}%</div>
+                  <div class="text-[10px] font-bold">Meta: ${a.indMeta}%</div>
+                </div>
+              </div>
+            </div>
+            <div class="pt-2 border-t border-slate-200 flex flex-wrap justify-between items-center text-[10px] text-slate-500 gap-1">
+              <span>👤 Líder: <strong>${a.responsable}</strong></span>
+              ${ultimaFirma ? `<span>🔏 Última firma: <strong>${ultimaFirma.usuario}</strong> (${ultimaFirma.fecha})</span>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. BANDEJA DE HALLAZGOS DE SUPERVISORES -> PERITAJE Y PROYECTOS
+    // =========================================================================
+    function guardarHallazgoSupervisor(e) {
+      e.preventDefault();
+      const eventos = leerColeccion(KEYS.EVENTOS, []);
+      const editId = document.getElementById('hall-edit-id').value;
+
+      const item = {
+        id: editId || ('EVT-' + Date.now().toString().slice(-6)),
+        fecha: new Date().toLocaleString('es-MX'),
+        servicio: document.getElementById('hall-servicio').value.trim(),
+        turno: document.getElementById('hall-turno').value,
+        categoria: document.getElementById('hall-categoria').value,
+        severidad: document.getElementById('hall-severidad').value,
+        descripcion: document.getElementById('hall-descripcion').value.trim(),
+        causa: document.getElementById('hall-causa').value.trim(),
+        supervisor: document.getElementById('hall-supervisor').value.trim(),
+        frecuencia: parseInt(document.getElementById('hall-frecuencia').value, 10) || 1,
+        estatus: document.getElementById('hall-estatus').value
+      };
+
+      if (editId) {
+        const idx = eventos.findIndex(x => x.id === editId);
+        if (idx >= 0) eventos[idx] = { ...eventos[idx], ...item };
+        registrarFirmaEdicion('Hallazgos Supervisores', 'Actualización', `${item.servicio} · ${item.categoria}`, `Estatus: ${item.estatus}`);
+      } else {
+        eventos.unshift(item);
+        registrarFirmaEdicion('Hallazgos Supervisores', 'Reporte Nuevo', `${item.servicio} · ${item.categoria}`, item.descripcion.slice(0, 80));
+      }
+
+      guardarColeccion(KEYS.EVENTOS, eventos);
+      document.getElementById('form-hallazgo-supervisor').reset();
+      document.getElementById('hall-edit-id').value = '';
+      refrescarTodoCalidad();
+      alert('✓ Evento registrado en la bandeja de Calidad.');
+    }
+
+    function editarHallazgo(id) {
+      const ev = leerColeccion(KEYS.EVENTOS, []).find(x => x.id === id);
+      if (!ev) return;
+      document.getElementById('hall-edit-id').value = ev.id;
+      document.getElementById('hall-servicio').value = ev.servicio;
+      document.getElementById('hall-turno').value = ev.turno;
+      document.getElementById('hall-categoria').value = ev.categoria;
+      document.getElementById('hall-severidad').value = ev.severidad;
+      document.getElementById('hall-descripcion').value = ev.descripcion;
+      document.getElementById('hall-causa').value = ev.causa;
+      document.getElementById('hall-supervisor').value = ev.supervisor;
+      document.getElementById('hall-frecuencia').value = ev.frecuencia || 1;
+      document.getElementById('hall-estatus').value = ev.estatus;
+      document.getElementById('form-hallazgo-supervisor').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function enviarHallazgoAPeritaje(id) {
+      const eventos = leerColeccion(KEYS.EVENTOS, []);
+      const ev = eventos.find(x => x.id === id);
+      if (!ev) return;
+
+      ev.estatus = 'En Peritaje';
+      guardarColeccion(KEYS.EVENTOS, eventos);
+      registrarFirmaEdicion('Hallazgos Supervisores', 'Turnado a Peritaje', `${ev.servicio} · ${ev.categoria}`, 'Enviado a Peritaje Técnico y Clasificación');
+
+      limpiarFormPeritaje();
+      document.getElementById('per-origen-hallazgo-id').value = ev.id;
+      document.getElementById('per-servicio').value = ev.servicio;
+      document.getElementById('per-turno-fecha').value = `${ev.turno} · ${ev.fecha}`;
+      document.getElementById('per-hechos').value = ev.descripcion;
+      document.getElementById('per-pq1').value = ev.causa;
+      document.getElementById('per-motivo-firma').value = `Dictamen técnico derivado del hallazgo ${ev.id}`;
+      ejecutarAlgoritmoEvento();
+
+      refrescarTodoCalidad();
+      cambiarVistaCalidad('peritaje');
+    }
+
+    function convertirHallazgoEnProyecto(id) {
+      const eventos = leerColeccion(KEYS.EVENTOS, []);
+      const ev = eventos.find(x => x.id === id);
+      if (!ev) return;
+
+      ev.estatus = 'En Proyecto';
+      guardarColeccion(KEYS.EVENTOS, eventos);
+      registrarFirmaEdicion('Hallazgos Supervisores', 'Escalado a Proyecto', `${ev.servicio} · ${ev.categoria}`, 'Convertido en Proyecto de Mejora Continua');
+
+      limpiarFormProyecto();
+      document.getElementById('proy-origen-hallazgo-id').value = ev.id;
+      document.getElementById('proy-titulo').value = `Mejora en ${ev.categoria} (${ev.servicio})`;
+      document.getElementById('proy-area').value = `${ev.servicio} · Turno ${ev.turno}`;
+      document.getElementById('proy-problema').value = `${ev.descripcion} (Frecuencia reportada: ${ev.frecuencia} eventos por ${ev.supervisor}).`;
+      document.getElementById('proy-causa-raiz').value = ev.causa;
+      document.getElementById('proy-sev').value = ev.severidad === 'Alta' ? 5 : (ev.severidad === 'Media' ? 3 : 2);
+      document.getElementById('proy-frec').value = Math.min(5, Math.max(2, ev.frecuencia || 3));
+      document.getElementById('proy-responsable').value = FIRMANTE_NOMBRE;
+      document.getElementById('proy-motivo-firma').value = `Creación desde hallazgo ${ev.id}`;
+      recalcularPrioridadProyecto();
+      asistenteGenerarObjetivoSMART();
+
+      refrescarTodoCalidad();
+      cambiarVistaCalidad('proyectos');
+    }
+
+    function renderHallazgosSupervisores() {
+      const filtro = document.getElementById('filtro-hallazgos-estado').value;
+      let eventos = leerColeccion(KEYS.EVENTOS, []);
+      if (filtro !== 'TODOS') eventos = eventos.filter(e => e.estatus === filtro);
+
+      const tbody = document.getElementById('tbody-hallazgos-supervisores');
+      if (!eventos.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400 italic">No hay eventos en esta categoría.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = eventos.map(ev => {
+        const sevBadge = ev.severidad === 'Alta'
+          ? 'bg-rose-100 text-rose-900 border-rose-300'
+          : (ev.severidad === 'Media' ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-sky-100 text-sky-900 border-sky-300');
+        const estBadge = ev.estatus === 'Cerrado'
+          ? 'bg-emerald-100 text-emerald-900'
+          : (ev.estatus === 'En Peritaje' ? 'bg-purple-100 text-purple-900' : (ev.estatus === 'En Proyecto' ? 'bg-indigo-100 text-indigo-900' : 'bg-rose-100 text-rose-900'));
+
+        return `
+          <tr class="hover:bg-slate-50 align-top">
+            <td class="p-2.5 font-mono text-[11px]">
+              <div class="font-bold text-slate-900">${ev.id}</div>
+              <div class="text-slate-500">${ev.fecha}</div>
+            </td>
+            <td class="p-2.5">
+              <div class="font-bold text-slate-900">${ev.servicio}</div>
+              <div class="text-[11px] text-slate-500">Turno ${ev.turno} · <strong>${ev.frecuencia || 1} evento(s)</strong></div>
+            </td>
+            <td class="p-2.5 space-y-1">
+              <div class="font-bold text-indigo-950">${ev.categoria}</div>
+              <span class="inline-block px-2 py-0.5 rounded-full border text-[10px] font-black ${sevBadge}">Severidad ${ev.severidad}</span>
+            </td>
+            <td class="p-2.5 max-w-md">
+              <div class="text-slate-800 font-medium">${ev.descripcion}</div>
+              <div class="text-[11px] text-rose-800 mt-1"><strong>Causa reportada:</strong> ${ev.causa}</div>
+            </td>
+            <td class="p-2.5 font-semibold text-slate-700">${ev.supervisor}</td>
+            <td class="p-2.5">
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-black ${estBadge}">${ev.estatus}</span>
+            </td>
+            <td class="p-2.5 text-right space-y-1 whitespace-nowrap">
+              <button type="button" onclick="enviarHallazgoAPeritaje('${ev.id}')" class="block w-full bg-purple-900 hover:bg-purple-800 text-white text-[11px] font-bold px-2.5 py-1 rounded-full">
+                ⚖️ Dictaminar Peritaje
+              </button>
+              <button type="button" onclick="convertirHallazgoEnProyecto('${ev.id}')" class="block w-full bg-indigo-900 hover:bg-indigo-800 text-white text-[11px] font-bold px-2.5 py-1 rounded-full">
+                🚀 Crear Proyecto
+              </button>
+              <button type="button" onclick="editarHallazgo('${ev.id}')" class="block w-full bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold px-2.5 py-1 rounded-full">
+                ✏️ Editar
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7B. PERITAJE TÉCNICO, CLASIFICACIÓN Y DICTAMEN ART. 34 (FRACC. I - V)
+    // =========================================================================
+    function ejecutarAlgoritmoEvento() {
+      const alcanzo = document.getElementById('alg-ev-alcanzo').value;
+      const dano = document.getElementById('alg-ev-dano').value;
+      const gravedad = document.getElementById('alg-ev-gravedad').value;
+      const centEsp = document.getElementById('alg-ev-centinela-esp').value;
+
+      const caja = document.getElementById('caja-resultado-clasificacion');
+      const tituloEl = document.getElementById('res-ev-tipo');
+      const protEl = document.getElementById('res-ev-protocolo');
+      const badgeEl = document.getElementById('res-ev-badge-plazo');
+      const hiddenClasif = document.getElementById('per-clasificacion-final');
+
+      let clasif = 'Evento Adverso';
+      if (centEsp === 'SI' || (alcanzo === 'SI' && dano === 'SI' && (gravedad === 'GRAVE_PERMANENTE' || gravedad === 'MUERTE'))) {
+        clasif = 'Evento Centinela';
+        caja.className = 'bg-rose-50 text-slate-900 rounded-xl p-3.5 flex flex-wrap justify-between items-center gap-3 border-l-8 border-l-rose-700';
+        tituloEl.className = 'text-base font-black text-rose-800';
+        tituloEl.textContent = '🚨 EVENTO CENTINELA (Notificación Inmediata y ACR Obligatorio)';
+        protEl.textContent = 'Suceso inesperado con muerte, daño permanente o pérdida funcional mayor. Requiere notificación inmediata a Dirección/Calidad, preservación de evidencia, dictamen confidencial Art. 34 (Fracc. I–V) y Análisis de Causa Raíz (5 Porqués + Ishikawa) en <=48 horas.';
+        badgeEl.className = 'text-xs font-black px-3 py-1.5 rounded-full bg-rose-700 text-white';
+        badgeEl.textContent = '🚨 PRIORIDAD CRÍTICA · ACR INMEDIATO';
+      } else if (alcanzo === 'NO') {
+        clasif = 'Cuasifalla (Near Miss)';
+        caja.className = 'bg-sky-50 text-slate-900 rounded-xl p-3.5 flex flex-wrap justify-between items-center gap-3 border-l-8 border-l-sky-600';
+        tituloEl.className = 'text-base font-black text-sky-900';
+        tituloEl.textContent = '🛡️ CUASIFALLA (NEAR MISS · Interceptada antes del paciente)';
+        protEl.textContent = 'El error o falla fue detectado por una barrera activa antes de llegar al paciente. Alto valor preventivo: documentar qué barrera funcionó y reforzar el proceso para evitar recurrencia.';
+        badgeEl.className = 'text-xs font-black px-3 py-1.5 rounded-full bg-sky-100 text-sky-900 border border-sky-300';
+        badgeEl.textContent = '🛡️ Aprendizaje Preventivo';
+      } else if (alcanzo === 'SI' && (dano === 'NO' || gravedad === 'NINGUNO')) {
+        clasif = 'Incidente sin Daño';
+        caja.className = 'bg-teal-50 text-slate-900 rounded-xl p-3.5 flex flex-wrap justify-between items-center gap-3 border-l-8 border-l-teal-600';
+        tituloEl.className = 'text-base font-black text-teal-900';
+        tituloEl.textContent = '⚠️ INCIDENTE SIN DAÑO (Alcanzó al paciente sin lesión)';
+        protEl.textContent = 'El evento llegó al paciente pero no ocasionó daño clínico perceptible. Requiere evaluación de barreras fallidas (Fracc. I–V) y ajuste de protocolo operativo.';
+        badgeEl.className = 'text-xs font-black px-3 py-1.5 rounded-full bg-teal-100 text-teal-900 border border-teal-300';
+        badgeEl.textContent = '⚠️ Revisión de Barreras < 72h';
+      } else {
+        const sub = gravedad === 'LEVE' ? 'LEVE' : 'MODERADO';
+        clasif = `Evento Adverso (${sub})`;
+        caja.className = 'bg-amber-50 text-slate-900 rounded-xl p-3.5 flex flex-wrap justify-between items-center gap-3 border-l-8 border-l-amber-500';
+        tituloEl.className = 'text-base font-black text-amber-900';
+        tituloEl.textContent = `🔶 EVENTO ADVERSO (${sub} · Daño asociado a la atención)`;
+        protEl.textContent = 'Daño no intencional derivado del proceso asistencial. Requiere dictamen técnico conforme al Art. 34 (Fracc. I–V), análisis de 5 Porqués + Ishikawa y plan de mejora PHVA.';
+        badgeEl.className = 'text-xs font-black px-3 py-1.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300';
+        badgeEl.textContent = '⏱ Protocolo ACR < 24–48 hrs';
+      }
+      hiddenClasif.value = clasif;
+    }
+
+    function asistenteSintetizarDictamenArt34() {
+      const clasif = document.getElementById('per-clasificacion-final').value;
+      const serv = document.getElementById('per-servicio').value.trim() || 'el servicio evaluado';
+      const f1 = document.getElementById('per-f1-estado').value;
+      const f2 = document.getElementById('per-f2-estado').value;
+      const f3 = document.getElementById('per-f3-estado').value;
+      const f4 = document.getElementById('per-f4-estado').value;
+      const rama = document.getElementById('per-ishikawa-rama').value;
+      const causa5 = document.getElementById('per-pq5').value.trim() || 'brecha en la estandarización y barreras de verificación del proceso';
+
+      document.getElementById('per-dictamen-final').value =
+        `DICTAMEN TÉCNICO INTERNO (${clasif.toUpperCase()} · ${serv}): Conforme a las fracciones I a V del Art. 34, se determina: ` +
+        `(I) Apego científico/técnico: ${f1}; (II) Disponibilidad de recursos/insumos: ${f2}; (III) Medidas de seguridad aplicadas: ${f3}; ` +
+        `(IV) Tiempo y carga asistencial NIC: ${f4}. Mediante análisis de 5 Porqués e Ishikawa (${rama}), la causa raíz sistémica radica en ${causa5}. ` +
+        `Se recomienda rediseño de barreras preventivas bajo ciclo PHVA y seguimiento en Calidad.`;
+    }
+
+    function sincronizarPeritajeConIshikawa() {
+      const rama = document.getElementById('per-ishikawa-rama').value;
+      const serv = document.getElementById('per-servicio').value.trim() || 'Servicio';
+      const causa = document.getElementById('per-pq5').value.trim() || document.getElementById('per-pq1').value.trim();
+      if (!causa) return alert('Captura primero al menos el 1° o 5° Porqué para enviarlo a Ishikawa.');
+
+      if (datosHerramientas.ishikawa && datosHerramientas.ishikawa.ramas[rama]) {
+        datosHerramientas.ishikawa.ramas[rama].unshift(`[Peritaje ${serv}] ${causa}`);
+      }
+      cambiarVistaCalidad('herramientas');
+      seleccionarHerramienta('ishikawa');
+      alert(`📐 Causa raíz agregada a la espina "${rama}" en la Pizarra de Ishikawa.`);
+    }
+
+    function limpiarFormPeritaje() {
+      document.getElementById('form-peritaje-evento').reset();
+      document.getElementById('per-edit-id').value = '';
+      document.getElementById('per-origen-hallazgo-id').value = '';
+      document.getElementById('per-revisor').value = FIRMANTE_NOMBRE;
+      ejecutarAlgoritmoEvento();
+    }
+
+    function guardarPeritajeEvento(e) {
+      e.preventDefault();
+      const peritajes = leerColeccion(KEYS.PERITAJES, []);
+      const editId = document.getElementById('per-edit-id').value;
+      const clasif = document.getElementById('per-clasificacion-final').value;
+      const servicio = document.getElementById('per-servicio').value.trim();
+      const motivo = document.getElementById('per-motivo-firma').value.trim();
+
+      const firma = {
+        usuario: FIRMANTE_NOMBRE,
+        rol: FIRMANTE_ROL,
+        cedula: FIRMANTE_CEDULA,
+        fecha: new Date().toLocaleString('es-MX'),
+        motivo
+      };
+
+      const item = {
+        id: editId || ('PER-' + Date.now().toString().slice(-5)),
+        origenHallazgoId: document.getElementById('per-origen-hallazgo-id').value || null,
+        clasificacion: clasif,
+        algAlcanzo: document.getElementById('alg-ev-alcanzo').value,
+        algDano: document.getElementById('alg-ev-dano').value,
+        algGravedad: document.getElementById('alg-ev-gravedad').value,
+        algCentinelaEsp: document.getElementById('alg-ev-centinela-esp').value,
+        servicio,
+        turnoFecha: document.getElementById('per-turno-fecha').value.trim(),
+        paciente: document.getElementById('per-paciente').value.trim(),
+        misp: document.getElementById('per-misp').value,
+        hechos: document.getElementById('per-hechos').value.trim(),
+        mitigacion: document.getElementById('per-mitigacion').value.trim(),
+        f1Estado: document.getElementById('per-f1-estado').value,
+        f1Texto: document.getElementById('per-f1-texto').value.trim(),
+        f2Estado: document.getElementById('per-f2-estado').value,
+        f2Texto: document.getElementById('per-f2-texto').value.trim(),
+        f3Estado: document.getElementById('per-f3-estado').value,
+        f3Texto: document.getElementById('per-f3-texto').value.trim(),
+        f4Estado: document.getElementById('per-f4-estado').value,
+        f4Texto: document.getElementById('per-f4-texto').value.trim(),
+        f5Texto: document.getElementById('per-f5-texto').value.trim(),
+        ishikawaRama: document.getElementById('per-ishikawa-rama').value,
+        pq1: document.getElementById('per-pq1').value.trim(),
+        pq2: document.getElementById('per-pq2').value.trim(),
+        pq3: document.getElementById('per-pq3').value.trim(),
+        pq4: document.getElementById('per-pq4').value.trim(),
+        pq5: document.getElementById('per-pq5').value.trim(),
+        dictamenFinal: document.getElementById('per-dictamen-final').value.trim(),
+        revisor: document.getElementById('per-revisor').value.trim(),
+        estatus: document.getElementById('per-estatus').value
+      };
+
+      if (editId) {
+        const idx = peritajes.findIndex(x => x.id === editId);
+        if (idx >= 0) {
+          item.firmas = [firma, ...(peritajes[idx].firmas || [])];
+          peritajes[idx] = item;
+        }
+        registrarFirmaEdicion('Peritaje Técnico', 'Edición Dictamen', `${clasif} · ${servicio}`, motivo);
+      } else {
+        item.firmas = [firma];
+        peritajes.unshift(item);
+        registrarFirmaEdicion('Peritaje Técnico', 'Emisión Dictamen', `${clasif} · ${servicio}`, motivo);
+      }
+
+      guardarColeccion(KEYS.PERITAJES, peritajes);
+      limpiarFormPeritaje();
+      refrescarTodoCalidad();
+      alert('✓ Dictamen técnico clasificado, almacenado y firmado con confidencialidad.');
+    }
+
+    function editarPeritaje(id) {
+      const p = leerColeccion(KEYS.PERITAJES, []).find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('per-edit-id').value = p.id;
+      document.getElementById('per-origen-hallazgo-id').value = p.origenHallazgoId || '';
+      document.getElementById('alg-ev-alcanzo').value = p.algAlcanzo || 'SI';
+      document.getElementById('alg-ev-dano').value = p.algDano || 'SI';
+      document.getElementById('alg-ev-gravedad').value = p.algGravedad || 'MODERADO';
+      document.getElementById('alg-ev-centinela-esp').value = p.algCentinelaEsp || 'NO';
+      ejecutarAlgoritmoEvento();
+
+      document.getElementById('per-servicio').value = p.servicio;
+      document.getElementById('per-turno-fecha').value = p.turnoFecha;
+      document.getElementById('per-paciente').value = p.paciente;
+      document.getElementById('per-misp').value = p.misp;
+      document.getElementById('per-hechos').value = p.hechos;
+      document.getElementById('per-mitigacion').value = p.mitigacion;
+      document.getElementById('per-f1-estado').value = p.f1Estado;
+      document.getElementById('per-f1-texto').value = p.f1Texto;
+      document.getElementById('per-f2-estado').value = p.f2Estado;
+      document.getElementById('per-f2-texto').value = p.f2Texto;
+      document.getElementById('per-f3-estado').value = p.f3Estado;
+      document.getElementById('per-f3-texto').value = p.f3Texto;
+      document.getElementById('per-f4-estado').value = p.f4Estado;
+      document.getElementById('per-f4-texto').value = p.f4Texto;
+      document.getElementById('per-f5-texto').value = p.f5Texto;
+      document.getElementById('per-ishikawa-rama').value = p.ishikawaRama || 'Método / Proceso';
+      document.getElementById('per-pq1').value = p.pq1;
+      document.getElementById('per-pq2').value = p.pq2;
+      document.getElementById('per-pq3').value = p.pq3;
+      document.getElementById('per-pq4').value = p.pq4;
+      document.getElementById('per-pq5').value = p.pq5;
+      document.getElementById('per-dictamen-final').value = p.dictamenFinal;
+      document.getElementById('per-revisor').value = p.revisor;
+      document.getElementById('per-estatus').value = p.estatus;
+      document.getElementById('per-motivo-firma').value = '';
+      document.getElementById('form-peritaje-evento').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function convertirPeritajeAProyecto(id) {
+      const p = leerColeccion(KEYS.PERITAJES, []).find(x => x.id === id);
+      if (!p) return;
+
+      limpiarFormProyecto();
+      document.getElementById('proy-titulo').value = `Acción Correctiva (${p.clasificacion}): ${p.servicio}`;
+      document.getElementById('proy-area').value = p.servicio;
+      document.getElementById('proy-misp').value = p.misp;
+      document.getElementById('proy-problema').value = `${p.clasificacion} (${p.id}): ${p.hechos}`;
+      document.getElementById('proy-causa-raiz').value = `[Ishikawa: ${p.ishikawaRama}] ${p.pq5}`;
+      document.getElementById('proy-sev').value = p.clasificacion.includes('Centinela') ? 5 : (p.clasificacion.includes('Adverso') ? 4 : 3);
+      document.getElementById('proy-responsable').value = FIRMANTE_NOMBRE;
+      document.getElementById('proy-motivo-firma').value = `Derivado de dictamen pericial ${p.id}`;
+      recalcularPrioridadProyecto();
+      asistenteGenerarObjetivoSMART();
+      cambiarVistaCalidad('proyectos');
+    }
+
+    function renderDictamenesPeritaje() {
+      const lista = leerColeccion(KEYS.PERITAJES, []);
+      const cont = document.getElementById('lista-dictamenes-peritaje');
+      if (!lista.length) {
+        cont.innerHTML = '<div class="glass-card rounded-2xl p-6 text-xs text-slate-400 italic col-span-2 text-center">No hay dictámenes de peritaje técnico registrados aún.</div>';
+        return;
+      }
+
+      cont.innerHTML = lista.map(p => {
+        const esCent = p.clasificacion.includes('Centinela');
+        const esAdv = p.clasificacion.includes('Adverso');
+        const badgeCls = esCent
+          ? 'bg-rose-700 text-white'
+          : (esAdv ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-sky-100 text-sky-900 border border-sky-300');
+        const borderCls = esCent ? 'border-t-rose-700' : (esAdv ? 'border-t-amber-500' : 'border-t-sky-600');
+        const uf = p.firmas && p.firmas[0];
+
+        return `
+          <div class="glass-card rounded-2xl p-5 space-y-3 border-t-4 ${borderCls} text-xs">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <div class="flex flex-wrap gap-1.5 items-center">
+                  <span class="px-2.5 py-0.5 rounded-full font-black text-[10px] ${badgeCls}">${p.clasificacion}</span>
+                  <span class="font-mono text-[10px] text-slate-500">${p.id} · ${p.paciente}</span>
+                </div>
+                <h3 class="text-sm font-black text-slate-900 mt-1">${p.servicio} · <span class="font-semibold text-slate-600">${p.turnoFecha}</span></h3>
+              </div>
+              <div class="flex gap-1 no-print">
+                <button type="button" onclick="convertirPeritajeAProyecto('${p.id}')" class="bg-indigo-900 hover:bg-indigo-800 text-white text-[10px] font-bold px-2.5 py-1 rounded-full">
+                  🚀 Plan PHVA
+                </button>
+                <button type="button" onclick="editarPeritaje('${p.id}')" class="bg-slate-900 hover:bg-slate-700 text-white text-[10px] font-bold px-2.5 py-1 rounded-full">
+                  ✏️ Editar
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10px]">
+              <div class="p-1.5 rounded bg-purple-50 border border-purple-200"><strong>I. Técnica:</strong> ${p.f1Estado}</div>
+              <div class="p-1.5 rounded bg-purple-50 border border-purple-200"><strong>II. Recursos:</strong> ${p.f2Estado}</div>
+              <div class="p-1.5 rounded bg-purple-50 border border-purple-200"><strong>III. Medidas:</strong> ${p.f3Estado}</div>
+              <div class="p-1.5 rounded bg-purple-50 border border-purple-200"><strong>IV. Tiempo/NIC:</strong> ${p.f4Estado}</div>
+            </div>
+
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1">
+              <div><strong>5° Porqué (Causa Raíz · ${p.ishikawaRama}):</strong> <span class="text-rose-900 font-semibold">${p.pq5}</span></div>
+              <div class="text-slate-700"><strong>Dictamen Art. 34:</strong> ${p.dictamenFinal}</div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-200 flex flex-wrap justify-between items-center text-[10px] text-slate-500 gap-1">
+              <span>⚖️ Revisor: <strong>${p.revisor}</strong> · <strong>${p.estatus}</strong></span>
+              ${uf ? `<span>🔏 Firma (${p.firmas.length}): <strong>${uf.usuario}</strong> (${uf.fecha})</span>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8. LAS 7 HERRAMIENTAS DE CALIDAD INTERACTIVAS + GRÁFICOS EN CANVAS
+    // =========================================================================
+    let herramientaActiva = 'pareto';
+    let datosHerramientas = {
+      pareto: [
+        { causa: 'Omisión de checklist SBAR en transferencia', frecuencia: 28 },
+        { causa: 'Retraso en ministración de antibióticos/analgesia', frecuencia: 19 },
+        { causa: 'Registro incompleto de balance hídrico', frecuencia: 11 },
+        { causa: 'Falta de doble verificación en alto riesgo', frecuencia: 7 },
+        { causa: 'Demora en surtimiento de material estéril', frecuencia: 4 }
+      ],
+      ishikawa: {
+        efecto: 'Omisiones de medicación y fallas en transferencias clínicas',
+        ramas: {
+          'Método / Proceso': ['Falta de pausa de seguridad en enlace de turno', 'Sin estandarización de traslado inter-servicio'],
+          'Personal / Enfermería': ['Sobrecarga en horarios pico (14:00h y 21:00h)', 'Variabilidad en adherencia a doble verificación'],
+          'Materiales / Insumos': ['Desabasto temporal de etiquetas de alto riesgo', 'Demora en entrega de dosis unitaria'],
+          'Equipo / Tecnología': ['Falta de alertas visuales automatizadas en horario crítico'],
+          'Entorno / Comunicación': ['Interrupciones frecuentes durante el enlace de turno', 'Ruido en central de enfermería'],
+          'Medición / Gestión': ['Auditoría retrospectiva sin retroalimentación inmediata por turno']
+        }
+      },
+      control: [
+        { muestra: 'Sem 1', valor: 91 },
+        { muestra: 'Sem 2', valor: 93 },
+        { muestra: 'Sem 3', valor: 89 },
+        { muestra: 'Sem 4', valor: 94 },
+        { muestra: 'Sem 5', valor: 78 },
+        { muestra: 'Sem 6', valor: 92 },
+        { muestra: 'Sem 7', valor: 95 },
+        { muestra: 'Sem 8', valor: 96 }
+      ],
+      histograma: '12, 15, 18, 14, 22, 25, 19, 16, 14, 28, 32, 21, 17, 15, 13, 24, 20, 18, 16, 29, 35, 19, 17, 15',
+      dispersion: [
+        { x: 4, y: 0 },
+        { x: 5, y: 1 },
+        { x: 6, y: 1 },
+        { x: 7, y: 2 },
+        { x: 8, y: 3 },
+        { x: 9, y: 4 },
+        { x: 10, y: 5 },
+        { x: 11, y: 6 }
+      ],
+      verificacion: [
+        { evento: 'Transferencia incompleta SBAR', matutino: 4, vespertino: 7, nocturno: 5 },
+        { evento: 'Omisión / retraso de medicación', matutino: 3, vespertino: 6, nocturno: 8 },
+        { evento: 'Brazalete de identificación ausente', matutino: 1, vespertino: 2, nocturno: 1 },
+        { evento: 'Curación / bundle NOM-045 vencido', matutino: 2, vespertino: 3, nocturno: 4 }
+      ],
+      estratificacion: [
+        { estrato: 'Medicina Interna', matutino: 5, vespertino: 9, nocturno: 11 },
+        { estrato: 'Cirugía General', matutino: 4, vespertino: 7, nocturno: 6 },
+        { estrato: 'Urgencias / Observación', matutino: 8, vespertino: 12, nocturno: 10 },
+        { estrato: 'UCI / Terapia', matutino: 2, vespertino: 3, nocturno: 2 }
+      ]
+    };
+
+    function ejecutarSelectorHerramienta() {
+      const sel = document.getElementById('algoritmo-pregunta-herramienta').value;
+      seleccionarHerramienta(sel);
+    }
+
+    function nutrirHerramientaDesdeSupervisores() {
+      const eventos = leerColeccion(KEYS.EVENTOS, []);
+      if (!eventos.length) return alert('No hay hallazgos de supervisores registrados todavía.');
+
+      const mapaCat = {};
+      eventos.forEach(ev => {
+        const key = ev.categoria || 'Sin categoría';
+        mapaCat[key] = (mapaCat[key] || 0) + (parseInt(ev.frecuencia, 10) || 1);
+      });
+      datosHerramientas.pareto = Object.entries(mapaCat).map(([causa, frecuencia]) => ({ causa, frecuencia }));
+
+      const mapaServ = {};
+      eventos.forEach(ev => {
+        const s = ev.servicio || 'General';
+        if (!mapaServ[s]) mapaServ[s] = { estrato: s, matutino: 0, vespertino: 0, nocturno: 0 };
+        const f = parseInt(ev.frecuencia, 10) || 1;
+        if (ev.turno === 'Matutino') mapaServ[s].matutino += f;
+        else if (ev.turno === 'Vespertino') mapaServ[s].vespertino += f;
+        else mapaServ[s].nocturno += f;
+      });
+      datosHerramientas.estratificacion = Object.values(mapaServ);
+
+      datosHerramientas.ishikawa.ramas['Método / Proceso'] = eventos.slice(0, 4).map(e => `${e.servicio}: ${e.causa}`);
+
+      renderHerramientaActiva();
+      alert('⚡ Datos actualizados automáticamente desde la bandeja de hallazgos de supervisores.');
+    }
+
+    function seleccionarHerramienta(tool) {
+      herramientaActiva = tool;
+      document.querySelectorAll('.tool-pill').forEach(b => {
+        const act = b.getAttribute('data-tool') === tool;
+        b.classList.toggle('active', act);
+        if (!act) b.classList.add('text-slate-700');
+        else b.classList.remove('text-slate-700');
+      });
+      renderHerramientaActiva();
+    }
+
+    function renderHerramientaActiva() {
+      const ws = document.getElementById('workspace-herramienta');
+      if (!ws) return;
+
+      if (herramientaActiva === 'pareto') {
+        ws.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-5 space-y-2 text-xs">
+              <div class="flex justify-between items-center">
+                <span class="font-black uppercase text-slate-800">Tabla de Causas y Frecuencias</span>
+                <button type="button" onclick="agregarFilaPareto()" class="bg-teal-700 text-white font-bold px-2.5 py-1 rounded-full">+ Fila</button>
+              </div>
+              <div class="space-y-1.5 max-h-72 overflow-y-auto pr-1">
+                ${datosHerramientas.pareto.map((r, i) => `
+                  <div class="flex gap-1.5 items-center">
+                    <input type="text" value="${r.causa}" onchange="datosHerramientas.pareto[${i}].causa=this.value; dibujarPareto()" class="flex-1 p-2 rounded-lg border border-slate-300 bg-white" />
+                    <input type="number" min="0" value="${r.frecuencia}" onchange="datosHerramientas.pareto[${i}].frecuencia=parseFloat(this.value)||0; dibujarPareto()" class="w-20 p-2 rounded-lg border border-slate-300 bg-white font-bold text-center" />
+                    <button type="button" onclick="datosHerramientas.pareto.splice(${i},1); renderHerramientaActiva()" class="text-rose-600 font-black px-2">✕</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-3">
+              <canvas id="canvas-herramienta" width="640" height="300" class="w-full h-auto"></canvas>
+            </div>
+          </div>
+        `;
+        dibujarPareto();
+      } else if (herramientaActiva === 'ishikawa') {
+        const ramas = Object.keys(datosHerramientas.ishikawa.ramas);
+        ws.innerHTML = `
+          <div class="space-y-3 text-xs">
+            <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 flex flex-wrap items-center gap-3">
+              <span class="font-black text-rose-900 uppercase">Cabeza del Pescado (Efecto / Problema):</span>
+              <input type="text" value="${datosHerramientas.ishikawa.efecto}" onchange="datosHerramientas.ishikawa.efecto=this.value; actualizarDiagnosticoIshikawa()" class="flex-1 min-w-[260px] p-2 rounded-lg border border-rose-300 bg-white font-bold text-slate-900" />
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${ramas.map(rama => `
+                <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
+                  <div class="flex justify-between items-center border-b border-slate-100 pb-1.5">
+                    <span class="font-black text-indigo-950">${rama}</span>
+                    <button type="button" onclick="agregarCausaIshikawa('${rama}')" class="text-[11px] font-bold text-teal-700 hover:underline">+ Causa</button>
+                  </div>
+                  <div class="space-y-1.5">
+                    ${datosHerramientas.ishikawa.ramas[rama].map((c, idx) => `
+                      <div class="flex gap-1 items-center">
+                        <input type="text" value="${c}" onchange="datosHerramientas.ishikawa.ramas['${rama}'][${idx}]=this.value; actualizarDiagnosticoIshikawa()" class="flex-1 p-1.5 rounded border border-slate-300 text-[11px]" />
+                        <button type="button" onclick="datosHerramientas.ishikawa.ramas['${rama}'].splice(${idx},1); renderHerramientaActiva()" class="text-rose-600 font-bold px-1">✕</button>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        actualizarDiagnosticoIshikawa();
+      } else if (herramientaActiva === 'control') {
+        ws.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-4 space-y-2 text-xs">
+              <div class="flex justify-between items-center">
+                <span class="font-black uppercase text-slate-800">Serie Cronológica (Muestras)</span>
+                <button type="button" onclick="datosHerramientas.control.push({muestra:'Sem '+(datosHerramientas.control.length+1), valor:92}); renderHerramientaActiva()" class="bg-teal-700 text-white font-bold px-2.5 py-1 rounded-full">+ Punto</button>
+              </div>
+              <div class="space-y-1.5 max-h-72 overflow-y-auto pr-1">
+                ${datosHerramientas.control.map((r, i) => `
+                  <div class="flex gap-1.5 items-center">
+                    <input type="text" value="${r.muestra}" onchange="datosHerramientas.control[${i}].muestra=this.value; dibujarControlSPC()" class="flex-1 p-1.5 rounded-lg border border-slate-300 bg-white" />
+                    <input type="number" step="0.1" value="${r.valor}" onchange="datosHerramientas.control[${i}].valor=parseFloat(this.value)||0; dibujarControlSPC()" class="w-24 p-1.5 rounded-lg border border-slate-300 bg-white font-bold text-center" />
+                    <button type="button" onclick="datosHerramientas.control.splice(${i},1); renderHerramientaActiva()" class="text-rose-600 font-black px-1.5">✕</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 p-3">
+              <canvas id="canvas-herramienta" width="680" height="300" class="w-full h-auto"></canvas>
+            </div>
+          </div>
+        `;
+        dibujarControlSPC();
+      } else if (herramientaActiva === 'histograma') {
+        ws.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-4 space-y-2 text-xs">
+              <label class="font-black uppercase text-slate-800 block">Serie de Datos Continuos (separados por coma)</label>
+              <p class="text-[11px] text-slate-500">Ej. minutos de retraso en enlace de turno, estancia hospitalaria o tiempo de respuesta.</p>
+              <textarea rows="6" onchange="datosHerramientas.histograma=this.value; dibujarHistograma()" onkeyup="datosHerramientas.histograma=this.value; dibujarHistograma()" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-mono text-xs">${datosHerramientas.histograma}</textarea>
+            </div>
+            <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 p-3">
+              <canvas id="canvas-herramienta" width="680" height="300" class="w-full h-auto"></canvas>
+            </div>
+          </div>
+        `;
+        dibujarHistograma();
+      } else if (herramientaActiva === 'dispersion') {
+        ws.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-4 space-y-2 text-xs">
+              <div class="flex justify-between items-center">
+                <span class="font-black uppercase text-slate-800">Pares (X: Carga Pacientes · Y: Eventos)</span>
+                <button type="button" onclick="datosHerramientas.dispersion.push({x:8,y:2}); renderHerramientaActiva()" class="bg-teal-700 text-white font-bold px-2.5 py-1 rounded-full">+ Par</button>
+              </div>
+              <div class="space-y-1.5 max-h-72 overflow-y-auto pr-1">
+                ${datosHerramientas.dispersion.map((p, i) => `
+                  <div class="flex gap-1.5 items-center">
+                    <span class="text-[11px] font-bold text-slate-500 w-8">#${i + 1}</span>
+                    <input type="number" step="0.1" value="${p.x}" onchange="datosHerramientas.dispersion[${i}].x=parseFloat(this.value)||0; dibujarDispersion()" class="w-24 p-1.5 rounded-lg border border-slate-300 bg-white text-center font-bold" placeholder="X" />
+                    <input type="number" step="0.1" value="${p.y}" onchange="datosHerramientas.dispersion[${i}].y=parseFloat(this.value)||0; dibujarDispersion()" class="w-24 p-1.5 rounded-lg border border-slate-300 bg-white text-center font-bold" placeholder="Y" />
+                    <button type="button" onclick="datosHerramientas.dispersion.splice(${i},1); renderHerramientaActiva()" class="text-rose-600 font-black px-1.5">✕</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <div class="lg:col-span-8 bg-white rounded-xl border border-slate-200 p-3">
+              <canvas id="canvas-herramienta" width="680" height="300" class="w-full h-auto"></canvas>
+            </div>
+          </div>
+        `;
+        dibujarDispersion();
+      } else if (herramientaActiva === 'verificacion') {
+        ws.innerHTML = `
+          <div class="space-y-3 text-xs">
+            <div class="flex justify-between items-center">
+              <span class="font-black uppercase text-slate-800">Hoja de Verificación de Frecuencias por Turno</span>
+              <div class="flex gap-2">
+                <button type="button" onclick="datosHerramientas.verificacion.push({evento:'Nuevo criterio auditado',matutino:0,vespertino:0,nocturno:0}); renderHerramientaActiva()" class="bg-teal-700 text-white font-bold px-3 py-1 rounded-full">+ Criterio</button>
+                <button type="button" onclick="pasarVerificacionAPareto()" class="bg-indigo-900 text-white font-bold px-3 py-1 rounded-full">→ Graficar en Pareto</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-900 text-white text-[11px]">
+                    <th class="p-2.5">Evento / Criterio Auditado</th>
+                    <th class="p-2.5 text-center">Matutino</th>
+                    <th class="p-2.5 text-center">Vespertino</th>
+                    <th class="p-2.5 text-center">Nocturno</th>
+                    <th class="p-2.5 text-center">Total</th>
+                    <th class="p-2.5 text-center">Quitar</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${datosHerramientas.verificacion.map((r, i) => {
+                    const tot = (r.matutino || 0) + (r.vespertino || 0) + (r.nocturno || 0);
+                    return `
+                      <tr>
+                        <td class="p-2"><input type="text" value="${r.evento}" onchange="datosHerramientas.verificacion[${i}].evento=this.value" class="w-full p-1.5 border rounded" /></td>
+                        <td class="p-2 text-center"><input type="number" min="0" value="${r.matutino}" onchange="datosHerramientas.verificacion[${i}].matutino=parseInt(this.value)||0; renderHerramientaActiva()" class="w-16 p-1.5 border rounded text-center font-bold" /></td>
+                        <td class="p-2 text-center"><input type="number" min="0" value="${r.vespertino}" onchange="datosHerramientas.verificacion[${i}].vespertino=parseInt(this.value)||0; renderHerramientaActiva()" class="w-16 p-1.5 border rounded text-center font-bold" /></td>
+                        <td class="p-2 text-center"><input type="number" min="0" value="${r.nocturno}" onchange="datosHerramientas.verificacion[${i}].nocturno=parseInt(this.value)||0; renderHerramientaActiva()" class="w-16 p-1.5 border rounded text-center font-bold" /></td>
+                        <td class="p-2 text-center font-black text-indigo-950">${tot}</td>
+                        <td class="p-2 text-center"><button type="button" onclick="datosHerramientas.verificacion.splice(${i},1); renderHerramientaActiva()" class="text-rose-600 font-bold">✕</button></td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        actualizarDiagnosticoVerificacion();
+      } else if (herramientaActiva === 'estratificacion') {
+        ws.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-5 space-y-2 text-xs">
+              <div class="flex justify-between items-center">
+                <span class="font-black uppercase text-slate-800">Estratificación por Área y Turno</span>
+                <button type="button" onclick="datosHerramientas.estratificacion.push({estrato:'Nuevo Servicio',matutino:2,vespertino:3,nocturno:2}); renderHerramientaActiva()" class="bg-teal-700 text-white font-bold px-2.5 py-1 rounded-full">+ Estrato</button>
+              </div>
+              <div class="space-y-1.5 max-h-72 overflow-y-auto pr-1">
+                ${datosHerramientas.estratificacion.map((r, i) => `
+                  <div class="grid grid-cols-12 gap-1 items-center bg-white p-1.5 rounded-lg border border-slate-200">
+                    <input type="text" value="${r.estrato}" onchange="datosHerramientas.estratificacion[${i}].estrato=this.value; dibujarEstratificacion()" class="col-span-5 p-1 border rounded text-[11px] font-semibold" />
+                    <input type="number" min="0" value="${r.matutino}" onchange="datosHerramientas.estratificacion[${i}].matutino=parseInt(this.value)||0; dibujarEstratificacion()" class="col-span-2 p-1 border rounded text-center text-[11px]" title="Matutino" />
+                    <input type="number" min="0" value="${r.vespertino}" onchange="datosHerramientas.estratificacion[${i}].vespertino=parseInt(this.value)||0; dibujarEstratificacion()" class="col-span-2 p-1 border rounded text-center text-[11px]" title="Vespertino" />
+                    <input type="number" min="0" value="${r.nocturno}" onchange="datosHerramientas.estratificacion[${i}].nocturno=parseInt(this.value)||0; dibujarEstratificacion()" class="col-span-2 p-1 border rounded text-center text-[11px]" title="Nocturno" />
+                    <button type="button" onclick="datosHerramientas.estratificacion.splice(${i},1); renderHerramientaActiva()" class="col-span-1 text-rose-600 font-bold">✕</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-3">
+              <canvas id="canvas-herramienta" width="640" height="300" class="w-full h-auto"></canvas>
+            </div>
+          </div>
+        `;
+        dibujarEstratificacion();
+      }
+    }
+
+    function agregarFilaPareto() {
+      datosHerramientas.pareto.push({ causa: 'Nueva causa identificada', frecuencia: 5 });
+      renderHerramientaActiva();
+    }
+
+    function agregarCausaIshikawa(rama) {
+      datosHerramientas.ishikawa.ramas[rama].push('Nueva sub-causa identificada');
+      renderHerramientaActiva();
+    }
+
+    function pasarVerificacionAPareto() {
+      datosHerramientas.pareto = datosHerramientas.verificacion.map(r => ({
+        causa: r.evento,
+        frecuencia: (r.matutino || 0) + (r.vespertino || 0) + (r.nocturno || 0)
+      }));
+      seleccionarHerramienta('pareto');
+    }
+
+    function dibujarPareto() {
+      const canvas = document.getElementById('canvas-herramienta');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const ordenados = [...datosHerramientas.pareto].sort((a, b) => b.frecuencia - a.frecuencia);
+      const total = ordenados.reduce((s, x) => s + x.frecuencia, 0) || 1;
+      let acum = 0;
+      const serie = ordenados.map(item => {
+        acum += item.frecuencia;
+        return { ...item, pctAcum: (acum / total) * 100 };
+      });
+
+      const padL = 48, padR = 48, padT = 28, padB = 64;
+      const w = canvas.width - padL - padR;
+      const h = canvas.height - padT - padB;
+      const maxF = Math.max(...serie.map(s => s.frecuencia), 1);
+
+      ctx.strokeStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, padT + h);
+      ctx.lineTo(padL + w, padT + h);
+      ctx.lineTo(padL + w, padT);
+      ctx.stroke();
+
+      const y80 = padT + h * (1 - 0.8);
+      ctx.strokeStyle = '#e11d48';
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(padL, y80);
+      ctx.lineTo(padL + w, y80);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#e11d48';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText('80% Vital', padL + w - 44, y80 - 4);
+
+      const barW = Math.max(24, (w / Math.max(serie.length, 1)) * 0.62);
+      const step = w / Math.max(serie.length, 1);
+      const puntosOjiva = [];
+
+      serie.forEach((s, i) => {
+        const cx = padL + step * i + step / 2;
+        const bh = (s.frecuencia / maxF) * h;
+        const bx = cx - barW / 2;
+        const by = padT + h - bh;
+
+        ctx.fillStyle = s.pctAcum <= 82 ? '#312e81' : '#94a3b8';
+        ctx.fillRect(bx, by, barW, bh);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(s.frecuencia, cx, by - 4);
+
+        const label = s.causa.length > 14 ? s.causa.slice(0, 14) + '…' : s.causa;
+        ctx.fillStyle = '#334155';
+        ctx.font = '10px sans-serif';
+        ctx.fillText(label, cx, padT + h + 16);
+
+        const oy = padT + h * (1 - s.pctAcum / 100);
+        puntosOjiva.push({ x: cx, y: oy, pct: s.pctAcum });
+      });
+
+      ctx.strokeStyle = '#0d9488';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      puntosOjiva.forEach((p, i) => {
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.stroke();
+      ctx.lineWidth = 1;
+
+      puntosOjiva.forEach(p => {
+        ctx.fillStyle = '#0d9488';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f766e';
+        ctx.font = 'bold 9px sans-serif';
+        ctx.fillText(p.pct.toFixed(0) + '%', p.x, p.y - 7);
+      });
+
+      const vitales = serie.filter((s, idx) => idx === 0 || serie[idx - 1].pctAcum < 80);
+      const pctVital = vitales.length ? vitales[vitales.length - 1].pctAcum.toFixed(1) : 0;
+      document.getElementById('diagnostico-herramienta-texto').textContent =
+        `Análisis Pareto (N=${total}): Las ${vitales.length} causas vitales principales ("${vitales.map(v => v.causa).join(' + ')}") concentran el ${pctVital}% del total de incidentes. Priorizar intervención sobre estos pocos vitales maximiza el impacto operativo.`;
+    }
+
+    function actualizarDiagnosticoIshikawa() {
+      const ramas = datosHerramientas.ishikawa.ramas;
+      const totalCausas = Object.values(ramas).reduce((s, arr) => s + arr.length, 0);
+      document.getElementById('diagnostico-herramienta-texto').textContent =
+        `Diagrama Ishikawa 6M para "${datosHerramientas.ishikawa.efecto}": Se han mapeado ${totalCausas} factores causales en 6 dimensiones (Método, Personal, Materiales, Equipo, Entorno y Medición). Listo para traducirse en acciones preventivas del ciclo PHVA.`;
+    }
+
+    function dibujarControlSPC() {
+      const canvas = document.getElementById('canvas-herramienta');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const vals = datosHerramientas.control.map(d => d.valor);
+      if (!vals.length) return;
+      const media = vals.reduce((a, b) => a + b, 0) / vals.length;
+      const varianza = vals.reduce((s, v) => s + Math.pow(v - media, 2), 0) / Math.max(vals.length - 1, 1);
+      const sigma = Math.sqrt(varianza);
+      const lsc = media + 3 * sigma;
+      const lic = Math.max(0, media - 3 * sigma);
+
+      const padL = 50, padR = 65, padT = 28, padB = 42;
+      const w = canvas.width - padL - padR;
+      const h = canvas.height - padT - padB;
+      const minY = Math.min(lic, ...vals) - 3;
+      const maxY = Math.max(lsc, ...vals) + 3;
+      const mapY = v => padT + h * (1 - (v - minY) / Math.max(maxY - minY, 1));
+
+      const drawHLine = (yVal, color, label, dash = []) => {
+        const y = mapY(yVal);
+        ctx.strokeStyle = color;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(padL + w, y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = color;
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText(`${label}: ${yVal.toFixed(1)}`, padL + w + 4, y + 3);
+      };
+
+      drawHLine(lsc, '#e11d48', 'LSC', [5, 4]);
+      drawHLine(media, '#0d9488', 'Media', []);
+      drawHLine(lic, '#e11d48', 'LIC', [5, 4]);
+
+      const step = w / Math.max(vals.length - 1, 1);
+      ctx.strokeStyle = '#1e1b4b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      vals.forEach((v, i) => {
+        const x = padL + step * i;
+        const y = mapY(v);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.lineWidth = 1;
+
+      let fueraControl = 0;
+      datosHerramientas.control.forEach((d, i) => {
+        const x = padL + step * i;
+        const y = mapY(d.valor);
+        const anomalo = d.valor > lsc || d.valor < lic;
+        if (anomalo) fueraControl++;
+        ctx.fillStyle = anomalo ? '#e11d48' : '#1e1b4b';
+        ctx.beginPath();
+        ctx.arc(x, y, anomalo ? 6 : 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#334155';
+        ctx.font = '10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(d.muestra, x, padT + h + 16);
+        ctx.fillText(d.valor, x, y - 8);
+      });
+
+      document.getElementById('diagnostico-herramienta-texto').textContent =
+        `Carta de Control Estadístico (Media=${media.toFixed(2)}, LSC=${lsc.toFixed(2)}, LIC=${lic.toFixed(2)}): ` +
+        (fueraControl > 0
+          ? `⚠️ ALERTA: Se detectaron ${fueraControl} punto(s) fuera de los límites ±3σ, evidenciando causas especiales de variación (Deming) que requieren intervención inmediata.`
+          : `✓ Proceso estadísticamente estable dentro de límites ±3σ (variación común). Para mejorar el desempeño se requiere rediseño del proceso.`);
+    }
+
+    function dibujarHistograma() {
+      const canvas = document.getElementById('canvas-herramienta');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const nums = datosHerramientas.histograma.split(/[\s,;]+/).map(Number).filter(n => !isNaN(n));
+      if (nums.length < 2) return;
+
+      const min = Math.min(...nums);
+      const max = Math.max(...nums);
+      const k = Math.max(4, Math.min(10, Math.ceil(1 + 3.322 * Math.log10(nums.length))));
+      const ancho = (max - min) / k || 1;
+      const bins = Array.from({ length: k }, (_, i) => ({
+        ini: min + i * ancho,
+        fin: min + (i + 1) * ancho,
+        count: 0
+      }));
+      nums.forEach(v => {
+        let idx = Math.floor((v - min) / ancho);
+        if (idx >= k) idx = k - 1;
+        bins[idx].count++;
+      });
+
+      const padL = 45, padR = 25, padT = 25, padB = 45;
+      const w = canvas.width - padL - padR;
+      const h = canvas.height - padT - padB;
+      const maxC = Math.max(...bins.map(b => b.count), 1);
+      const bw = w / k;
+
+      bins.forEach((b, i) => {
+        const bh = (b.count / maxC) * h;
+        const x = padL + i * bw;
+        const y = padT + h - bh;
+        ctx.fillStyle = '#0f766e';
+        ctx.fillRect(x + 2, y, bw - 4, bh);
+        ctx.strokeStyle = '#115e59';
+        ctx.strokeRect(x + 2, y, bw - 4, bh);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(b.count, x + bw / 2, y - 5);
+        ctx.font = '9px sans-serif';
+        ctx.fillText(`${b.ini.toFixed(0)}-${b.fin.toFixed(0)}`, x + bw / 2, padT + h + 16);
+      });
+
+      const media = nums.reduce((a, b) => a + b, 0) / nums.length;
+      const sd = Math.sqrt(nums.reduce((s, v) => s + Math.pow(v - media, 2), 0) / Math.max(nums.length - 1, 1));
+      document.getElementById('diagnostico-herramienta-texto').textContent =
+        `Histograma de Distribución (N=${nums.length}): Media = ${media.toFixed(2)}, Desviación Estándar (s) = ${sd.toFixed(2)}, Rango = [${min} a ${max}]. Permite identificar sesgos o colas largas en tiempos de atención/ministración.`;
+    }
+
+    function dibujarDispersion() {
+      const canvas = document.getElementById('canvas-herramienta');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const pts = datosHerramientas.dispersion;
+      if (pts.length < 2) return;
+      const n = pts.length;
+      const mx = pts.reduce((s, p) => s + p.x, 0) / n;
+      const my = pts.reduce((s, p) => s + p.y, 0) / n;
+      let num = 0, dx2 = 0, dy2 = 0;
+      pts.forEach(p => {
+        num += (p.x - mx) * (p.y - my);
+        dx2 += Math.pow(p.x - mx, 2);
+        dy2 += Math.pow(p.y - my, 2);
+      });
+      const r = num / (Math.sqrt(dx2 * dy2) || 1);
+      const b1 = num / (dx2 || 1);
+      const b0 = my - b1 * mx;
+
+      const padL = 50, padR = 30, padT = 25, padB = 42;
+      const w = canvas.width - padL - padR;
+      const h = canvas.height - padT - padB;
+      const minX = Math.min(...pts.map(p => p.x)) - 1;
+      const maxX = Math.max(...pts.map(p => p.x)) + 1;
+      const minY = Math.min(0, ...pts.map(p => p.y));
+      const maxY = Math.max(...pts.map(p => p.y)) + 1;
+
+      const mapX = x => padL + w * ((x - minX) / Math.max(maxX - minX, 1));
+      const mapY = y => padT + h * (1 - (y - minY) / Math.max(maxY - minY, 1));
+
+      ctx.strokeStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, padT + h);
+      ctx.lineTo(padL + w, padT + h);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#e11d48';
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(mapX(minX), mapY(b0 + b1 * minX));
+      ctx.lineTo(mapX(maxX), mapY(b0 + b1 * maxX));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      pts.forEach(p => {
+        ctx.fillStyle = '#312e81';
+        ctx.beginPath();
+        ctx.arc(mapX(p.x), mapY(p.y), 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const fuerza = Math.abs(r) >= 0.75 ? 'fuerte' : (Math.abs(r) >= 0.45 ? 'moderada' : 'débil');
+      document.getElementById('diagnostico-herramienta-texto').textContent =
+        `Diagrama de Dispersión (N=${n}): Coeficiente de Pearson r = ${r.toFixed(3)} (correlación ${fuerza} ${r >= 0 ? 'positiva' : 'negativa'}). ` +
+        `Ecuación de tendencia: Y = ${b0.toFixed(2)} + ${b1.toFixed(2)}X.`;
+    }
+
+    function actualizarDiagnosticoVerificacion() {
+      const total = datosHerramientas.verificacion.reduce((s, r) => s + (r.matutino || 0) + (r.vespertino || 0) + (r.nocturno || 0), 0);
+      document.getElementById('diagnostico-herramienta-texto').textContent =
+        `Hoja de Verificación: ${total} eventos acumulados registrados en campo. Puedes enviarlo directamente a Pareto para identificar los pocos vitales.`;
+    }
+
+    function dibujarEstratificacion() {
+      const canvas = document.getElementById('canvas-herramienta');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const data = datosHerramientas.estratificacion;
+      if (!data.length) return;
+      const padL = 45, padR = 20, padT = 32, padB = 48;
+      const w = canvas.width - padL - padR;
+      const h = canvas.height - padT - padB;
+      const maxV = Math.max(...data.flatMap(d => [d.matutino, d.vespertino, d.nocturno]), 1);
+      const groupW = w / data.length;
+      const bw = Math.min(22, (groupW - 14) / 3);
+
+      [['#3b82f6', 'Matutino'], ['#f59e0b', 'Vespertino'], ['#1e1b4b', 'Nocturno']].forEach(([col, lbl], idx) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(padL + idx * 110, 8, 12, 12);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(lbl, padL + idx * 110 + 16, 18);
+      });
+
+      data.forEach((d, i) => {
+        const gx = padL + i * groupW + groupW / 2;
+        [d.matutino, d.vespertino, d.nocturno].forEach((val, j) => {
+          const col = j === 0 ? '#3b82f6' : (j === 1 ? '#f59e0b' : '#1e1b4b');
+          const bh = (val / maxV) * h;
+          const bx = gx - (1.5 * bw) + j * bw;
+          const by = padT + h - bh;
+          ctx.fillStyle = col;
+          ctx.fillRect(bx, by, bw - 2, bh);
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 9px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(val, bx + (bw - 2) / 2, by - 3);
+        });
+        ctx.fillStyle = '#334155';
+        ctx.font = '10px sans-serif';
+        ctx.textAlign = 'center';
+        const lbl = d.estrato.length > 15 ? d.estrato.slice(0, 15) + '…' : d.estrato;
+        ctx.fillText(lbl, gx, padT + h + 16);
+      });
+
+      const critico = [...data].sort((a, b) => (b.matutino + b.vespertino + b.nocturno) - (a.matutino + a.vespertino + a.nocturno))[0];
+      document.getElementById('diagnostico-herramienta-texto').textContent =
+        `Estratificación por Área y Turno: El estrato con mayor concentración de eventos es "${critico.estrato}" (${critico.matutino + critico.vespertino + critico.nocturno} eventos totales). Focalizar la intervención en este segmento evita diluir esfuerzos.`;
+    }
+
+    function guardarPizarraActual() {
+      const pizarras = leerColeccion(KEYS.PIZARRAS, []);
+      const editId = document.getElementById('pizarra-edit-id').value;
+      const titulo = document.getElementById('pizarra-titulo').value.trim() || 'Pizarra Estadística';
+      const area = document.getElementById('pizarra-area').value.trim() || 'General';
+      const motivo = document.getElementById('pizarra-motivo-firma').value.trim() || 'Actualización de análisis';
+      const diagnostico = document.getElementById('diagnostico-herramienta-texto').textContent;
+
+      const firma = {
+        usuario: FIRMANTE_NOMBRE,
+        rol: FIRMANTE_ROL,
+        fecha: new Date().toLocaleString('es-MX'),
+        motivo
+      };
+
+      const registro = {
+        id: editId || ('PIZ-' + Date.now().toString().slice(-5)),
+        titulo,
+        area,
+        herramienta: herramientaActiva,
+        datos: JSON.parse(JSON.stringify(datosHerramientas)),
+        diagnostico,
+        fechaActualizacion: new Date().toLocaleString('es-MX')
+      };
+
+      if (editId) {
+        const idx = pizarras.findIndex(p => p.id === editId);
+        if (idx >= 0) {
+          registro.firmas = [firma, ...(pizarras[idx].firmas || [])];
+          pizarras[idx] = registro;
+        }
+        registrarFirmaEdicion('Pizarras Calidad', 'Edición', `${titulo} (${herramientaActiva.toUpperCase()})`, motivo);
+      } else {
+        registro.firmas = [firma];
+        pizarras.unshift(registro);
+        registrarFirmaEdicion('Pizarras Calidad', 'Creación', `${titulo} (${herramientaActiva.toUpperCase()})`, motivo);
+      }
+
+      guardarColeccion(KEYS.PIZARRAS, pizarras);
+      refrescarTodoCalidad();
+      alert('✓ Pizarra almacenada y firmada. Puedes volver a abrirla y editarla cuando lo necesites.');
+    }
+
+    function cargarPizarraParaEditar(id) {
+      const piz = leerColeccion(KEYS.PIZARRAS, []).find(p => p.id === id);
+      if (!piz) return;
+      document.getElementById('pizarra-edit-id').value = piz.id;
+      document.getElementById('pizarra-titulo').value = piz.titulo;
+      document.getElementById('pizarra-area').value = piz.area;
+      document.getElementById('pizarra-motivo-firma').value = '';
+      if (piz.datos) datosHerramientas = JSON.parse(JSON.stringify(piz.datos));
+      seleccionarHerramienta(piz.herramienta || 'pareto');
+      document.getElementById('workspace-herramienta').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function renderPizarrasGuardadas() {
+      const pizarras = leerColeccion(KEYS.PIZARRAS, []);
+      const cont = document.getElementById('lista-pizarras-guardadas');
+      if (!pizarras.length) {
+        cont.innerHTML = '<div class="text-xs text-slate-400 italic col-span-3">Aún no hay pizarras guardadas. Captura datos arriba y presiona "Guardar y Firmar Pizarra".</div>';
+        return;
+      }
+      cont.innerHTML = pizarras.map(p => {
+        const uf = p.firmas && p.firmas[0];
+        return `
+          <div class="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between space-y-2 text-xs">
+            <div>
+              <div class="flex justify-between items-center gap-1">
+                <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-teal-100 text-teal-900">${p.herramienta}</span>
+                <span class="text-[10px] text-slate-400 font-mono">${p.id}</span>
+              </div>
+              <div class="font-black text-slate-900 mt-1">${p.titulo}</div>
+              <div class="text-[11px] text-slate-500">Área: ${p.area}</div>
+              <p class="text-[11px] text-slate-700 mt-1.5 line-clamp-2">${p.diagnostico}</p>
+            </div>
+            <div class="pt-2 border-t border-slate-100 flex justify-between items-center">
+              <span class="text-[10px] text-slate-500">${uf ? `🔏 ${uf.usuario}` : ''}</span>
+              <button type="button" onclick="cargarPizarraParaEditar('${p.id}')" class="bg-indigo-900 hover:bg-indigo-800 text-white text-[11px] font-bold px-3 py-1 rounded-full">
+                ✏️ Abrir y Editar
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function enviarDiagnosticoAProyecto() {
+      const titulo = document.getElementById('pizarra-titulo').value.trim();
+      const area = document.getElementById('pizarra-area').value.trim();
+      const diag = document.getElementById('diagnostico-herramienta-texto').textContent;
+
+      limpiarFormProyecto();
+      document.getElementById('proy-titulo').value = `Plan de Mejora: ${titulo}`;
+      document.getElementById('proy-area').value = area;
+      document.getElementById('proy-problema').value = diag;
+      document.getElementById('proy-causa-raiz').value = diag;
+      document.getElementById('proy-responsable').value = FIRMANTE_NOMBRE;
+      document.getElementById('proy-motivo-firma').value = `Generado desde pizarra ${herramientaActiva.toUpperCase()}`;
+      asistenteGenerarObjetivoSMART();
+      cambiarVistaCalidad('proyectos');
+    }
+
+    // =========================================================================
+    // 9. ALGORITMO Y PROYECTOS DE MEJORA CONTINUA (PHVA)
+    // =========================================================================
+    function recalcularPrioridadProyecto() {
+      const s = parseInt(document.getElementById('proy-sev').value, 10) || 1;
+      const f = parseInt(document.getElementById('proy-frec').value, 10) || 1;
+      const fa = parseInt(document.getElementById('proy-fact').value, 10) || 1;
+      const npr = s * f * fa;
+      const el = document.getElementById('proy-indice-prioridad');
+      if (npr >= 60) {
+        el.textContent = `${npr} / 125 · PRIORIDAD ALTA (Abordaje Inmediato)`;
+        el.className = 'text-sm font-black text-rose-700';
+      } else if (npr >= 27) {
+        el.textContent = `${npr} / 125 · PRIORIDAD MEDIA (Programada)`;
+        el.className = 'text-sm font-black text-amber-700';
+      } else {
+        el.textContent = `${npr} / 125 · PRIORIDAD PREVENTIVA`;
+        el.className = 'text-sm font-black text-teal-700';
+      }
+    }
+
+    function asistenteGenerarObjetivoSMART() {
+      const titulo = document.getElementById('proy-titulo').value.trim() || 'el proceso clínico prioritario';
+      const area = document.getElementById('proy-area').value.trim() || 'el servicio hospitalario';
+      const misp = document.getElementById('proy-misp').value;
+
+      if (!document.getElementById('proy-objetivo').value.trim()) {
+        document.getElementById('proy-objetivo').value =
+          `Incrementar el cumplimiento estándar a >=95% y reducir en al menos 50% las desviaciones operativas en "${titulo}" dentro de ${area}, alineado a ${misp}, en un horizonte de 12 semanas.`;
+      }
+      if (!document.getElementById('proy-phva-p').value.trim()) {
+        document.getElementById('proy-phva-p').value =
+          `1. Estandarizar protocolo operativo y lista de verificación en ${area}.\n2. Capacitar al 100% del personal de enfermería por turno.`;
+      }
+      if (!document.getElementById('proy-phva-h').value.trim()) {
+        document.getElementById('proy-phva-h').value =
+          `1. Implementar verificación activa en cada enlace de turno y traslado.\n2. Registrar incidencias y apego en bitácora de supervisión.`;
+      }
+      if (!document.getElementById('proy-phva-v').value.trim()) {
+        document.getElementById('proy-phva-v').value =
+          `1. Evaluar tendencia semanal mediante Gráfico de Control SPC y Pareto.\n2. Verificar cumplimiento de meta >=95%.`;
+      }
+      if (!document.getElementById('proy-phva-a').value.trim()) {
+        document.getElementById('proy-phva-a').value =
+          `1. Institucionalizar el estándar en el Sistema de Gestión de Calidad ISO 9001.\n2. Mantener auditoría mensual permanente.`;
+      }
+    }
+
+    function limpiarFormProyecto() {
+      document.getElementById('form-proyecto-mejora').reset();
+      document.getElementById('proy-edit-id').value = '';
+      document.getElementById('proy-origen-hallazgo-id').value = '';
+      document.getElementById('proy-responsable').value = FIRMANTE_NOMBRE;
+      recalcularPrioridadProyecto();
+    }
+
+    function guardarProyectoMejora(e) {
+      e.preventDefault();
+      const proyectos = leerColeccion(KEYS.PROYECTOS, []);
+      const editId = document.getElementById('proy-edit-id').value;
+      const titulo = document.getElementById('proy-titulo').value.trim();
+      const motivo = document.getElementById('proy-motivo-firma').value.trim();
+
+      const firma = {
+        usuario: FIRMANTE_NOMBRE,
+        rol: FIRMANTE_ROL,
+        cedula: FIRMANTE_CEDULA,
+        fecha: new Date().toLocaleString('es-MX'),
+        motivo
+      };
+
+      const item = {
+        id: editId || ('PROY-' + Date.now().toString().slice(-5)),
+        origenHallazgoId: document.getElementById('proy-origen-hallazgo-id').value || null,
+        titulo,
+        area: document.getElementById('proy-area').value.trim(),
+        misp: document.getElementById('proy-misp').value,
+        sev: parseInt(document.getElementById('proy-sev').value, 10) || 3,
+        frec: parseInt(document.getElementById('proy-frec').value, 10) || 3,
+        fact: parseInt(document.getElementById('proy-fact').value, 10) || 3,
+        problema: document.getElementById('proy-problema').value.trim(),
+        causaRaiz: document.getElementById('proy-causa-raiz').value.trim(),
+        objetivo: document.getElementById('proy-objetivo').value.trim(),
+        phvaP: document.getElementById('proy-phva-p').value.trim(),
+        phvaH: document.getElementById('proy-phva-h').value.trim(),
+        phvaV: document.getElementById('proy-phva-v').value.trim(),
+        phvaA: document.getElementById('proy-phva-a').value.trim(),
+        responsable: document.getElementById('proy-responsable').value.trim(),
+        fase: document.getElementById('proy-fase').value,
+        avance: parseInt(document.getElementById('proy-avance').value, 10) || 0
+      };
+
+      if (editId) {
+        const idx = proyectos.findIndex(p => p.id === editId);
+        if (idx >= 0) {
+          item.firmas = [firma, ...(proyectos[idx].firmas || [])];
+          proyectos[idx] = item;
+        }
+        registrarFirmaEdicion('Proyectos de Mejora', 'Edición', titulo, motivo);
+      } else {
+        item.firmas = [firma];
+        proyectos.unshift(item);
+        registrarFirmaEdicion('Proyectos de Mejora', 'Creación', titulo, motivo);
+      }
+
+      guardarColeccion(KEYS.PROYECTOS, proyectos);
+      limpiarFormProyecto();
+      refrescarTodoCalidad();
+      alert('✓ Proyecto de mejora continua almacenado y firmado.');
+    }
+
+    function editarProyectoMejora(id) {
+      const p = leerColeccion(KEYS.PROYECTOS, []).find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('proy-edit-id').value = p.id;
+      document.getElementById('proy-origen-hallazgo-id').value = p.origenHallazgoId || '';
+      document.getElementById('proy-titulo').value = p.titulo;
+      document.getElementById('proy-area').value = p.area;
+      document.getElementById('proy-misp').value = p.misp;
+      document.getElementById('proy-sev').value = p.sev;
+      document.getElementById('proy-frec').value = p.frec;
+      document.getElementById('proy-fact').value = p.fact;
+      document.getElementById('proy-problema').value = p.problema;
+      document.getElementById('proy-causa-raiz').value = p.causaRaiz;
+      document.getElementById('proy-objetivo').value = p.objetivo;
+      document.getElementById('proy-phva-p').value = p.phvaP;
+      document.getElementById('proy-phva-h').value = p.phvaH;
+      document.getElementById('proy-phva-v').value = p.phvaV;
+      document.getElementById('proy-phva-a').value = p.phvaA;
+      document.getElementById('proy-responsable').value = p.responsable;
+      document.getElementById('proy-fase').value = p.fase;
+      document.getElementById('proy-avance').value = p.avance;
+      document.getElementById('proy-motivo-firma').value = '';
+      recalcularPrioridadProyecto();
+      document.getElementById('form-proyecto-mejora').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function renderProyectosMejora() {
+      const proyectos = leerColeccion(KEYS.PROYECTOS, []);
+      const cont = document.getElementById('lista-proyectos-mejora');
+      if (!proyectos.length) {
+        cont.innerHTML = '<div class="glass-card rounded-2xl p-6 text-xs text-slate-400 italic col-span-2 text-center">No hay proyectos de mejora registrados aún.</div>';
+        return;
+      }
+
+      cont.innerHTML = proyectos.map(p => {
+        const npr = (p.sev || 1) * (p.frec || 1) * (p.fact || 1);
+        const uf = p.firmas && p.firmas[0];
+        return `
+          <div class="glass-card rounded-2xl p-5 space-y-3 border-l-4 border-l-teal-600 text-xs">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <div class="flex flex-wrap gap-1.5 items-center">
+                  <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 font-black text-[10px]">${p.fase}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 font-black text-[10px]">NPR: ${npr}/125</span>
+                  <span class="text-[10px] text-slate-400 font-mono">${p.id}</span>
+                </div>
+                <h3 class="text-sm font-black text-slate-900 mt-1">${p.titulo}</h3>
+                <div class="text-[11px] text-slate-500">${p.area} · ${p.misp}</div>
+              </div>
+              <button type="button" onclick="editarProyectoMejora('${p.id}')" class="bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-bold px-3 py-1 rounded-full no-print">
+                ✏️ Editar
+              </button>
+            </div>
+
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1">
+              <div><strong>Objetivo SMART:</strong> ${p.objetivo}</div>
+              <div class="text-slate-600"><strong>Causa Raíz:</strong> ${p.causaRaiz}</div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <div class="p-2 rounded-lg bg-teal-50/70 border border-teal-200"><strong>P:</strong> ${p.phvaP || '-'}</div>
+              <div class="p-2 rounded-lg bg-teal-50/70 border border-teal-200"><strong>H:</strong> ${p.phvaH || '-'}</div>
+              <div class="p-2 rounded-lg bg-teal-50/70 border border-teal-200"><strong>V:</strong> ${p.phvaV || '-'}</div>
+              <div class="p-2 rounded-lg bg-teal-50/70 border border-teal-200"><strong>A:</strong> ${p.phvaA || '-'}</div>
+            </div>
+
+            <div>
+              <div class="flex justify-between font-bold mb-1">
+                <span>Avance del Proyecto</span>
+                <span class="text-teal-800">${p.avance}%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full bg-teal-600" style="width:${Math.min(100, p.avance)}%"></div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-200 flex flex-wrap justify-between items-center text-[10px] text-slate-500 gap-1">
+              <span>👤 Líder: <strong>${p.responsable}</strong></span>
+              ${uf ? `<span>🔏 Firma (${p.firmas.length}): <strong>${uf.usuario}</strong> · ${uf.fecha}</span>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 10. BITÁCORA DE FIRMAS, DASHBOARD Y EXPORTACIÓN / IMPORTACIÓN
+    // =========================================================================
+    function renderBitacoraFirmas() {
+      const firmas = leerColeccion(KEYS.FIRMAS, []);
+      document.getElementById('total-firmas-badge').textContent = `${firmas.length} firma(s) registradas`;
+      const tbody = document.getElementById('tbody-bitacora-firmas');
+      if (!firmas.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-400 italic">Sin firmas de edición registradas aún.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = firmas.map(f => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-2.5 font-mono text-[11px] text-slate-600 whitespace-nowrap">${f.fechaHora}</td>
+          <td class="p-2.5 font-bold text-indigo-950">${f.modulo} · <span class="font-normal text-slate-700">${f.documentoTitulo}</span></td>
+          <td class="p-2.5"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-black text-[10px]">${f.accion}</span></td>
+          <td class="p-2.5"><strong>${f.usuario}</strong> <span class="text-slate-500">(${f.rol} · Céd: ${f.cedula})</span></td>
+          <td class="p-2.5 text-slate-700">${f.motivo}</td>
+        </tr>
+      `).join('');
+    }
+
+    function refrescarTodoCalidad() {
+      const areas = leerColeccion(KEYS.AREAS, []);
+      const eventos = leerColeccion(KEYS.EVENTOS, []);
+      const peritajes = leerColeccion(KEYS.PERITAJES, []);
+      const proyectos = leerColeccion(KEYS.PROYECTOS, []);
+      const pizarras = leerColeccion(KEYS.PIZARRAS, []);
+
+      const pendientes = eventos.filter(e => e.estatus === 'Pendiente').length;
+      const gravesPer = peritajes.filter(p => p.clasificacion.includes('Centinela') || p.clasificacion.includes('Adverso')).length;
+      const promPat = areas.length
+        ? Math.round(areas.reduce((s, a) => s + (parseFloat(a.patAvance) || 0), 0) / areas.length)
+        : 0;
+
+      document.getElementById('kpi-areas').textContent = areas.length;
+      document.getElementById('kpi-hallazgos').textContent = eventos.length;
+      document.getElementById('kpi-hallazgos-sub').textContent = `${pendientes} pendiente(s) de abordaje`;
+      document.getElementById('cnt-hallazgos-pill').textContent = pendientes;
+      document.getElementById('kpi-peritajes').textContent = peritajes.length;
+      document.getElementById('kpi-peritajes-sub').textContent = `${gravesPer} centinela / adversos`;
+      document.getElementById('cnt-peritajes-pill').textContent = peritajes.length;
+      document.getElementById('kpi-proyectos').textContent = proyectos.length;
+      document.getElementById('kpi-pat').textContent = `${promPat}%`;
+      document.getElementById('kpi-pizarras').textContent = pizarras.length;
+
+      const dashHall = document.getElementById('dash-lista-hallazgos');
+      dashHall.innerHTML = eventos.slice(0, 4).map(e => `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center gap-2">
+          <div>
+            <div class="font-bold text-slate-900">${e.servicio} · ${e.categoria}</div>
+            <div class="text-[11px] text-slate-600 line-clamp-1">${e.descripcion}</div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-900 whitespace-nowrap">${e.estatus}</span>
+        </div>
+      `).join('') || '<div class="italic text-slate-400">Sin hallazgos recientes.</div>';
+
+      const dashPer = document.getElementById('dash-lista-peritajes');
+      dashPer.innerHTML = peritajes.slice(0, 4).map(p => `
+        <div class="p-2.5 rounded-xl bg-purple-50/70 border border-purple-200 flex justify-between items-center gap-2">
+          <div>
+            <div class="font-bold text-purple-950">${p.clasificacion} · ${p.servicio}</div>
+            <div class="text-[11px] text-slate-600 line-clamp-1">${p.pq5 || p.dictamenFinal}</div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-purple-200 text-purple-950 whitespace-nowrap">${p.id}</span>
+        </div>
+      `).join('') || '<div class="italic text-slate-400">Sin dictámenes de peritaje aún.</div>';
+
+      const dashProy = document.getElementById('dash-lista-proyectos');
+      dashProy.innerHTML = proyectos.slice(0, 4).map(p => `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center gap-2">
+          <div>
+            <div class="font-bold text-slate-900">${p.titulo}</div>
+            <div class="text-[11px] text-slate-600">${p.area} · Fase ${p.fase}</div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-teal-100 text-teal-900">${p.avance}%</span>
+        </div>
+      `).join('') || '<div class="italic text-slate-400">Sin proyectos registrados aún.</div>';
+
+      renderAreasCalidad();
+      renderHallazgosSupervisores();
+      renderDictamenesPeritaje();
+      renderPizarrasGuardadas();
+      renderProyectosMejora();
+      renderBitacoraFirmas();
+    }
+
+    function descargarJSON(nombreArchivo, objeto) {
+      const blob = new Blob([JSON.stringify(objeto, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nombreArchivo;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportarPizarraIndividualJSON() {
+      const titulo = document.getElementById('pizarra-titulo').value.trim() || 'pizarra_calidad';
+      descargarJSON(`MUVIEL_Pizarra_${herramientaActiva}_${Date.now()}.json`, {
+        tipo: 'MUVIEL_PIZARRA_CALIDAD',
+        institucion: INST_CODIGO,
+        titulo,
+        area: document.getElementById('pizarra-area').value,
+        herramienta: herramientaActiva,
+        datos: datosHerramientas,
+        exportadoPor: FIRMANTE_NOMBRE,
+        fechaISO: new Date().toISOString()
+      });
+    }
+
+    function exportarRespaldoCompletoJSON() {
+      descargarJSON(`MUVIEL_Expediente_Calidad_${INST_CODIGO}_${new Date().toISOString().slice(0, 10)}.json`, {
+        tipo: 'MUVIEL_EXPEDIENTE_COMPLETO_CALIDAD',
+        institucion: INST_CODIGO,
+        institucionNombre: INST_NOMBRE,
+        areas: leerColeccion(KEYS.AREAS, []),
+        eventos: leerColeccion(KEYS.EVENTOS, []),
+        peritajes: leerColeccion(KEYS.PERITAJES, []),
+        proyectos: leerColeccion(KEYS.PROYECTOS, []),
+        pizarras: leerColeccion(KEYS.PIZARRAS, []),
+        firmas: leerColeccion(KEYS.FIRMAS, []),
+        exportadoPor: FIRMANTE_NOMBRE,
+        fechaISO: new Date().toISOString()
+      });
+    }
+
+    function importarRespaldoJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const obj = JSON.parse(e.target.result);
+          if (obj.tipo === 'MUVIEL_PIZARRA_CALIDAD' && obj.datos) {
+            datosHerramientas = obj.datos;
+            document.getElementById('pizarra-titulo').value = obj.titulo || 'Pizarra Importada';
+            document.getElementById('pizarra-area').value = obj.area || 'General';
+            cambiarVistaCalidad('herramientas');
+            seleccionarHerramienta(obj.herramienta || 'pareto');
+            registrarFirmaEdicion('Importación', 'Carga Pizarra', obj.titulo || file.name, 'Archivo .json importado para edición');
+            alert('✓ Pizarra importada y lista para editar.');
+          } else if (obj.tipo === 'MUVIEL_EXPEDIENTE_COMPLETO_CALIDAD') {
+            if (Array.isArray(obj.areas)) guardarColeccion(KEYS.AREAS, obj.areas);
+            if (Array.isArray(obj.eventos)) guardarColeccion(KEYS.EVENTOS, obj.eventos);
+            if (Array.isArray(obj.peritajes)) guardarColeccion(KEYS.PERITAJES, obj.peritajes);
+            if (Array.isArray(obj.proyectos)) guardarColeccion(KEYS.PROYECTOS, obj.proyectos);
+            if (Array.isArray(obj.pizarras)) guardarColeccion(KEYS.PIZARRAS, obj.pizarras);
+            registrarFirmaEdicion('Importación', 'Carga Expediente', file.name, 'Expediente completo importado');
+            refrescarTodoCalidad();
+            alert('✓ Expediente completo de Calidad importado correctamente.');
+          } else {
+            alert('⚠️ El archivo no corresponde a un formato válido de MUVIEL Calidad.');
+          }
+        } catch (err) {
+          alert('⚠️ Error al leer el archivo JSON.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // 11. ARRANQUE INICIAL
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('badge-inst-activa').textContent = `${INST_NOMBRE} [${INST_CODIGO}]`;
+      document.getElementById('badge-usuario-activo').textContent = `👤 ${FIRMANTE_NOMBRE} · ${FIRMANTE_ROL}`;
+      document.getElementById('area-responsable').value = FIRMANTE_NOMBRE;
+      document.getElementById('proy-responsable').value = FIRMANTE_NOMBRE;
+      document.getElementById('per-revisor').value = FIRMANTE_NOMBRE;
+
+      inicializarDatosBaseCalidad();
+      iniciarFirestoreCalidad();
+      ejecutarAlgoritmoEvento();
+      refrescarTodoCalidad();
+      recalcularPrioridadProyecto();
+    });
+  </script>
+</body>
+</html>

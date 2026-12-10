@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUVIEL | Carros de Curación, Listas Guía y Requisición Híbrida</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @media print {
+            body.modo-vale > :not(#visor-impresion-vale) { display: none !important; }
+            body:not(.modo-vale) .no-print { display: none !important; }
+            body { background: white !important; }
+            #visor-impresion-vale { position: static !important; display: block !important; background: white !important; padding: 0 !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- ENCABEZADO INSTITUCIONAL -->
+    <header class="bg-slate-900 text-white px-4 py-2.5 shadow-lg border-b border-teal-500/40 sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <a href="index.html" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-700 transition">
+                    ← Tablero Central
+                </a>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="bg-teal-600 text-white text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">NOM-045 · NOM-087 · Stock Fijo</span>
+                        <h1 class="text-sm md:text-base font-black tracking-tight">Carros de Curación y Abasto Híbrido (CEYE / Almacén / Áreas)</h1>
+                    </div>
+                    <p id="subtitulo-institucion" class="text-[11px] text-slate-400 font-semibold">Cargando institución...</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <span id="badge-nube" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-amber-400">
+                    🟡 Conectando red...
+                </span>
+                <button id="btn-candado-edicion" onclick="toggleModoConfiguracion()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-black px-3 py-1.5 rounded-lg shadow transition">
+                    🔒 Modo Operativo (Bloqueado)
+                </button>
+                <button onclick="exportarCSVInventario()" class="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow transition">
+                    📊 Exportar CSV
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto p-3 md:p-4 space-y-4 flex-1 no-print">
+
+        <!-- BARRA DE CONTEXTO: ÁREA, ALCANCE DE STOCK Y TURNO -->
+        <section class="bg-white rounded-xl p-3.5 shadow-xs border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-end">
+            <div class="lg:col-span-2">
+                <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">🏥 Área / Servicio del Carro de Curación</label>
+                <select id="sel-area-carro" onchange="renderizarTodo()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-black bg-slate-50"></select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">🕒 Turno de Cálculo</label>
+                <select id="sel-turno-carro" onchange="renderizarTodo()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white">
+                    <option value="MATUTINO">☀️ Matutino (07:00 - 14:00)</option>
+                    <option value="VESPERTINO">🌤️ Vespertino (14:00 - 21:00)</option>
+                    <option value="NOCTURNO">🌙 Nocturno (21:00 - 07:00)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">📈 Margen Contingencia Turno</label>
+                <select id="sel-margen-turno" onchange="renderizarTodo()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white">
+                    <option value="0">0% (Exacto)</option>
+                    <option value="10" selected>+10% (Recomendado)</option>
+                    <option value="15">+15% (Alta demanda)</option>
+                    <option value="20">+20% (Contingencia)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">⚖️ Modelo de Stock Base</label>
+                <select id="sel-alcance-stock" onchange="cambiarAlcanceStock()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white" disabled>
+                    <option value="POR_AREA">Por Área (Personalizado)</option>
+                    <option value="HOSPITAL">Estándar Único Hospital</option>
+                </select>
+            </div>
+        </section>
+
+        <!-- KPIS RÁPIDOS -->
+        <section class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            <div class="bg-white rounded-xl px-3 py-2.5 shadow-xs border border-slate-200 flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] font-extrabold text-slate-500 uppercase">Insumos en Carro</p>
+                    <p id="kpi-total-insumos" class="text-xl font-black text-slate-900">0</p>
+                </div>
+                <span class="text-lg">🧰</span>
+            </div>
+            <div class="bg-white rounded-xl px-3 py-2.5 shadow-xs border border-rose-200 bg-rose-50/30 flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] font-extrabold text-rose-700 uppercase">Bajo Mínimo en Carro</p>
+                    <p id="kpi-bajo-minimo" class="text-xl font-black text-rose-800">0</p>
+                </div>
+                <span class="text-lg">⚠️</span>
+            </div>
+            <div class="bg-white rounded-xl px-3 py-2.5 shadow-xs border border-indigo-200 bg-indigo-50/30 flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] font-extrabold text-indigo-700 uppercase">Curaciones Detectadas</p>
+                    <p id="kpi-intervenciones" class="text-xl font-black text-indigo-900">0</p>
+                </div>
+                <span class="text-lg">🩹</span>
+            </div>
+            <div class="bg-white rounded-xl px-3 py-2.5 shadow-xs border border-purple-200 bg-purple-50/30 flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] font-extrabold text-purple-700 uppercase">Piezas a Pedir CEYE</p>
+                    <p id="kpi-pedir-ceye" class="text-xl font-black text-purple-900">0</p>
+                </div>
+                <span class="text-lg">🧫</span>
+            </div>
+            <div class="bg-white rounded-xl px-3 py-2.5 shadow-xs border border-teal-200 bg-teal-50/30 flex items-center justify-between col-span-2 sm:col-span-1">
+                <div>
+                    <p class="text-[10px] font-extrabold text-teal-700 uppercase">Almacén / Farm. / Otras</p>
+                    <p id="kpi-pedir-otros" class="text-xl font-black text-teal-900">0</p>
+                </div>
+                <span class="text-lg">📦</span>
+            </div>
+        </section>
+
+        <!-- NAVEGACIÓN DE 3 PESTAÑAS -->
+        <div class="bg-white rounded-xl p-1.5 shadow-xs border border-slate-200 flex flex-wrap gap-1.5">
+            <button onclick="cambiarPestana('STOCK')" id="tab-STOCK" class="flex-1 min-w-[160px] py-2 px-3 rounded-lg text-xs font-black bg-teal-700 text-white transition">
+                🧰 1. Stock del Carro y Conteo Físico
+            </button>
+            <button onclick="cambiarPestana('GUIAS')" id="tab-GUIAS" class="flex-1 min-w-[160px] py-2 px-3 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                📋 2. Listas Guía por Intervención (Recetas)
+            </button>
+            <button onclick="cambiarPestana('REQUISICION')" id="tab-REQUISICION" class="flex-1 min-w-[160px] py-2 px-3 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                🧾 3. Cálculo del Turno y Vales (CEYE / Almacén / Áreas)
+            </button>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- VISTA 1: STOCK FIJO DEL CARRO POR NIVELES Y ORIGEN HÍBRIDO            -->
+        <!-- ===================================================================== -->
+        <section id="vista-STOCK" class="space-y-3">
+            <div class="bg-white rounded-xl p-3 shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="filtro-nivel-carro" onchange="renderizarStockCarro()" class="border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold bg-slate-50">
+                        <option value="TODOS">🗂️ Todos los Niveles del Carro</option>
+                        <option value="CUBIERTA">Cubierta Superior (Antisépticos y Soluciones)</option>
+                        <option value="CAJON_1">Cajón 1 (Material Estéril de Curación)</option>
+                        <option value="CAJON_2">Cajón 2 (Instrumental Estéril)</option>
+                        <option value="INFERIOR">Nivel Inferior (EPP y Residuos RPBI)</option>
+                    </select>
+                    <select id="filtro-origen-carro" onchange="renderizarStockCarro()" class="border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold bg-white">
+                        <option value="TODOS">🚚 Todos los Orígenes de Surtido</option>
+                        <option value="CEYE">🧫 CEYE (Esterilización)</option>
+                        <option value="ALMACEN">📦 Almacén General</option>
+                        <option value="FARMACIA">💊 Farmacia</option>
+                        <option value="OTRA_AREA">🏥 Otra Área / Servicio</option>
+                    </select>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="reabastecerCarroAlIdeal()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black px-3 py-1.5 rounded-lg shadow-xs">
+                        ✓ Confirmar Surtido (Llenar al Ideal)
+                    </button>
+                    <button id="btn-agregar-insumo" onclick="abrirModalNuevoInsumo()" class="hidden bg-teal-700 hover:bg-teal-800 text-white text-xs font-black px-3 py-1.5 rounded-lg shadow-xs">
+                        + Agregar Insumo al Stock
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-xs border border-slate-200 overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-800 text-white text-[10px] uppercase">
+                            <th class="p-2.5">Ubicación / Nivel</th>
+                            <th class="p-2.5">Insumo / Presentación</th>
+                            <th class="p-2.5">Origen Surtido (Híbrido)</th>
+                            <th class="p-2.5 text-center">Mínimo</th>
+                            <th class="p-2.5 text-center">Stock Ideal</th>
+                            <th class="p-2.5 text-center bg-teal-900/60">Existencia Física Actual</th>
+                            <th class="p-2.5 text-center">Faltante Base</th>
+                            <th class="p-2.5 text-center">Estado / Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-stock-carro" class="divide-y divide-slate-200"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- VISTA 2: LISTAS GUÍA POR INTERVENCIÓN (RECETAS CONFIGURABLES)         -->
+        <!-- ===================================================================== -->
+        <section id="vista-GUIAS" class="hidden space-y-3">
+            <div class="bg-white rounded-xl p-3.5 shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-black text-slate-800 uppercase">📋 Listas Guía de Insumos por Tipo de Intervención</h2>
+                    <p class="text-[11px] text-slate-500">Define qué cantidad de cada insumo consume cada curación o procedimiento en esta área. (Edición protegida para Jefatura/Supervisión).</p>
+                </div>
+                <button id="btn-nueva-guia" onclick="abrirModalNuevaGuia()" class="hidden bg-teal-700 hover:bg-teal-800 text-white text-xs font-black px-3.5 py-2 rounded-lg shadow-xs">
+                    + Nueva Intervención Guía
+                </button>
+            </div>
+
+            <div id="contenedor-listas-guia" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- VISTA 3: CÁLCULO AUTOMÁTICO POR TURNO Y VALES SEPARADOS POR ORIGEN    -->
+        <!-- ===================================================================== -->
+        <section id="vista-REQUISICION" class="hidden space-y-4">
+            <!-- DEMANDA DETECTADA DEL CENSO Y CATÉTERES + AJUSTE MANUAL DE TURNO -->
+            <div class="bg-white rounded-xl p-4 shadow-xs border border-slate-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+                    <div>
+                        <h2 class="text-sm font-black text-slate-800 uppercase">🩺 Demanda Clínica Detectada del Área + Intervenciones del Turno</h2>
+                        <p class="text-[11px] text-slate-500">Extracción automática desde Censo Hospitalario, Clínica de Catéteres y Aislamientos activos.</p>
+                    </div>
+                    <button onclick="recalcularDemandaDesdeCenso()" class="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-black px-3 py-1.5 rounded-lg">
+                        🔄 Sincronizar Censo y Catéteres
+                    </button>
+                </div>
+
+                <div id="resumen-pacientes-detectados" class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 text-xs space-y-1"></div>
+
+                <div id="grid-conteo-intervenciones" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+            </div>
+
+            <!-- VALES DE SOLICITUD SEPARADOS POR ORIGEN DE SURTIDO -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4" id="contenedor-vales-surtido"></div>
+        </section>
+    </main>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL 1: AGREGAR / EDITAR INSUMO EN STOCK DEL CARRO                       -->
+    <!-- ========================================================================= -->
+    <div id="modal-insumo" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs hidden items-center justify-center z-50 p-3 no-print">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-3">
+            <div class="flex items-center justify-between border-b pb-2">
+                <h3 id="modal-insumo-titulo" class="text-sm font-black text-slate-900 uppercase">➕ Agregar Insumo al Carro de Curaciones</h3>
+                <button onclick="cerrarModalInsumo()" class="text-slate-400 hover:text-slate-700 font-black">✕</button>
+            </div>
+            <input type="hidden" id="ins-id">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div class="sm:col-span-2">
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Nombre del Insumo</label>
+                    <input type="text" id="ins-nombre" required placeholder="Ej. Sol. Yodopovidona espuma 120 mL" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Unidad</label>
+                    <input type="text" id="ins-unidad" value="Pza" placeholder="Pza, Par, Fco, Eq" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Nivel / Cajón del Carro</label>
+                    <select id="ins-nivel" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white">
+                        <option value="CUBIERTA">Cubierta Superior (Antisépticos/Sol.)</option>
+                        <option value="CAJON_1">Cajón 1 (Material Estéril Curación)</option>
+                        <option value="CAJON_2">Cajón 2 (Instrumental Estéril)</option>
+                        <option value="INFERIOR">Nivel Inferior (EPP / RPBI)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-teal-800 uppercase mb-1">Origen de Surtido (Híbrido)</label>
+                    <select id="ins-origen" onchange="toggleInputOtraArea()" class="w-full border border-teal-300 rounded-lg px-2.5 py-1.5 text-xs font-black bg-teal-50/40">
+                        <option value="CEYE">🧫 CEYE (Esterilización)</option>
+                        <option value="ALMACEN">📦 Almacén General</option>
+                        <option value="FARMACIA">💊 Farmacia</option>
+                        <option value="OTRA_AREA">🏥 Otra Área / Servicio</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="box-otra-area" class="hidden text-xs">
+                <label class="block text-[10px] font-extrabold text-amber-800 uppercase mb-1">Especificar Área o Servicio Proveedor</label>
+                <input type="text" id="ins-origen-detalle" placeholder="Ej. Subalmacén Quirófano / Central de Equipos" class="w-full border border-amber-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-amber-50/40">
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5 text-xs">
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Stock Mínimo</label>
+                    <input type="number" id="ins-min" value="2" min="0" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Stock Ideal</label>
+                    <input type="number" id="ins-ideal" value="5" min="1" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Existencia Actual</label>
+                    <input type="number" id="ins-actual" value="5" min="0" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t">
+                <button type="button" onclick="cerrarModalInsumo()" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700">Cancelar</button>
+                <button type="button" onclick="guardarInsumoStock()" class="px-4 py-1.5 rounded-lg text-xs font-black bg-teal-700 text-white">Guardar Insumo</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL 2: EDITAR LISTA GUÍA DE UNA INTERVENCIÓN                            -->
+    <!-- ========================================================================= -->
+    <div id="modal-guia" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs hidden items-center justify-center z-50 p-3 overflow-y-auto no-print">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-2xl space-y-3 my-auto max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b pb-2">
+                <h3 class="text-sm font-black text-slate-900 uppercase">📋 Configurar Lista Guía por Intervención</h3>
+                <button onclick="cerrarModalGuia()" class="text-slate-400 hover:text-slate-700 font-black">✕</button>
+            </div>
+            <input type="hidden" id="guia-id">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                <div class="sm:col-span-2">
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Nombre de la Intervención</label>
+                    <input type="text" id="guia-nombre" placeholder="Ej. Curación de Herida Quirúrgica" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Detección Automática</label>
+                    <select id="guia-trigger" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white">
+                        <option value="MANUAL">Manual por turno</option>
+                        <option value="CATETER_CENTRAL">Catéteres Centrales (CVC/PICC/Puerto)</option>
+                        <option value="HERIDA_UPP">Heridas / Riesgo UPP / Drenajes</option>
+                        <option value="AISLAMIENTO">Pacientes en Aislamiento</option>
+                        <option value="POR_PACIENTE">1 vez por paciente en censo</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <div class="flex justify-between items-center">
+                    <span class="text-[10px] font-extrabold text-slate-600 uppercase">Insumos y Cantidad por Procedimiento</span>
+                    <button type="button" onclick="agregarFilaItemGuia()" class="bg-teal-100 hover:bg-teal-200 text-teal-950 text-[10px] font-black px-2.5 py-1 rounded-lg">+ Agregar Insumo a Receta</button>
+                </div>
+                <div id="guia-items-rows" class="space-y-1.5"></div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t">
+                <button type="button" onclick="cerrarModalGuia()" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700">Cancelar</button>
+                <button type="button" onclick="guardarListaGuia()" class="px-4 py-1.5 rounded-lg text-xs font-black bg-teal-700 text-white">Guardar Lista Guía</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- VISOR DE IMPRESIÓN DE VALE DE PEDIDO (CEYE / ALMACÉN / FARMACIA / ÁREA)   -->
+    <!-- ========================================================================= -->
+    <div id="visor-impresion-vale" class="fixed inset-0 bg-slate-950/80 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full p-5 shadow-2xl space-y-4">
+            <div id="vale-contenido" class="border-2 border-slate-900 rounded-xl p-4 space-y-3 text-xs bg-white"></div>
+            <div class="flex justify-end gap-2 no-print">
+                <button type="button" onclick="cerrarVale()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-800">Cerrar</button>
+                <button type="button" onclick="window.print()" class="px-4 py-1.5 rounded-lg text-xs font-black bg-teal-700 text-white">🖨️ Imprimir Vale</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const sesion = JSON.parse(sessionStorage.getItem('MUVIEL_SESION_ACTIVA_V1') || localStorage.getItem('MUVIEL_SESION_ACTIVA_V1') || sessionStorage.getItem('muviel_sesion_activa_v1') || localStorage.getItem('muviel_sesion_activa_v1') || 'null');
+        const instCodigo = sesion?.institucionCodigo || 'HOSP-01';
+        const instNombre = sesion?.institucionNombre || 'Hospital General MUVIEL';
+        const usuarioNombre = sesion?.nombre || 'Personal en Turno';
+        const rolSesion = (sesion?.rol || sesion?.categoria || '').toUpperCase();
+
+        document.getElementById('subtitulo-institucion').textContent = `${instNombre} (${instCodigo}) · Control de Carros de Curación y Requisición Híbrida`;
+
+        const KEY_CARROS = `MUVIEL_INST_${instCodigo}_muviel_carros_curacion_v1`;
+        const KEY_AREAS = `MUVIEL_INST_${instCodigo}_muviel_areas_hospitalarias_v1`;
+        const KEY_CATETERES = `MUVIEL_INST_${instCodigo}_muviel_cateteres_v1`;
+        const KEY_EPIDEMIO = `MUVIEL_INST_${instCodigo}_muviel_epidemiologia_v1`;
+
+        const hoyISO = new Date().toISOString().slice(0, 10);
+        let edicionDesbloqueada = ['JEFATURA', 'SUPERVISOR', 'ADMIN', 'ADMINISTRADOR', 'JEFE'].some(r => rolSesion.includes(r));
+        let conteoManualTurno = {};
+
+        const ETIQUETAS_NIVEL = {
+            CUBIERTA: 'Cubierta Superior (Antisépticos / Sol.)',
+            CAJON_1: 'Cajón 1 (Material Estéril)',
+            CAJON_2: 'Cajón 2 (Instrumental Estéril)',
+            INFERIOR: 'Nivel Inferior (EPP / RPBI)'
+        };
+
+        const ETIQUETAS_ORIGEN = {
+            CEYE: { txt: '🧫 CEYE', cls: 'bg-purple-100 text-purple-900 border-purple-300' },
+            ALMACEN: { txt: '📦 Almacén', cls: 'bg-teal-100 text-teal-900 border-teal-300' },
+            FARMACIA: { txt: '💊 Farmacia', cls: 'bg-sky-100 text-sky-900 border-sky-300' },
+            OTRA_AREA: { txt: '🏥 Otra Área', cls: 'bg-amber-100 text-amber-900 border-amber-300' }
+        };
+
+        const STOCK_BASE_INICIAL = [
+            { id: 'INS-ALC', nivel: 'CUBIERTA', nombre: 'Alcohol etílico al 70% (Frasco 250 mL)', unidad: 'Fco', origen: 'CEYE', origenDetalle: '', min: 1, ideal: 2, actual: 2 },
+            { id: 'INS-ISO-SOL', nivel: 'CUBIERTA', nombre: 'Yodopovidona solución 10% (Isodine 120 mL)', unidad: 'Fco', origen: 'CEYE', origenDetalle: '', min: 1, ideal: 2, actual: 1 },
+            { id: 'INS-JAB-QX', nivel: 'CUBIERTA', nombre: 'Jabón quirúrgico / Clorhexidina jabonosa', unidad: 'Fco', origen: 'CEYE', origenDetalle: '', min: 1, ideal: 2, actual: 2 },
+            { id: 'INS-CLORH-2', nivel: 'CUBIERTA', nombre: 'Clorhexidina al 2% + Alcohol Isopropílico 70%', unidad: 'Fco', origen: 'CEYE', origenDetalle: '', min: 1, ideal: 3, actual: 2 },
+            { id: 'INS-NACL-250', nivel: 'CUBIERTA', nombre: 'Solución NaCl 0.9% 250 mL (Irrigación)', unidad: 'Fco', origen: 'FARMACIA', origenDetalle: '', min: 2, ideal: 4, actual: 3 },
+            { id: 'INS-TORUNDAS', nivel: 'CUBIERTA', nombre: 'Torundero con torundas estériles', unidad: 'Pza', origen: 'CEYE', origenDetalle: '', min: 1, ideal: 1, actual: 1 },
+            { id: 'INS-RPBI-PUNZ', nivel: 'CUBIERTA', nombre: 'Contenedor rígido rojo punzocortantes', unidad: 'Pza', origen: 'ALMACEN', origenDetalle: '', min: 1, ideal: 1, actual: 1 },
+
+            { id: 'INS-GASA-10', nivel: 'CAJON_1', nombre: 'Gasas estériles 10 x 10 cm (Paquete c/5)', unidad: 'Pqte', origen: 'ALMACEN', origenDetalle: '', min: 5, ideal: 15, actual: 10 },
+            { id: 'INS-APOS-EST', nivel: 'CAJON_1', nombre: 'Apósito estéril combinado 10 x 20 cm', unidad: 'Pza', origen: 'ALMACEN', origenDetalle: '', min: 4, ideal: 10, actual: 6 },
+            { id: 'INS-TEG-CVC', nivel: 'CAJON_1', nombre: 'Apósito transparente estéril c/Clorhexidina (CVC)', unidad: 'Pza', origen: 'ALMACEN', origenDetalle: '', min: 3, ideal: 8, actual: 4 },
+            { id: 'INS-TEG-STD', nivel: 'CAJON_1', nombre: 'Apósito transparente semipermeable 10 x 12 cm', unidad: 'Pza', origen: 'ALMACEN', origenDetalle: '', min: 4, ideal: 10, actual: 7 },
+            { id: 'INS-GUA-EST', nivel: 'CAJON_1', nombre: 'Guantes quirúrgicos estériles (7.0 / 7.5 / 8.0)', unidad: 'Par', origen: 'ALMACEN', origenDetalle: '', min: 6, ideal: 15, actual: 9 },
+            { id: 'INS-GUA-EXP', nivel: 'CAJON_1', nombre: 'Guantes de exploración no estériles (Caja)', unidad: 'Par', origen: 'ALMACEN', origenDetalle: '', min: 10, ideal: 30, actual: 20 },
+            { id: 'INS-JER-10', nivel: 'CAJON_1', nombre: 'Jeringa desechable 10 mL c/aguja', unidad: 'Pza', origen: 'ALMACEN', origenDetalle: '', min: 5, ideal: 12, actual: 8 },
+            { id: 'INS-MICROPORE', nivel: 'CAJON_1', nombre: 'Cinta microporosa (Micropore 2.5 cm)', unidad: 'Rollo', origen: 'ALMACEN', origenDetalle: '', min: 2, ideal: 4, actual: 3 },
+
+            { id: 'INS-EQ-CUR', nivel: 'CAJON_2', nombre: 'Equipo de curación estéril (Pinzas + Tijera)', unidad: 'Eq', origen: 'CEYE', origenDetalle: '', min: 2, ideal: 5, actual: 3 },
+            { id: 'INS-EQ-SUT', nivel: 'CAJON_2', nombre: 'Equipo de retiro de puntos estéril', unidad: 'Eq', origen: 'CEYE', origenDetalle: '', min: 1, ideal: 3, actual: 2 },
+            { id: 'INS-RINON', nivel: 'CAJON_2', nombre: 'Riñón metálico estéril', unidad: 'Pza', origen: 'CEYE', origenDetalle: '', min: 1, ideal: 2, actual: 2 },
+
+            { id: 'INS-CUBREB', nivel: 'INFERIOR', nombre: 'Cubrebocas tricapa quirúrgico', unidad: 'Pza', origen: 'ALMACEN', origenDetalle: '', min: 10, ideal: 25, actual: 18 },
+            { id: 'INS-CAMPO', nivel: 'INFERIOR', nombre: 'Campo estéril sencillo desechable', unidad: 'Pza', origen: 'CEYE', origenDetalle: '', min: 3, ideal: 8, actual: 5 },
+            { id: 'INS-BOLSA-RPBI', nivel: 'INFERIOR', nombre: 'Bolsa roja RPBI (Residuos biológicos)', unidad: 'Pza', origen: 'ALMACEN', origenDetalle: '', min: 5, ideal: 15, actual: 12 }
+        ];
+
+        const GUIAS_INICIALES = [
+            {
+                id: 'GUIA-CVC',
+                nombre: 'Curación de Catéter Central (CVC / PICC / Puerto)',
+                trigger: 'CATETER_CENTRAL',
+                items: [
+                    { insumoId: 'INS-TEG-CVC', cantidad: 1 },
+                    { insumoId: 'INS-CLORH-2', cantidad: 0.2 },
+                    { insumoId: 'INS-GASA-10', cantidad: 1 },
+                    { insumoId: 'INS-GUA-EST', cantidad: 1 },
+                    { insumoId: 'INS-CUBREB', cantidad: 2 },
+                    { insumoId: 'INS-CAMPO', cantidad: 1 },
+                    { insumoId: 'INS-JER-10', cantidad: 1 }
+                ]
+            },
+            {
+                id: 'GUIA-HERIDA',
+                nombre: 'Curación de Herida Quirúrgica / UPP / Drenaje',
+                trigger: 'HERIDA_UPP',
+                items: [
+                    { insumoId: 'INS-EQ-CUR', cantidad: 1 },
+                    { insumoId: 'INS-GASA-10', cantidad: 2 },
+                    { insumoId: 'INS-APOS-EST', cantidad: 1 },
+                    { insumoId: 'INS-NACL-250', cantidad: 0.5 },
+                    { insumoId: 'INS-JAB-QX', cantidad: 0.2 },
+                    { insumoId: 'INS-GUA-EST', cantidad: 1 },
+                    { insumoId: 'INS-MICROPORE', cantidad: 0.2 },
+                    { insumoId: 'INS-BOLSA-RPBI', cantidad: 1 }
+                ]
+            },
+            {
+                id: 'GUIA-CVP',
+                nombre: 'Instalación / Curación de Vía Periférica (CVP)',
+                trigger: 'MANUAL',
+                items: [
+                    { insumoId: 'INS-TEG-STD', cantidad: 1 },
+                    { insumoId: 'INS-ALC', cantidad: 0.1 },
+                    { insumoId: 'INS-GUA-EXP', cantidad: 1 },
+                    { insumoId: 'INS-JER-10', cantidad: 1 }
+                ]
+            },
+            {
+                id: 'GUIA-RETIRO-PTOS',
+                nombre: 'Retiro de Puntos / Suturas',
+                trigger: 'MANUAL',
+                items: [
+                    { insumoId: 'INS-EQ-SUT', cantidad: 1 },
+                    { insumoId: 'INS-GASA-10', cantidad: 1 },
+                    { insumoId: 'INS-ISO-SOL', cantidad: 0.2 },
+                    { insumoId: 'INS-GUA-EXP', cantidad: 1 }
+                ]
+            }
+        ];
+
+        function obtenerDataCarros() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(KEY_CARROS) || 'null');
+                if (raw && raw.stocks) return raw;
+            } catch {}
+            const inicial = {
+                alcance: 'POR_AREA',
+                pinSupervision: '2026',
+                stocks: {
+                    HOSPITAL_GLOBAL: JSON.parse(JSON.stringify(STOCK_BASE_INICIAL))
+                },
+                guias: {
+                    HOSPITAL_GLOBAL: JSON.parse(JSON.stringify(GUIAS_INICIALES))
+                }
+            };
+            localStorage.setItem(KEY_CARROS, JSON.stringify(inicial));
+            return inicial;
+        }
+
+        function guardarDataCarros(data) {
+            localStorage.setItem(KEY_CARROS, JSON.stringify(data));
+            renderizarTodo();
+        }
+
+        function obtenerListaAreas() {
+            let areas = [];
+            const clavesAreas = [
+                KEY_AREAS,
+                'muviel_areas_hospitalarias_v1',
+                ...Object.keys(localStorage).filter(k => k.endsWith('muviel_areas_hospitalarias_v1'))
+            ];
+            for (const k of clavesAreas) {
+                try {
+                    const parsed = JSON.parse(localStorage.getItem(k) || 'null');
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        areas = parsed;
+                        break;
+                    } else if (parsed && typeof parsed === 'object') {
+                        const vals = Object.values(parsed).filter(v => v && typeof v === 'object' && v.nombre);
+                        if (vals.length > 0) {
+                            areas = vals;
+                            break;
+                        }
+                    }
+                } catch {}
+            }
+            if (areas.length === 0) {
+                return [
+                    { id: 'AREA-UCI', nombre: 'Unidad de Cuidados Intensivos (UCI)' },
+                    { id: 'AREA-HOSP', nombre: 'Hospitalización General' },
+                    { id: 'AREA-URG', nombre: 'Urgencias' },
+                    { id: 'AREA-QX', nombre: 'Cirugía / Recuperación' }
+                ];
+            }
+            return areas;
+        }
+
+        function poblarSelectorAreas() {
+            const sel = document.getElementById('sel-area-carro');
+            const actual = sel.value;
+            const areas = obtenerListaAreas();
+            const nuevoHtml = areas.map(a => `<option value="${a.id}">${a.nombre}</option>`).join('');
+            if (sel.innerHTML !== nuevoHtml) sel.innerHTML = nuevoHtml;
+            if (actual && areas.some(a => a.id === actual)) sel.value = actual;
+        }
+
+        function claveStockActiva(data) {
+            if (data.alcance === 'HOSPITAL') return 'HOSPITAL_GLOBAL';
+            const areaId = document.getElementById('sel-area-carro').value || 'HOSPITAL_GLOBAL';
+            if (!data.stocks[areaId]) {
+                data.stocks[areaId] = JSON.parse(JSON.stringify(data.stocks.HOSPITAL_GLOBAL || STOCK_BASE_INICIAL));
+                localStorage.setItem(KEY_CARROS, JSON.stringify(data));
+            }
+            return areaId;
+        }
+
+        function claveGuiasActiva(data) {
+            if (data.alcance === 'HOSPITAL') return 'HOSPITAL_GLOBAL';
+            const areaId = document.getElementById('sel-area-carro').value || 'HOSPITAL_GLOBAL';
+            if (!data.guias[areaId]) {
+                data.guias[areaId] = JSON.parse(JSON.stringify(data.guias.HOSPITAL_GLOBAL || GUIAS_INICIALES));
+                localStorage.setItem(KEY_CARROS, JSON.stringify(data));
+            }
+            return areaId;
+        }
+
+        function toggleModoConfiguracion() {
+            if (edicionDesbloqueada) {
+                edicionDesbloqueada = false;
+                actualizarEstadoCandado();
+                renderizarTodo();
+                return;
+            }
+            const data = obtenerDataCarros();
+            const pinIngresado = prompt('🔐 Acceso de Jefatura / Supervisión:\nIngresa el PIN de autorización para editar Stocks Base, Listas Guía y Orígenes de Surtido:');
+            if (pinIngresado === null) return;
+            if (pinIngresado.trim() === (data.pinSupervision || '2026')) {
+                edicionDesbloqueada = true;
+                actualizarEstadoCandado();
+                renderizarTodo();
+            } else {
+                alert('PIN incorrecto. El modo operativo permanece activo (solo lectura de stock base).');
+            }
+        }
+
+        function actualizarEstadoCandado() {
+            const btn = document.getElementById('btn-candado-edicion');
+            const selAlcance = document.getElementById('sel-alcance-stock');
+            const btnAddIns = document.getElementById('btn-agregar-insumo');
+            const btnAddGuia = document.getElementById('btn-nueva-guia');
+
+            if (edicionDesbloqueada) {
+                btn.textContent = '🔓 Modo Jefatura (Edición Activa)';
+                btn.className = 'bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black px-3 py-1.5 rounded-lg shadow transition';
+                selAlcance.disabled = false;
+                btnAddIns.classList.remove('hidden');
+                btnAddGuia.classList.remove('hidden');
+            } else {
+                btn.textContent = '🔒 Modo Operativo (Bloqueado)';
+                btn.className = 'bg-amber-600 hover:bg-amber-500 text-white text-xs font-black px-3 py-1.5 rounded-lg shadow transition';
+                selAlcance.disabled = true;
+                btnAddIns.classList.add('hidden');
+                btnAddGuia.classList.add('hidden');
+            }
+        }
+
+        function cambiarAlcanceStock() {
+            if (!edicionDesbloqueada) return;
+            const data = obtenerDataCarros();
+            data.alcance = document.getElementById('sel-alcance-stock').value;
+            guardarDataCarros(data);
+        }
+
+        function cambiarPestana(tab) {
+            ['STOCK', 'GUIAS', 'REQUISICION'].forEach(k => {
+                document.getElementById(`vista-${k}`).classList.toggle('hidden', k !== tab);
+                document.getElementById(`tab-${k}`).className = (k === tab)
+                    ? 'flex-1 min-w-[160px] py-2 px-3 rounded-lg text-xs font-black bg-teal-700 text-white transition'
+                    : 'flex-1 min-w-[160px] py-2 px-3 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+            });
+            renderizarTodo();
+        }
+
+        // EXTRACCIÓN AUTOMÁTICA DE DEMANDA DESDE CENSO Y CATÉTERES
+        function detectarDemandaClinicaArea() {
+            const areaId = document.getElementById('sel-area-carro').value;
+            const areas = obtenerListaAreas();
+            const areaObj = areas.find(a => a.id === areaId) || {};
+            const nombreArea = (areaObj.nombre || '').toLowerCase();
+
+            let pacientesEnArea = [];
+            const fuentePacientes = areaObj.pacientes || areaObj.camas || [];
+            if (Array.isArray(fuentePacientes)) {
+                pacientesEnArea = fuentePacientes.filter(p => p && (p.nombre || p.paciente));
+            } else if (fuentePacientes && typeof fuentePacientes === 'object') {
+                Object.entries(fuentePacientes).forEach(([cama, p]) => {
+                    if (p && (p.nombre || p.paciente)) pacientesEnArea.push({ cama, ...p });
+                });
+            }
+
+            let cateteresActivos = [];
+            try {
+                const clavesCat = [
+                    KEY_CATETERES,
+                    'muviel_cateteres_v1',
+                    ...Object.keys(localStorage).filter(k => k.toLowerCase().includes('cateter'))
+                ];
+                for (const k of clavesCat) {
+                    const raw = localStorage.getItem(k);
+                    if (!raw) continue;
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        cateteresActivos = cateteresActivos.concat(parsed);
+                    } else if (parsed && typeof parsed === 'object') {
+                        const vals = Object.values(parsed).filter(v => v && typeof v === 'object');
+                        if (vals.length > 0) cateteresActivos = cateteresActivos.concat(vals);
+                    }
+                }
+            } catch {}
+
+            // También extraer catéteres embebidos dentro de cada paciente/cama
+            pacientesEnArea.forEach(p => {
+                const adjuntos = []
+                    .concat(Array.isArray(p.cateteres) ? p.cateteres : [])
+                    .concat(Array.isArray(p.dispositivos) ? p.dispositivos : [])
+                    .concat(Array.isArray(p.invasiones) ? p.invasiones : []);
+                adjuntos.forEach(d => {
+                    if (d && typeof d === 'object') {
+                        cateteresActivos.push({
+                            paciente: d.paciente || p.nombre || p.paciente || '',
+                            expediente: d.expediente || p.expediente || '',
+                            cama: d.cama || p.cama || '',
+                            servicio: d.servicio || p.servicio || areaObj.nombre || '',
+                            areaId: d.areaId || areaId,
+                            ...d
+                        });
+                    }
+                });
+            });
+
+            const vistosCat = new Set();
+            cateteresActivos = cateteresActivos.filter(c => {
+                if (!c || typeof c !== 'object') return false;
+                const fp = [
+                    String(c.tipo || c.dispositivo || c.categoria || '').trim().toUpperCase(),
+                    String(c.paciente || c.nombrePaciente || '').trim().toLowerCase(),
+                    String(c.expediente || c.folio || '').trim().toUpperCase(),
+                    String(c.cama || '').trim().toLowerCase(),
+                    String(c.fechaInstalacion || c.proximaCuracion || '').trim()
+                ].join('|');
+                if (vistosCat.has(fp)) return false;
+                vistosCat.add(fp);
+                return true;
+            });
+
+            const cvcArea = (cateteresActivos || []).filter(c => {
+                if (!c) return false;
+                const est = String(c.estado || c.estatus || c.status || 'ACTIVO').toUpperCase();
+                if (est.includes('RETIR') || est.includes('INACTIV') || est.includes('EGRES')) return false;
+
+                const tipo = String(c.tipo || c.dispositivo || c.categoria || c.nombre || c.acceso || '').toUpperCase();
+                const esCentral = ['CVC', 'PICC', 'PUERTO', 'HEMODIALISIS', 'CATETER', 'CENTRAL', 'CVP'].some(t => tipo.includes(t)) || Boolean(c.fechaInstalacion || c.curacion || c.vencimiento);
+                if (!esCentral) return false;
+
+                const expCat = String(c.expediente || c.folio || '').trim().toUpperCase();
+                const nomCat = String(c.paciente || c.nombrePaciente || c.nombre || '').trim().toLowerCase();
+                const camaCat = String(c.cama || c.ubicacionCama || '').trim().toLowerCase();
+
+                const coincidePaciente = pacientesEnArea.some(p => {
+                    const expP = String(p.expediente || p.folio || '').trim().toUpperCase();
+                    const nomP = String(p.nombre || p.paciente || '').trim().toLowerCase();
+                    const camaP = String(p.cama || '').trim().toLowerCase();
+                    return (expCat && expP && expCat === expP) ||
+                           (nomCat && nomP && nomCat === nomP) ||
+                           (camaCat && camaP && (camaCat === camaP || camaCat.includes(camaP) || camaP.includes(camaCat)));
+                });
+
+                const servCat = String(c.servicio || c.area || c.areaNombre || c.ubicacion || '').toLowerCase();
+                const coincideServicio = Boolean(
+                    nombreArea && servCat && (
+                        servCat.includes(nombreArea) ||
+                        nombreArea.includes(servCat) ||
+                        servCat.includes(nombreArea.slice(0, 6)) ||
+                        (nombreArea.includes('intensiv') && servCat.includes('uci')) ||
+                        (nombreArea.includes('uci') && servCat.includes('intensiv'))
+                    )
+                );
+                const esMismaAreaDirecta = Boolean(c.areaId && c.areaId === areaId);
+                const sinServicioEspecificado = !servCat && pacientesEnArea.length > 0;
+
+                return coincidePaciente || coincideServicio || esMismaAreaDirecta || sinServicioEspecificado;
+            });
+
+            const ahoraMs = Date.now();
+            const curacionesVencidasCount = cvcArea.filter(c => {
+                const texto = `${c.estado || ''} ${c.estatus || ''} ${c.alerta || ''} ${c.observacion || ''}`.toUpperCase();
+                if (texto.includes('VENCID') || texto.includes('CURACION')) return true;
+                const fechaProx = c.proximaCuracion || c.fechaProximaCuracion || c.vencimientoCuracion;
+                if (fechaProx) {
+                    const ms = Date.parse(fechaProx);
+                    if (!Number.isNaN(ms) && ms <= ahoraMs) return true;
+                }
+                return false;
+            }).length;
+
+            const heridasDetectadas = pacientesEnArea.filter(p => {
+                const txt = [
+                    p.diagnostico, p.motivo, p.notas, p.observaciones,
+                    JSON.stringify(p.heridas || ''), JSON.stringify(p.upp || ''),
+                    JSON.stringify(p.drenajes || ''), JSON.stringify(p.dispositivos || '')
+                ].join(' ').toLowerCase();
+                return txt.includes('herida') || txt.includes('quirurg') || txt.includes('postop') || txt.includes('ulcera') || txt.includes('upp') || txt.includes('drenaje') || (p.braden && parseInt(p.braden, 10) <= 12);
+            });
+
+            const aislamientosDetectados = pacientesEnArea.filter(p => p.aislamiento && p.aislamiento !== 'Estandar');
+
+            return {
+                areaNombre: areaObj.nombre || 'Área Seleccionada',
+                totalPacientes: pacientesEnArea.length,
+                cvcCount: cvcArea.length,
+                curacionesVencidasCount,
+                cvcLista: cvcArea,
+                heridasCount: heridasDetectadas.length,
+                heridasLista: heridasDetectadas,
+                aislamientosCount: aislamientosDetectados.length
+            };
+        }
+
+        function recalcularDemandaDesdeCenso() {
+            conteoManualTurno = {};
+            renderizarTodo();
+        }
+
+        function renderizarStockCarro() {
+            const data = obtenerDataCarros();
+            const keyS = claveStockActiva(data);
+            const lista = data.stocks[keyS] || [];
+            const filtroNivel = document.getElementById('filtro-nivel-carro').value;
+            const filtroOrigen = document.getElementById('filtro-origen-carro').value;
+
+            const filtrada = lista.filter(it => {
+                if (filtroNivel !== 'TODOS' && it.nivel !== filtroNivel) return false;
+                if (filtroOrigen !== 'TODOS' && it.origen !== filtroOrigen) return false;
+                return true;
+            });
+
+            const tbody = document.getElementById('tabla-stock-carro');
+            tbody.innerHTML = filtrada.map(it => {
+                const faltante = Math.max(0, (it.ideal || 0) - (it.actual || 0));
+                const bajoMin = (it.actual || 0) <= (it.min || 0);
+                const badgeOr = ETIQUETAS_ORIGEN[it.origen] || ETIQUETAS_ORIGEN.ALMACEN;
+
+                return `
+                <tr class="${bajoMin ? 'bg-rose-50/50' : 'hover:bg-slate-50'}">
+                    <td class="p-2.5 text-[10px] font-bold text-slate-500">${ETIQUETAS_NIVEL[it.nivel] || it.nivel}</td>
+                    <td class="p-2.5">
+                        <p class="font-black text-slate-900">${it.nombre}</p>
+                        <p class="text-[10px] text-slate-500">Unidad: ${it.unidad}</p>
+                    </td>
+                    <td class="p-2.5">
+                        <span class="text-[10px] font-black px-2 py-0.5 rounded border ${badgeOr.cls}">${badgeOr.txt}</span>
+                        ${it.origen === 'OTRA_AREA' && it.origenDetalle ? `<p class="text-[10px] font-bold text-amber-800 mt-0.5">↳ ${it.origenDetalle}</p>` : ''}
+                    </td>
+                    <td class="p-2.5 text-center font-bold text-slate-600">${it.min}</td>
+                    <td class="p-2.5 text-center font-black text-slate-900">${it.ideal}</td>
+                    <td class="p-2.5 text-center bg-teal-50/30">
+                        <div class="inline-flex items-center gap-1">
+                            <button type="button" onclick="ajustarExistenciaFisica('${it.id}', -1)" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 font-black text-slate-800">-</button>
+                            <input type="number" min="0" value="${it.actual}" onchange="setExistenciaFisica('${it.id}', this.value)" class="w-12 text-center border border-slate-300 rounded py-0.5 font-black text-xs bg-white">
+                            <button type="button" onclick="ajustarExistenciaFisica('${it.id}', 1)" class="w-6 h-6 rounded bg-teal-600 hover:bg-teal-700 font-black text-white">+</button>
+                        </div>
+                    </td>
+                    <td class="p-2.5 text-center font-black ${faltante > 0 ? 'text-amber-700' : 'text-emerald-700'}">${faltante} ${it.unidad}</td>
+                    <td class="p-2.5 text-center">
+                        <div class="flex items-center justify-center gap-1">
+                            ${bajoMin
+                                ? `<span class="bg-rose-100 text-rose-800 text-[10px] font-black px-2 py-0.5 rounded-full">⚠️ Reponer</span>`
+                                : `<span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full">✓ Óptimo</span>`}
+                            ${edicionDesbloqueada ? `
+                                <button type="button" onclick="editarInsumoStock('${it.id}')" class="bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-black px-2 py-1 rounded">✏️</button>
+                                <button type="button" onclick="eliminarInsumoStock('${it.id}')" class="bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-black px-2 py-1 rounded">✕</button>
+                            ` : ''}
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function ajustarExistenciaFisica(insumoId, delta) {
+            const data = obtenerDataCarros();
+            const keyS = claveStockActiva(data);
+            const it = (data.stocks[keyS] || []).find(x => x.id === insumoId);
+            if (!it) return;
+            it.actual = Math.max(0, (parseInt(it.actual || 0, 10)) + delta);
+            guardarDataCarros(data);
+        }
+
+        function setExistenciaFisica(insumoId, val) {
+            const data = obtenerDataCarros();
+            const keyS = claveStockActiva(data);
+            const it = (data.stocks[keyS] || []).find(x => x.id === insumoId);
+            if (!it) return;
+            it.actual = Math.max(0, parseInt(val || 0, 10));
+            guardarDataCarros(data);
+        }
+
+        function reabastecerCarroAlIdeal() {
+            const data = obtenerDataCarros();
+            const keyS = claveStockActiva(data);
+            (data.stocks[keyS] || []).forEach(it => {
+                if ((it.actual || 0) < (it.ideal || 0)) it.actual = it.ideal;
+            });
+            guardarDataCarros(data);
+        }
+
+        function toggleInputOtraArea() {
+            const val = document.getElementById('ins-origen').value;
+            document.getElementById('box-otra-area').classList.toggle('hidden', val !== 'OTRA_AREA');
+        }
+
+        function abrirModalNuevoInsumo() {
+            if (!edicionDesbloqueada) return;
+            document.getElementById('modal-insumo-titulo').textContent = '➕ Agregar Insumo al Stock del Carro';
+            document.getElementById('ins-id').value = '';
+            document.getElementById('ins-nombre').value = '';
+            document.getElementById('ins-unidad').value = 'Pza';
+            document.getElementById('ins-nivel').value = 'CAJON_1';
+            document.getElementById('ins-origen').value = 'ALMACEN';
+            document.getElementById('ins-origen-detalle').value = '';
+            document.getElementById('ins-min').value = 2;
+            document.getElementById('ins-ideal').value = 5;
+            document.getElementById('ins-actual').value = 5;
+            toggleInputOtraArea();
+            document.getElementById('modal-insumo').classList.remove('hidden');
+            document.getElementById('modal-insumo').classList.add('flex');
+        }
+
+        function editarInsumoStock(insumoId) {
+            if (!edicionDesbloqueada) return;
+            const data = obtenerDataCarros();
+            const keyS = claveStockActiva(data);
+            const it = (data.stocks[keyS] || []).find(x => x.id === insumoId);
+            if (!it) return;
+
+            document.getElementById('modal-insumo-titulo').textContent = '✏️ Editar Parámetros de Stock y Surtido';
+            document.getElementById('ins-id').value = it.id;
+            document.getElementById('ins-nombre').value = it.nombre;
+            document.getElementById('ins-unidad').value = it.unidad;
+            document.getElementById('ins-nivel').value = it.nivel;
+            document.getElementById('ins-origen').value = it.origen;
+            document.getElementById('ins-origen-detalle').value = it.origenDetalle || '';
+            document.getElementById('ins-min').value = it.min;
+            document.getElementById('ins-ideal').value = it.ideal;
+            document.getElementById('ins-actual').value = it.actual;
+            toggleInputOtraArea();
+            document.getElementById('modal-insumo').classList.remove('hidden');
+            document.getElementById('modal-insumo').classList.add('flex');
+        }
+
+        function cerrarModalInsumo() {
+            document.getElementById('modal-insumo').classList.add('hidden');
+            document.getElementById('modal-insumo').classList.remove('flex');
+        }
+
+        function guardarInsumoStock() {
+            if (!edicionDesbloqueada) return;
+            const nombre = document.getElementById('ins-nombre').value.trim();
+            if (!nombre) return alert('Escribe el nombre del insumo.');
+
+            const data = obtenerDataCarros();
+            const keyS = claveStockActiva(data);
+            const lista = data.stocks[keyS] || [];
+            const idEdit = document.getElementById('ins-id').value;
+
+            const obj = {
+                id: idEdit || 'INS-' + Date.now(),
+                nombre,
+                unidad: document.getElementById('ins-unidad').value.trim() || 'Pza',
+                nivel: document.getElementById('ins-nivel').value,
+                origen: document.getElementById('ins-origen').value,
+                origenDetalle: document.getElementById('ins-origen').value === 'OTRA_AREA' ? document.getElementById('ins-origen-detalle').value.trim() : '',
+                min: parseInt(document.getElementById('ins-min').value || 0, 10),
+                ideal: parseInt(document.getElementById('ins-ideal').value || 1, 10),
+                actual: parseInt(document.getElementById('ins-actual').value || 0, 10)
+            };
+
+            if (idEdit) {
+                const idx = lista.findIndex(x => x.id === idEdit);
+                if (idx >= 0) lista[idx] = obj;
+            } else {
+                lista.push(obj);
+            }
+            data.stocks[keyS] = lista;
+            guardarDataCarros(data);
+            cerrarModalInsumo();
+        }
+
+        function eliminarInsumoStock(insumoId) {
+            if (!edicionDesbloqueada) return;
+            if (!confirm('¿Eliminar este insumo del stock fijo del carro?')) return;
+            const data = obtenerDataCarros();
+            const keyS = claveStockActiva(data);
+            data.stocks[keyS] = (data.stocks[keyS] || []).filter(x => x.id !== insumoId);
+            guardarDataCarros(data);
+        }
+
+        function renderizarListasGuia() {
+            const data = obtenerDataCarros();
+            const keyS = claveStockActiva(data);
+            const keyG = claveGuiasActiva(data);
+            const stock = data.stocks[keyS] || [];
+            const guias = data.guias[keyG] || [];
+
+            const cont = document.getElementById('contenedor-listas-guia');
+            cont.innerHTML = guias.map(g => `
+                <div class="bg-white rounded-xl p-4 shadow-xs border border-slate-200 space-y-2.5">
+                    <div class="flex items-start justify-between gap-2 border-b pb-2">
+                        <div>
+                            <h3 class="text-xs font-black text-slate-900 uppercase">${g.nombre}</h3>
+                            <p class="text-[10px] text-indigo-700 font-bold">Detección: ${g.trigger}</p>
+                        </div>
+                        ${edicionDesbloqueada ? `
+                            <div class="flex gap-1">
+                                <button onclick="editarListaGuia('${g.id}')" class="bg-amber-100 hover:bg-amber-200 text-amber-950 text-[10px] font-black px-2 py-1 rounded">✏️ Editar</button>
+                                <button onclick="eliminarListaGuia('${g.id}')" class="bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-black px-2 py-1 rounded">✕</button>
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div class="space-y-1 text-xs">
+                        ${(g.items || []).map(gi => {
+                            const ins = stock.find(s => s.id === gi.insumoId);
+                            const badgeOr = ins ? (ETIQUETAS_ORIGEN[ins.origen] || ETIQUETAS_ORIGEN.ALMACEN) : ETIQUETAS_ORIGEN.ALMACEN;
+                            return `
+                            <div class="flex items-center justify-between bg-slate-50 px-2.5 py-1.5 rounded border border-slate-200">
+                                <span class="font-semibold text-slate-800">${ins ? ins.nombre : gi.insumoId}</span>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <span class="text-[9px] font-black px-1.5 py-0.5 rounded border ${badgeOr.cls}">${badgeOr.txt}</span>
+                                    <span class="font-black text-teal-900 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">${gi.cantidad} ${ins ? ins.unidad : ''}</span>
+                                </div>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function abrirModalNuevaGuia() {
+            if (!edicionDesbloqueada) return;
+            document.getElementById('guia-id').value = '';
+            document.getElementById('guia-nombre').value = '';
+            document.getElementById('guia-trigger').value = 'MANUAL';
+            document.getElementById('guia-items-rows').innerHTML = '';
+            agregarFilaItemGuia();
+            document.getElementById('modal-guia').classList.remove('hidden');
+            document.getElementById('modal-guia').classList.add('flex');
+        }
+
+        function editarListaGuia(guiaId) {
+            if (!edicionDesbloqueada) return;
+            const data = obtenerDataCarros();
+            const keyG = claveGuiasActiva(data);
+            const g = (data.guias[keyG] || []).find(x => x.id === guiaId);
+            if (!g) return;
+
+            document.getElementById('guia-id').value = g.id;
+            document.getElementById('guia-nombre').value = g.nombre;
+            document.getElementById('guia-trigger').value = g.trigger || 'MANUAL';
+            document.getElementById('guia-items-rows').innerHTML = '';
+            (g.items || []).forEach(it => agregarFilaItemGuia(it));
+            document.getElementById('modal-guia').classList.remove('hidden');
+            document.getElementById('modal-guia').classList.add('flex');
+        }
+
+        function cerrarModalGuia() {
+            document.getElementById('modal-guia').classList.add('hidden');
+            document.getElementById('modal-guia').classList.remove('flex');
+        }
+
+        function agregarFilaItemGuia(it = {}) {
+            const data = obtenerDataCarros();
+            const keyS = claveStockActiva(data);
+            const stock = data.stocks[keyS] || [];
+            const cont = document.getElementById('guia-items-rows');
+            const div = document.createElement('div');
+            div.className = 'grid grid-cols-1 sm:grid-cols-5 gap-1.5 bg-slate-50 p-2 rounded-lg border border-slate-200 items-center text-xs';
+            div.innerHTML = `
+                <select class="gi-insumo border border-slate-300 rounded px-2 py-1 text-xs font-bold bg-white sm:col-span-3">
+                    ${stock.map(s => `<option value="${s.id}" ${it.insumoId === s.id ? 'selected' : ''}>${s.nombre} (${s.unidad})</option>`).join('')}
+                </select>
+                <input type="number" step="0.1" min="0.1" value="${it.cantidad || 1}" placeholder="Cant." class="gi-cant border border-slate-300 rounded px-2 py-1 text-xs font-black text-center">
+                <button type="button" onclick="this.parentElement.remove()" class="bg-rose-100 text-rose-800 font-black py-1 rounded text-xs">Quitar ✕</button>
+            `;
+            cont.appendChild(div);
+        }
+
+        function guardarListaGuia() {
+            if (!edicionDesbloqueada) return;
+            const nombre = document.getElementById('guia-nombre').value.trim();
+            if (!nombre) return alert('Escribe el nombre de la intervención.');
+
+            const items = [];
+            document.querySelectorAll('#guia-items-rows > div').forEach(row => {
+                const insumoId = row.querySelector('.gi-insumo').value;
+                const cantidad = parseFloat(row.querySelector('.gi-cant').value || 1);
+                if (insumoId && cantidad > 0) items.push({ insumoId, cantidad });
+            });
+            if (items.length === 0) return alert('Agrega al menos un insumo a la receta.');
+
+            const data = obtenerDataCarros();
+            const keyG = claveGuiasActiva(data);
+            const guias = data.guias[keyG] || [];
+            const idEdit = document.getElementById('guia-id').value;
+
+            const obj = {
+                id: idEdit || 'GUIA-' + Date.now(),
+                nombre,
+                trigger: document.getElementById('guia-trigger').value,
+                items
+            };
+
+            if (idEdit) {
+                const idx = guias.findIndex(x => x.id === idEdit);
+                if (idx >= 0) guias[idx] = obj;
+            } else {
+                guias.push(obj);
+            }
+            data.guias[keyG] = guias;
+            guardarDataCarros(data);
+            cerrarModalGuia();
+        }
+
+        function eliminarListaGuia(guiaId) {
+            if (!edicionDesbloqueada) return;
+            if (!confirm('¿Eliminar esta lista guía de intervención?')) return;
+            const data = obtenerDataCarros();
+            const keyG = claveGuiasActiva(data);
+            data.guias[keyG] = (data.guias[keyG] || []).filter(x => x.id !== guiaId);
+            guardarDataCarros(data);
+        }
+
+        function renderizarRequisicionTurno() {
+            const data = obtenerDataCarros();
+            const keyS = claveStockActiva(data);
+            const keyG = claveGuiasActiva(data);
+            const stock = data.stocks[keyS] || [];
+            const guias = data.guias[keyG] || [];
+            const margenPct = parseFloat(document.getElementById('sel-margen-turno').value || 0) / 100;
+
+            const demanda = detectarDemandaClinicaArea();
+
+            document.getElementById('resumen-pacientes-detectados').innerHTML = `
+                <p class="font-black text-indigo-950">📊 Lectura en Tiempo Real — ${demanda.areaNombre}:</p>
+                <p>• Pacientes activos en censo del área: <strong>${demanda.totalPacientes}</strong> · Catéteres centrales activos (CVC/PICC/Puerto): <strong>${demanda.cvcCount}</strong> (Curaciones vencidas/pendientes: <strong>${demanda.curacionesVencidasCount}</strong>) · Heridas / Riesgo UPP: <strong>${demanda.heridasCount}</strong> · Aislamientos: <strong>${demanda.aislamientosCount}</strong></p>
+            `;
+
+            let totalIntervencionesTurno = 0;
+            const consumoProyectado = {};
+
+            const gridGuias = document.getElementById('grid-conteo-intervenciones');
+            gridGuias.innerHTML = guias.map(g => {
+                let autoCount = 0;
+                if (g.trigger === 'CATETER_CENTRAL') autoCount = Math.max(demanda.cvcCount || 0, demanda.curacionesVencidasCount || 0);
+                else if (g.trigger === 'HERIDA_UPP') autoCount = demanda.heridasCount;
+                else if (g.trigger === 'AISLAMIENTO') autoCount = demanda.aislamientosCount;
+                else if (g.trigger === 'POR_PACIENTE') autoCount = demanda.totalPacientes;
+
+                const cantActual = (typeof conteoManualTurno[g.id] === 'number') ? conteoManualTurno[g.id] : autoCount;
+                totalIntervencionesTurno += cantActual;
+
+                (g.items || []).forEach(gi => {
+                    consumoProyectado[gi.insumoId] = (consumoProyectado[gi.insumoId] || 0) + (gi.cantidad * cantActual);
+                });
+
+                return `
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
+                    <div>
+                        <p class="font-black text-slate-900 text-xs">${g.nombre}</p>
+                        <p class="text-[10px] text-indigo-700 font-bold">Detectado censo: ${autoCount}</p>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="ajustarConteoIntervencion('${g.id}', ${cantActual - 1})" class="w-7 h-7 rounded-lg bg-slate-200 hover:bg-slate-300 font-black">-</button>
+                        <input type="number" min="0" value="${cantActual}" onchange="ajustarConteoIntervencion('${g.id}', parseInt(this.value || 0, 10))" class="w-12 text-center border border-slate-300 rounded-lg py-1 font-black text-xs bg-white">
+                        <button type="button" onclick="ajustarConteoIntervencion('${g.id}', ${cantActual + 1})" class="w-7 h-7 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-black">+</button>
+                    </div>
+                </div>`;
+            }).join('');
+
+            const grupos = {
+                CEYE: { titulo: '🧫 Vale de Solicitud a CEYE (Central de Esterilización)', items: [] },
+                ALMACEN: { titulo: '📦 Vale de Solicitud a Almacén General', items: [] },
+                FARMACIA: { titulo: '💊 Vale de Solicitud a Farmacia Hospitalaria', items: [] },
+                OTRA_AREA: { titulo: '🏥 Solicitud a Otras Áreas / Servicios', items: [] }
+            };
+
+            let totalPiezasCeye = 0;
+            let totalPiezasOtros = 0;
+
+            stock.forEach(it => {
+                const faltanteCarro = Math.max(0, (it.ideal || 0) - (it.actual || 0));
+                const consTurno = Math.ceil((consumoProyectado[it.id] || 0) * (1 + margenPct));
+                const totalSolicitar = faltanteCarro + consTurno;
+
+                if (totalSolicitar > 0) {
+                    const dest = grupos[it.origen] ? it.origen : 'ALMACEN';
+                    grupos[dest].items.push({
+                        ...it,
+                        faltanteCarro,
+                        consTurno,
+                        totalSolicitar
+                    });
+                    if (dest === 'CEYE') totalPiezasCeye += totalSolicitar;
+                    else totalPiezasOtros += totalSolicitar;
+                }
+            });
+
+            document.getElementById('kpi-intervenciones').textContent = totalIntervencionesTurno;
+            document.getElementById('kpi-pedir-ceye').textContent = totalPiezasCeye;
+            document.getElementById('kpi-pedir-otros').textContent = totalPiezasOtros;
+
+            const contVales = document.getElementById('contenedor-vales-surtido');
+            contVales.innerHTML = Object.entries(grupos).map(([clave, grp]) => `
+                <div class="bg-white rounded-xl p-4 shadow-xs border border-slate-200 space-y-2.5">
+                    <div class="flex items-center justify-between border-b pb-2">
+                        <h3 class="text-xs font-black text-slate-900 uppercase">${grp.titulo}</h3>
+                        <button type="button" onclick="imprimirValeOrigen('${clave}')" class="bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-black px-3 py-1.5 rounded-lg">
+                            🖨️ Imprimir Vale
+                        </button>
+                    </div>
+                    ${grp.items.length === 0
+                        ? `<p class="text-xs text-slate-400 italic py-4 text-center">Sin requerimientos pendientes para este destino.</p>`
+                        : `
+                        <table class="w-full text-left border-collapse text-[11px]">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 text-[9px] uppercase">
+                                    <th class="p-1.5">Insumo</th>
+                                    <th class="p-1.5 text-center">Falt. Carro</th>
+                                    <th class="p-1.5 text-center">Turno (+%)</th>
+                                    <th class="p-1.5 text-center font-black">Total Pedir</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                ${grp.items.map(x => `
+                                    <tr>
+                                        <td class="p-1.5">
+                                            <p class="font-bold text-slate-900">${x.nombre}</p>
+                                            ${x.origenDetalle ? `<p class="text-[9px] font-black text-amber-800">Área proveedora: ${x.origenDetalle}</p>` : ''}
+                                        </td>
+                                        <td class="p-1.5 text-center text-slate-600">${x.faltanteCarro}</td>
+                                        <td class="p-1.5 text-center text-indigo-800 font-bold">${x.consTurno}</td>
+                                        <td class="p-1.5 text-center font-black text-teal-900 bg-teal-50/50">${x.totalSolicitar} ${x.unidad}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>`}
+                </div>
+            `).join('');
+
+            window._ultimosGruposVale = grupos;
+        }
+
+        function ajustarConteoIntervencion(guiaId, nuevoVal) {
+            conteoManualTurno[guiaId] = Math.max(0, nuevoVal);
+            renderizarRequisicionTurno();
+        }
+
+        function imprimirValeOrigen(claveOrigen) {
+            const grp = window._ultimosGruposVale?.[claveOrigen];
+            if (!grp || grp.items.length === 0) return alert('No hay insumos en este vale para imprimir.');
+
+            const areaSel = document.getElementById('sel-area-carro');
+            const areaTxt = areaSel.options[areaSel.selectedIndex]?.text || 'Área Hospitalaria';
+            const turnoTxt = document.getElementById('sel-turno-carro').value;
+
+            document.getElementById('vale-contenido').innerHTML = `
+                <div class="border-b-2 border-slate-900 pb-2 flex justify-between items-center">
+                    <div>
+                        <p class="text-[10px] font-black uppercase text-teal-900">${instNombre} (${instCodigo})</p>
+                        <p class="text-sm font-black text-slate-950">${grp.titulo}</p>
+                    </div>
+                    <span class="border border-slate-900 px-2 py-0.5 text-[10px] font-black">${hoyISO}</span>
+                </div>
+                <div class="grid grid-cols-2 gap-1 text-[11px] bg-slate-50 p-2 rounded border border-slate-300">
+                    <p><strong>Servicio Solicitante:</strong> ${areaTxt}</p>
+                    <p><strong>Turno:</strong> ${turnoTxt}</p>
+                    <p><strong>Solicita:</strong> ${usuarioNombre}</p>
+                    <p><strong>Carro:</strong> Estándar Curaciones</p>
+                </div>
+                <table class="w-full text-left border-collapse text-[11px] border border-slate-400">
+                    <thead>
+                        <tr class="bg-slate-200 text-slate-900 text-[10px] uppercase">
+                            <th class="p-1.5 border border-slate-400">Descripción del Insumo</th>
+                            <th class="p-1.5 border border-slate-400 text-center">Reposición Carro</th>
+                            <th class="p-1.5 border border-slate-400 text-center">Demanda Turno</th>
+                            <th class="p-1.5 border border-slate-400 text-center">Total Solicitado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${grp.items.map(it => `
+                            <tr>
+                                <td class="p-1.5 border border-slate-400">
+                                    <strong>${it.nombre}</strong>
+                                    ${it.origenDetalle ? `<br><span class="text-[9px]">Destino/Área: ${it.origenDetalle}</span>` : ''}
+                                </td>
+                                <td class="p-1.5 border border-slate-400 text-center">${it.faltanteCarro}</td>
+                                <td class="p-1.5 border border-slate-400 text-center">${it.consTurno}</td>
+                                <td class="p-1.5 border border-slate-400 text-center font-black">${it.totalSolicitar} ${it.unidad}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+                <div class="grid grid-cols-2 gap-6 pt-6 text-center text-[10px]">
+                    <div class="border-t border-slate-800 pt-1">Firma Enfermería Solicitante</div>
+                    <div class="border-t border-slate-800 pt-1">Firma Entrega (${claveOrigen})</div>
+                </div>
+            `;
+
+            document.body.classList.add('modo-vale');
+            const visor = document.getElementById('visor-impresion-vale');
+            visor.classList.remove('hidden');
+            visor.classList.add('flex');
+        }
+
+        function cerrarVale() {
+            document.body.classList.remove('modo-vale');
+            const visor = document.getElementById('visor-impresion-vale');
+            visor.classList.add('hidden');
+            visor.classList.remove('flex');
+        }
+
+        function exportarCSVInventario() {
+            const data = obtenerDataCarros();
+            const keyS = claveStockActiva(data);
+            const stock = data.stocks[keyS] || [];
+            const areaSel = document.getElementById('sel-area-carro');
+            const areaTxt = areaSel.options[areaSel.selectedIndex]?.text || keyS;
+
+            const headers = ['Area', 'Nivel', 'Insumo', 'Unidad', 'OrigenSurtido', 'DetalleOtraArea', 'Minimo', 'Ideal', 'ExistenciaActual', 'FaltanteBase'];
+            const rows = stock.map(it => [
+                `"${areaTxt}"`, it.nivel, `"${it.nombre}"`, it.unidad, it.origen, `"${it.origenDetalle || ''}"`,
+                it.min, it.ideal, it.actual, Math.max(0, (it.ideal || 0) - (it.actual || 0))
+            ].join(','));
+
+            const blob = new Blob([headers.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Carro_Curacion_${instCodigo}_${hoyISO}.csv`;
+            a.click();
+        }
+
+        function renderizarTodo() {
+            poblarSelectorAreas();
+            const data = obtenerDataCarros();
+            document.getElementById('sel-alcance-stock').value = data.alcance || 'POR_AREA';
+            actualizarEstadoCandado();
+
+            const keyS = claveStockActiva(data);
+            const stock = data.stocks[keyS] || [];
+            document.getElementById('kpi-total-insumos').textContent = stock.length;
+            document.getElementById('kpi-bajo-minimo').textContent = stock.filter(it => (it.actual || 0) <= (it.min || 0)).length;
+
+            renderizarStockCarro();
+            renderizarListasGuia();
+            renderizarRequisicionTurno();
+        }
+
+        renderizarTodo();
+    </script>
+
+    <!-- SINCRONIZACIÓN EN TIEMPO REAL CON FIREBASE (MUVIELGEST) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAId47LBGxSwPOUcibhGNd3yvoq8ZdwvIs",
+            authDomain: "muvielgest.firebaseapp.com",
+            projectId: "muvielgest",
+            storageBucket: "muvielgest.firebasestorage.app",
+            messagingSenderId: "12277752970",
+            appId: "1:12277752970:web:c1d73d1398a3c3a73c3e87",
+            measurementId: "G-JHNT9GF7DF"
+        };
+
+        try {
+            const app = initializeApp(firebaseConfig);
+            const db = getFirestore(app);
+            const badge = document.getElementById('badge-nube');
+            const docIdDeLlave = (k) => k.replace(/[^a-zA-Z0-9_-]/g, "_");
+
+            const ref = doc(db, "muviel_red_hospitalaria_v1", docIdDeLlave(KEY_CARROS));
+            let ignorarEco = false;
+
+            onSnapshot(ref, (snap) => {
+                badge.textContent = "🟢 Red Activa · Sincronizado";
+                badge.className = "text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-950 border border-emerald-600 text-emerald-300";
+                if (snap.exists() && !ignorarEco) {
+                    const remoto = snap.data().payload;
+                    if (remoto && remoto !== localStorage.getItem(KEY_CARROS)) {
+                        localStorage.setItem(KEY_CARROS, remoto);
+                        renderizarTodo();
+                    }
+                }
+                ignorarEco = false;
+            });
+
+            const origSetItem = localStorage.setItem.bind(localStorage);
+            localStorage.setItem = function(k, v) {
+                origSetItem(k, v);
+                if (k === KEY_CARROS) {
+                    ignorarEco = true;
+                    setDoc(ref, { key: k, payload: v, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+                }
+            };
+        } catch (err) {
+            console.warn("Modo local sin red:", err);
+        }
+    </script>
+</body>
+</html>

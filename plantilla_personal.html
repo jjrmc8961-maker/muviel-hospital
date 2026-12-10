@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUVIEL · Administración de Plantilla y Talento de Enfermería</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="muviel-cloud-sync.js" defer></script>
+    <style>
+        body {
+            background: radial-gradient(circle at 12% 15%, #0f172a 0%, #1e1b4b 45%, #0c4a6e 100%);
+            min-height: 100vh;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+        .tab-active {
+            background: linear-gradient(135deg, #312e81, #0369a1);
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(14, 116, 144, 0.35);
+        }
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.5); border-radius: 999px; }
+    </style>
+</head>
+<body class="text-slate-800 font-sans custom-scroll antialiased">
+
+    <!-- ENCABEZADO INSTITUCIONAL GLASS -->
+    <header class="sticky top-0 z-40 glass-panel text-white shadow-xl">
+        <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <a href="index.html" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-extrabold transition flex items-center gap-1.5">
+                    ← Tablero Principal
+                </a>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-cyan-400/20 text-cyan-200 border border-cyan-300/30">
+                            Gestión de Capital Humano · MUVIEL
+                        </span>
+                        <span id="badge-institucion" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/30 text-indigo-100 border border-indigo-300/30">
+                            Institución Activa
+                        </span>
+                    </div>
+                    <h1 class="text-lg sm:text-xl font-black tracking-tight mt-0.5">
+                        Administración de Plantilla, Dotación y Talento en Enfermería
+                    </h1>
+                    <p class="text-[11px] text-cyan-100/85">
+                        Modelo Unificado de Valoración Integral, Evaluación y Logística · Asistente basado en Balderas, Marriner Tomey, Benner y carga NIC
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="toggleGuiaAcademica()" class="px-3 py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-100 text-xs font-extrabold transition">
+                    📘 Guía de Fórmulas y Criterios
+                </button>
+                <button type="button" onclick="exportarRespaldoPlantilla()" class="px-3 py-2 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-300/40 text-emerald-100 text-xs font-extrabold transition">
+                    ⬇ Exportar JSON
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+        <!-- PANEL DESPLEGABLE: GUÍA DE FÓRMULAS Y REFERENCIAS ACADÉMICAS -->
+        <section id="panel-guia-academica" class="hidden glass-card rounded-3xl p-5 shadow-2xl border-l-8 border-amber-500 space-y-3">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-black text-indigo-950 uppercase tracking-wide">
+                    📘 Fundamento Teórico y Fórmulas del Asistente de Enfermería
+                </h2>
+                <button onclick="toggleGuiaAcademica()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+                <div class="p-3.5 rounded-2xl bg-indigo-50/80 border border-indigo-100 space-y-1">
+                    <div class="font-extrabold text-indigo-950">1. Dotación por Horas-Enfermera (Balderas / SSA)</div>
+                    <p class="text-[11px] text-slate-600 leading-relaxed">
+                        <strong>Fórmula:</strong> (Camas ocupadas × Índice de horas atención según criticidad + Ajuste carga NIC) ÷ Jornada efectiva (7.5 h) × Factor suplencia (1.18).
+                    </p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-cyan-50/80 border border-cyan-100 space-y-1">
+                    <div class="font-extrabold text-cyan-950">2. Asignación por Perfil y Pericia (Patricia Benner)</div>
+                    <p class="text-[11px] text-slate-600 leading-relaxed">
+                        Cruza licenciatura, posgrado/especialidad y certificaciones (ACLS, BLS, Terapia Infusión, IAAS) con la complejidad del servicio (Crítico, Intermedio, General).
+                    </p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-100 space-y-1">
+                    <div class="font-extrabold text-emerald-950">3. Control de Vacaciones y Cobertura Segura</div>
+                    <p class="text-[11px] text-slate-600 leading-relaxed">
+                        Limita salidas simultáneas al <strong>cupo máximo por área/turno</strong> (generalmente ≤ 15%–20% del servicio) para evitar déficit crítico o pérdida de especialistas.
+                    </p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-rose-50/80 border border-rose-100 space-y-1">
+                    <div class="font-extrabold text-rose-950">4. Tasa de Ausentismo y Horas Efectivas</div>
+                    <p class="text-[11px] text-slate-600 leading-relaxed">
+                        <strong>Tasa (%) =</strong> (Horas o días ausentes ÷ Horas programadas) × 100. Identifica servicios vulnerables y agrupa causas raíz (incapacidad, permiso, falta).
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- INDICADORES GLOBALES (KPIs GLASS) -->
+        <section class="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+            <div class="glass-panel rounded-2xl p-4 text-white">
+                <div class="text-[11px] font-bold text-cyan-200 uppercase">Plantilla Total</div>
+                <div id="kpi-total-personal" class="text-2xl font-black mt-1">0</div>
+                <div id="kpi-sub-activos" class="text-[11px] text-slate-300 mt-0.5">0 activos en servicio</div>
+            </div>
+            <div class="glass-panel rounded-2xl p-4 text-white">
+                <div class="text-[11px] font-bold text-emerald-200 uppercase">Cobertura Global</div>
+                <div id="kpi-cobertura-global" class="text-2xl font-black mt-1">0%</div>
+                <div id="kpi-sub-requerido" class="text-[11px] text-slate-300 mt-0.5">Requerido: 0 elementos</div>
+            </div>
+            <div class="glass-panel rounded-2xl p-4 text-white">
+                <div class="text-[11px] font-bold text-amber-200 uppercase">En Vacaciones / Prog.</div>
+                <div id="kpi-vacaciones" class="text-2xl font-black mt-1">0</div>
+                <div id="kpi-sub-choques" class="text-[11px] text-amber-200 mt-0.5">0 alertas de choque</div>
+            </div>
+            <div class="glass-panel rounded-2xl p-4 text-white">
+                <div class="text-[11px] font-bold text-rose-200 uppercase">Tasa de Ausentismo</div>
+                <div id="kpi-ausentismo" class="text-2xl font-black mt-1">0.0%</div>
+                <div id="kpi-sub-area-aus" class="text-[11px] text-slate-300 mt-0.5">Sin áreas críticas</div>
+            </div>
+            <div class="glass-panel rounded-2xl p-4 text-white col-span-2 lg:col-span-1">
+                <div class="text-[11px] font-bold text-indigo-200 uppercase">Horas Laboradas (Mes)</div>
+                <div id="kpi-horas-efectivas" class="text-2xl font-black mt-1">0 h</div>
+                <div id="kpi-sub-horas-prog" class="text-[11px] text-slate-300 mt-0.5">De 0 h programadas</div>
+            </div>
+        </section>
+
+        <!-- BARRA DE NAVEGACIÓN POR MÓDULOS -->
+        <nav class="glass-card rounded-2xl p-2 shadow-lg flex flex-wrap gap-2">
+            <button type="button" onclick="cambiarVista('dotacion')" id="nav-dotacion" class="tab-active flex-1 min-w-[160px] py-2.5 px-3 rounded-xl text-xs font-extrabold transition">
+                ⚖️ 1. Asistente de Dotación y Cargas
+            </button>
+            <button type="button" onclick="cambiarVista('vacaciones')" id="nav-vacaciones" class="flex-1 min-w-[160px] py-2.5 px-3 rounded-xl text-xs font-extrabold text-slate-600 hover:bg-slate-100 transition">
+                🗓️ 2. Mapa Visual de Vacaciones
+            </button>
+            <button type="button" onclick="cambiarVista('catalogo')" id="nav-catalogo" class="flex-1 min-w-[160px] py-2.5 px-3 rounded-xl text-xs font-extrabold text-slate-600 hover:bg-slate-100 transition">
+                👩‍⚕️ 3. Plantilla y Currículo (CV)
+            </button>
+            <button type="button" onclick="cambiarVista('ausentismo')" id="nav-ausentismo" class="flex-1 min-w-[160px] py-2.5 px-3 rounded-xl text-xs font-extrabold text-slate-600 hover:bg-slate-100 transition">
+                📉 4. Ausentismo y Horas Laboradas
+            </button>
+            <button type="button" onclick="cambiarVista('comunicacion')" id="nav-comunicacion" class="flex-1 min-w-[160px] py-2.5 px-3 rounded-xl text-xs font-extrabold text-slate-600 hover:bg-slate-100 transition">
+                ✉️ 5. Solicitud y Envío de Datos
+            </button>
+        </nav>
+
+        <!-- ===================================================================== -->
+        <!-- VISTA 1: ASISTENTE INTELIGENTE DE DOTACIÓN Y DISTRIBUCIÓN             -->
+        <!-- ===================================================================== -->
+        <section id="vista-dotacion" class="space-y-5">
+            <div class="glass-card rounded-3xl p-5 shadow-xl space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                    <div>
+                        <h2 class="text-base font-black text-indigo-950">Asistente de Distribución por Carga Laboral, Estado del Área y Perfil</h2>
+                        <p class="text-xs text-slate-500">
+                            Evalúa ocupación real, carga NIC, gravedad del servicio y perfiles profesionales para recomendar movimientos seguros.
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="filtro-turno-dotacion" onchange="renderDotacion()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-indigo-950">
+                            <option value="TODOS">Todos los Turnos (24h)</option>
+                            <option value="Matutino">Turno Matutino</option>
+                            <option value="Vespertino">Turno Vespertino</option>
+                            <option value="Nocturno">Turno Nocturno</option>
+                        </select>
+                        <button type="button" onclick="ejecutarAlgoritmoSugerencias()" class="px-4 py-2 rounded-xl bg-indigo-900 hover:bg-indigo-800 text-white text-xs font-extrabold shadow transition">
+                            🤖 Analizar y Sugerir Reacomodos
+                        </button>
+                    </div>
+                </div>
+
+                <!-- BANDEJA DE SUGERENCIAS DEL ALGORITMO -->
+                <div id="caja-sugerencias-algoritmo" class="rounded-2xl bg-gradient-to-r from-indigo-50 via-sky-50 to-teal-50 border border-indigo-200 p-4 space-y-2">
+                    <div class="text-xs font-black text-indigo-950 uppercase flex items-center gap-1.5">
+                        💡 Diagnóstico y Sugerencias del Asistente
+                    </div>
+                    <div id="lista-sugerencias-dotacion" class="space-y-2 text-xs text-slate-700"></div>
+                </div>
+
+                <!-- TARJETAS POR ÁREA HOSPITALARIA -->
+                <div id="grid-areas-dotacion" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- VISTA 2: MAPA VISUAL DE VACACIONES Y DETECTOR DE CHOQUES              -->
+        <!-- ===================================================================== -->
+        <section id="vista-vacaciones" class="hidden space-y-5">
+            <div class="glass-card rounded-3xl p-5 shadow-xl space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                    <div>
+                        <h2 class="text-base font-black text-indigo-950">Mapa Visual de Periodos Vacacionales y Control de Choques</h2>
+                        <p class="text-xs text-slate-500">
+                            Ubica rápidamente quién sale en cada periodo institucional. El algoritmo alerta si se rebasa el cupo seguro del servicio.
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px] font-bold">
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">● Cobertura Óptima</span>
+                        <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">● Cupo al Límite</span>
+                        <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800">● Choque / Déficit</span>
+                    </div>
+                </div>
+
+                <!-- FORMULARIO DE ASIGNACIÓN DE VACACIONES + CONFIGURACIÓN DE CUPO -->
+                <form onsubmit="programarVacaciones(event)" class="grid grid-cols-1 md:grid-cols-6 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
+                    <div class="md:col-span-2">
+                        <label class="block font-extrabold text-slate-600 uppercase text-[10px] mb-1">Profesional</label>
+                        <select id="vac-personal-id" required onchange="previsualizarImpactoVacaciones()" class="w-full p-2 rounded-xl border border-slate-300 bg-white font-bold"></select>
+                    </div>
+                    <div>
+                        <label class="block font-extrabold text-slate-600 uppercase text-[10px] mb-1">Periodo Institucional</label>
+                        <select id="vac-periodo-nombre" onchange="autocompletarFechasPeriodo()" class="w-full p-2 rounded-xl border border-slate-300 bg-white font-semibold">
+                            <option value="1er Periodo · Primavera (Mar-Abr)">1er Periodo · Primavera</option>
+                            <option value="2do Periodo · Verano (Jul-Ago)">2do Periodo · Verano</option>
+                            <option value="3er Periodo · Otoño (Oct-Nov)">3er Periodo · Otoño</option>
+                            <option value="4to Periodo · Invierno (Dic-Ene)">4to Periodo · Invierno</option>
+                            <option value="Periodo Extraordinario">Extraordinario / Personalizado</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-extrabold text-slate-600 uppercase text-[10px] mb-1">Fecha Inicio</label>
+                        <input type="date" id="vac-inicio" required onchange="previsualizarImpactoVacaciones()" class="w-full p-2 rounded-xl border border-slate-300 bg-white">
+                    </div>
+                    <div>
+                        <label class="block font-extrabold text-slate-600 uppercase text-[10px] mb-1">Fecha Término</label>
+                        <input type="date" id="vac-fin" required onchange="previsualizarImpactoVacaciones()" class="w-full p-2 rounded-xl border border-slate-300 bg-white">
+                    </div>
+                    <div class="flex items-end">
+                        <button type="submit" class="w-full py-2 px-3 rounded-xl bg-indigo-900 hover:bg-indigo-800 text-white font-extrabold shadow transition">
+                            + Programar Periodo
+                        </button>
+                    </div>
+
+                    <!-- PREVISUALIZACIÓN EN VIVO DEL ALGORITMO ANTES DE GUARDAR -->
+                    <div id="alerta-previa-vacaciones" class="md:col-span-6 hidden rounded-xl p-3 text-xs font-semibold"></div>
+                </form>
+
+                <!-- LÍNEA DE TIEMPO VISUAL POR PERIODOS (GANTT / MATRIZ RÁPIDA) -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-black uppercase text-slate-700">Matriz Visual Anual por Servicio y Personal</h3>
+                        <select id="filtro-area-vacaciones" onchange="renderMapaVacaciones()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+                            <option value="TODAS">Todas las Áreas</option>
+                        </select>
+                    </div>
+                    <div id="contenedor-matriz-vacaciones" class="overflow-x-auto border border-slate-200 rounded-2xl bg-white"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- VISTA 3: CATÁLOGO DE PERSONAL, PERFILES Y CURRÍCULO (CV)              -->
+        <!-- ===================================================================== -->
+        <section id="vista-catalogo" class="hidden space-y-5">
+            <div class="glass-card rounded-3xl p-5 shadow-xl space-y-5">
+                <div class="border-b border-slate-200 pb-3">
+                    <h2 class="text-base font-black text-indigo-950">Catálogo Institucional, Perfiles Profesionales y Expediente Curricular</h2>
+                    <p class="text-xs text-slate-500">
+                        Sincronizado con el tablero principal. Permite registrar formación, competencias, área asignada y adjuntar currículo o constancias.
+                    </p>
+                </div>
+
+                <form id="form-alta-plantilla" onsubmit="guardarProfesional(event)" class="bg-indigo-50/70 p-4 rounded-2xl border border-indigo-100 space-y-3 text-xs">
+                    <input type="hidden" id="edit-personal-id">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                        <div class="md:col-span-2">
+                            <label class="block font-bold text-slate-700 mb-1">Nombre Completo *</label>
+                            <input type="text" id="f-nombre" required placeholder="Ej. L.E. Elena Rostova" class="w-full p-2 rounded-xl border border-slate-300 bg-white">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Licenciatura / Grado *</label>
+                            <input type="text" id="f-lic" required value="Lic. en Enfermería" class="w-full p-2 rounded-xl border border-slate-300 bg-white">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Cédula Licenciatura *</label>
+                            <input type="text" id="f-cedlic" required placeholder="Ej. 12345678" class="w-full p-2 rounded-xl border border-slate-300 bg-white font-bold">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Especialidad / Posgrado</label>
+                            <input type="text" id="f-posgrado" placeholder="Ej. Esp. Cuidados Intensivos" class="w-full p-2 rounded-xl border border-slate-300 bg-white">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Cédula Posgrado</label>
+                            <input type="text" id="f-cedpos" placeholder="Si aplica" class="w-full p-2 rounded-xl border border-slate-300 bg-white">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Nivel de Competencia (Benner)</label>
+                            <select id="f-nivel" class="w-full p-2 rounded-xl border border-slate-300 bg-white font-bold text-indigo-950">
+                                <option value="Experto / Alta Especialidad">Experto / Alta Especialidad</option>
+                                <option value="Competente / Intermedio">Competente / Intermedio</option>
+                                <option value="General / Principiante Avanzado">General / Principiante Avanzado</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Constancias / Certificaciones</label>
+                            <input type="text" id="f-constancias" placeholder="Ej. ACLS, BLS, Terapia Infusión" class="w-full p-2 rounded-xl border border-slate-300 bg-white">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Área Asignada *</label>
+                            <select id="f-area" class="w-full p-2 rounded-xl border border-slate-300 bg-white font-bold">
+                                <option value="Terapia Intensiva (UCI)">Terapia Intensiva (UCI)</option>
+                                <option value="Urgencias y Choque">Urgencias y Choque</option>
+                                <option value="Hospitalización Medicina/Cirugía">Hospitalización Medicina/Cirugía</option>
+                                <option value="Bloque Quirúrgico y PACU">Bloque Quirúrgico y PACU</option>
+                                <option value="Central de Equipos (CEyE)">Central de Equipos (CEyE)</option>
+                                <option value="Clínica de Catéteres">Clínica de Catéteres</option>
+                                <option value="Epidemiología Hospitalaria">Epidemiología Hospitalaria</option>
+                                <option value="Quimioterapia y Mezclas">Quimioterapia y Mezclas</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Turno Base</label>
+                            <select id="f-turno" class="w-full p-2 rounded-xl border border-slate-300 bg-white font-bold">
+                                <option value="Matutino">Matutino (07:00 - 15:00)</option>
+                                <option value="Vespertino">Vespertino (14:00 - 21:30)</option>
+                                <option value="Nocturno">Nocturno (21:00 - 07:30)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Días de Descanso</label>
+                            <input type="text" id="f-descanso" value="Sáb, Dom" class="w-full p-2 rounded-xl border border-slate-300 bg-white">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Correo Institucional / Personal</label>
+                            <input type="email" id="f-correo" placeholder="enfermeria@hospital.org" class="w-full p-2 rounded-xl border border-slate-300 bg-white">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Teléfono / WhatsApp</label>
+                            <input type="tel" id="f-telefono" placeholder="Ej. 2281234567" class="w-full p-2 rounded-xl border border-slate-300 bg-white">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end pt-1">
+                        <div class="md:col-span-2">
+                            <label class="block font-bold text-slate-700 mb-1">Carga de Currículo (CV) o Constancias (PDF / Imagen)</label>
+                            <input type="file" id="f-cv-archivo" accept=".pdf,image/*" class="w-full p-1.5 rounded-xl border border-slate-300 bg-white text-[11px]">
+                        </div>
+                        <div class="flex justify-end gap-2">
+                            <button type="button" onclick="limpiarFormularioPersonal()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-600 font-bold">
+                                Limpiar
+                            </button>
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-900 hover:bg-indigo-800 text-white font-extrabold shadow">
+                                💾 Guardar en Plantilla
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- BUSCADOR Y TABLA -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <input type="text" id="buscador-catalogo" oninput="renderTablaCatalogo()" placeholder="🔍 Buscar por nombre, cédula, especialidad, área o certificación..." class="flex-1 min-w-[240px] p-2.5 rounded-xl border border-slate-300 bg-white text-xs">
+                    <select id="filtro-area-catalogo" onchange="renderTablaCatalogo()" class="p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-indigo-950">
+                        <option value="TODAS">Todas las Áreas</option>
+                    </select>
+                </div>
+
+                <div class="overflow-x-auto border border-slate-200 rounded-2xl bg-white">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 uppercase text-[11px]">
+                                <th class="p-3 border-b">Profesional y Contacto</th>
+                                <th class="p-3 border-b">Cédulas y Perfil</th>
+                                <th class="p-3 border-b">Área y Turno</th>
+                                <th class="p-3 border-b">Competencia / CV</th>
+                                <th class="p-3 border-b text-right">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-catalogo" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- VISTA 4: CONTROL DE AUSENTISMO, HORAS LABORADAS Y MOTIVOS             -->
+        <!-- ===================================================================== -->
+        <section id="vista-ausentismo" class="hidden space-y-5">
+            <div class="glass-card rounded-3xl p-5 shadow-xl space-y-5">
+                <div class="border-b border-slate-200 pb-3">
+                    <h2 class="text-base font-black text-indigo-950">Control de Ausentismo, Horas Laboradas y Análisis de Causas</h2>
+                    <p class="text-xs text-slate-500">
+                        Registra incidencias para calcular horas efectivas laboradas y detectar qué áreas concentran mayor ausentismo.
+                    </p>
+                </div>
+
+                <form onsubmit="registrarIncidenciaAusentismo(event)" class="grid grid-cols-1 md:grid-cols-6 gap-3 bg-rose-50/60 p-4 rounded-2xl border border-rose-100 text-xs">
+                    <div class="md:col-span-2">
+                        <label class="block font-bold text-slate-700 mb-1">Profesional</label>
+                        <select id="aus-personal-id" required class="w-full p-2 rounded-xl border border-slate-300 bg-white font-bold"></select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Motivo / Tipo</label>
+                        <select id="aus-motivo" class="w-full p-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            <option value="Incapacidad Médica">Incapacidad Médica</option>
+                            <option value="Permiso Económico / Personal">Permiso Económico / Personal</option>
+                            <option value="Falta Injustificada">Falta Injustificada</option>
+                            <option value="Comisión / Capacitación">Comisión / Capacitación</option>
+                            <option value="Licencia / Cuidados Maternos">Licencia / Cuidados Maternos</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Fecha</label>
+                        <input type="date" id="aus-fecha" required class="w-full p-2 rounded-xl border border-slate-300 bg-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Horas Ausentes</label>
+                        <input type="number" id="aus-horas" min="1" max="240" value="8" required class="w-full p-2 rounded-xl border border-slate-300 bg-white font-bold">
+                    </div>
+                    <div class="flex items-end">
+                        <button type="submit" class="w-full py-2 px-3 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-extrabold shadow">
+                            + Registrar Incidencia
+                        </button>
+                    </div>
+                </form>
+
+                <!-- RANKING DE ÁREAS CON MAYOR AUSENTISMO Y MOTIVOS -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
+                        <h3 class="text-xs font-black uppercase text-slate-700">🏥 Áreas con Mayor Ausentismo</h3>
+                        <div id="ranking-areas-ausentismo" class="space-y-2 text-xs"></div>
+                    </div>
+                    <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
+                        <h3 class="text-xs font-black uppercase text-slate-700">📋 Principales Motivos Registrados</h3>
+                        <div id="ranking-motivos-ausentismo" class="space-y-2 text-xs"></div>
+                    </div>
+                </div>
+
+                <!-- BITÁCORA DE INCIDENCIAS -->
+                <div class="overflow-x-auto border border-slate-200 rounded-2xl bg-white">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 uppercase text-[11px]">
+                                <th class="p-3 border-b">Fecha</th>
+                                <th class="p-3 border-b">Profesional</th>
+                                <th class="p-3 border-b">Área</th>
+                                <th class="p-3 border-b">Motivo</th>
+                                <th class="p-3 border-b">Horas</th>
+                                <th class="p-3 border-b text-right">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-incidencias" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- VISTA 5: CENTRO DE COMUNICACIÓN Y SOLICITUD DE DATOS AL PERSONAL      -->
+        <!-- ===================================================================== -->
+        <section id="vista-comunicacion" class="hidden space-y-5">
+            <div class="glass-card rounded-3xl p-5 shadow-xl space-y-4">
+                <div class="border-b border-slate-200 pb-3">
+                    <h2 class="text-base font-black text-indigo-950">Emisión de Correos y Mensajes al Personal</h2>
+                    <p class="text-xs text-slate-500">
+                        Genera comunicados institucionales prellenados para solicitar currículo/constancias, notificar vacaciones o avisar reubicaciones.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Destinatario</label>
+                            <select id="com-personal-id" onchange="actualizarVistaPreviaMensaje()" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-bold"></select>
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Plantilla de Comunicado</label>
+                            <select id="com-plantilla" onchange="actualizarVistaPreviaMensaje()" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-semibold">
+                                <option value="cv">📄 Solicitud de Currículo (CV) y Constancias</option>
+                                <option value="vacaciones">🗓️ Notificación de Periodo Vacacional</option>
+                                <option value="asignacion">🏥 Notificación de Asignación / Cobertura de Área</option>
+                                <option value="certificacion">🎓 Recordatorio de Actualización / Certificación</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-2 space-y-3">
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Asunto</label>
+                            <input type="text" id="com-asunto" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-bold">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">Cuerpo del Mensaje (Editable)</label>
+                            <textarea id="com-cuerpo" rows="5" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white leading-relaxed"></textarea>
+                        </div>
+                        <div class="flex flex-wrap justify-end gap-2">
+                            <button type="button" onclick="copiarMensajePortapapeles()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 font-extrabold text-slate-700">
+                                📋 Copiar Texto
+                            </button>
+                            <button type="button" onclick="enviarPorWhatsApp()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow">
+                                💬 Enviar por WhatsApp
+                            </button>
+                            <button type="button" onclick="enviarPorCorreo()" class="px-4 py-2 rounded-xl bg-indigo-900 hover:bg-indigo-800 text-white font-extrabold shadow">
+                                ✉️ Abrir en Correo Electrónico
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // =========================================================================
+        // 1. SESIÓN INSTITUCIONAL Y AISLAMIENTO MULTI-INSTITUCIÓN (MUVIEL)
+        // =========================================================================
+        function obtenerSesionMuviel() {
+            try {
+                return JSON.parse(sessionStorage.getItem('MUVIEL_SESION_ACTIVA_V1') || localStorage.getItem('MUVIEL_SESION_ACTIVA_V1') || 'null') || {
+                    institucionCodigo: 'DEMO-MUVIEL',
+                    institucionNombre: 'HOSPITAL DEMO MUVIEL',
+                    nombre: 'Jefatura de Enfermería'
+                };
+            } catch (e) {
+                return { institucionCodigo: 'DEMO-MUVIEL', institucionNombre: 'HOSPITAL DEMO MUVIEL', nombre: 'Jefatura' };
+            }
+        }
+
+        const SESION = obtenerSesionMuviel();
+        const PREFIJO = SESION.institucionCodigo ? `MUVIEL_INST_${SESION.institucionCodigo}_` : '';
+        const KEY_PLANTILLA_EXT = `${PREFIJO}MUVIEL_PLANTILLA_GESTION_V1`;
+        const KEY_VACACIONES = `${PREFIJO}MUVIEL_VACACIONES_V1`;
+        const KEY_AUSENTISMO = `${PREFIJO}MUVIEL_AUSENTISMO_V1`;
+
+        document.getElementById('badge-institucion').textContent = `${SESION.institucionNombre || 'HOSPITAL'} [${SESION.institucionCodigo || 'LOCAL'}]`;
+
+        // Catálogo de áreas base y parámetros de gestión (Balderas / SSA)
+        const AREAS_BASE = [
+            { nombre: 'Terapia Intensiva (UCI)', criticidad: 'Crítica', horasPaciente: 7.5, camas: 6, ocupadas: 5, nicPromedio: 38, requiereEspecialidad: true, cupoVacMax: 1 },
+            { nombre: 'Urgencias y Choque', criticidad: 'Crítica', horasPaciente: 6.0, camas: 8, ocupadas: 6, nicPromedio: 32, requiereEspecialidad: true, cupoVacMax: 1 },
+            { nombre: 'Hospitalización Medicina/Cirugía', criticidad: 'Intermedia', horasPaciente: 3.5, camas: 16, ocupadas: 13, nicPromedio: 22, requiereEspecialidad: false, cupoVacMax: 2 },
+            { nombre: 'Bloque Quirúrgico y PACU', criticidad: 'Crítica', horasPaciente: 6.5, camas: 4, ocupadas: 3, nicPromedio: 34, requiereEspecialidad: true, cupoVacMax: 1 },
+            { nombre: 'Central de Equipos (CEyE)', criticidad: 'Logística', horasPaciente: 3.0, camas: 4, ocupadas: 4, nicPromedio: 18, requiereEspecialidad: false, cupoVacMax: 1 },
+            { nombre: 'Clínica de Catéteres', criticidad: 'Especializada', horasPaciente: 4.0, camas: 5, ocupadas: 4, nicPromedio: 24, requiereEspecialidad: true, cupoVacMax: 1 },
+            { nombre: 'Epidemiología Hospitalaria', criticidad: 'Especializada', horasPaciente: 4.0, camas: 4, ocupadas: 3, nicPromedio: 20, requiereEspecialidad: true, cupoVacMax: 1 },
+            { nombre: 'Quimioterapia y Mezclas', criticidad: 'Alta Especialidad', horasPaciente: 5.5, camas: 6, ocupadas: 5, nicPromedio: 30, requiereEspecialidad: true, cupoVacMax: 1 }
+        ];
+
+        let plantilla = [];
+        let vacaciones = [];
+        let ausentismo = [];
+
+        function cargarDatosIniciales() {
+            const guardadoExt = JSON.parse(localStorage.getItem(KEY_PLANTILLA_EXT) || 'null');
+            if (Array.isArray(guardadoExt) && guardadoExt.length > 0) {
+                plantilla = guardadoExt;
+            } else {
+                // Intentar importar plantilla existente guardada desde index.html
+                let importado = null;
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k && k.includes('PLANTILLA') && !k.includes('VACACIONES')) {
+                        try {
+                            const parsed = JSON.parse(localStorage.getItem(k));
+                            if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].nombre) {
+                                importado = parsed;
+                                break;
+                            }
+                        } catch (e) {}
+                    }
+                }
+                if (importado) {
+                    plantilla = importado.map((p, idx) => ({
+                        id: p.id || `P-${1000 + idx}`,
+                        nombre: p.nombre || 'Profesional',
+                        lic: p.lic || 'Lic. en Enfermería',
+                        cedLic: p.cedLic || '',
+                        posgrado: p.posgrado || 'Sin Posgrado',
+                        cedPos: p.cedPos || 'N/A',
+                        nivel: p.nivel || (p.posgrado && p.posgrado !== 'Sin Posgrado' ? 'Experto / Alta Especialidad' : 'Competente / Intermedio'),
+                        constancias: p.constancias || (p.certificaciones ? Object.keys(p.certificaciones).join(', ') : 'BLS'),
+                        area: p.area || AREAS_BASE[idx % AREAS_BASE.length].nombre,
+                        turnoBase: p.turnoBase || 'Matutino',
+                        horario: p.horario || '07:00 - 15:00 hrs',
+                        descanso: p.descanso || 'Sáb, Dom',
+                        correo: p.correo || '',
+                        telefono: p.telefono || '',
+                        cvNombre: p.cvNombre || '',
+                        cvData: p.cvData || ''
+                    }));
+                } else {
+                    // Semilla inicial operativa para demostración inmediata
+                    plantilla = [
+                        { id: 'P-1001', nombre: 'L.E.E. Elena Rostova', lic: 'Lic. en Enfermería', cedLic: '12345678', posgrado: 'Esp. Cuidados Intensivos', cedPos: '87654321', nivel: 'Experto / Alta Especialidad', constancias: 'ACLS, BLS, Ventilación Mecánica', area: 'Terapia Intensiva (UCI)', turnoBase: 'Matutino', horario: '07:00 - 15:00 hrs', descanso: 'Sáb, Dom', correo: 'elena.rostova@hospital.org', telefono: '2281001122', cvNombre: 'CV_Elena_Rostova.pdf', cvData: '' },
+                        { id: 'P-1002', nombre: 'L.E.E. Carlos Mendoza', lic: 'Lic. en Enfermería', cedLic: '23456789', posgrado: 'Esp. Oncología', cedPos: '98765432', nivel: 'Experto / Alta Especialidad', constancias: 'NOM-249, Mezclas Oncológicas, BLS', area: 'Quimioterapia y Mezclas', turnoBase: 'Matutino', horario: '07:00 - 15:00 hrs', descanso: 'Sáb, Dom', correo: 'carlos.mendoza@hospital.org', telefono: '2281003344', cvNombre: '', cvData: '' },
+                        { id: 'P-1003', nombre: 'L.E.E. Luis Torres', lic: 'Lic. en Enfermería', cedLic: '34567890', posgrado: 'Esp. Urgencias', cedPos: '09876543', nivel: 'Experto / Alta Especialidad', constancias: 'ACLS, ATLS, Triage', area: 'Urgencias y Choque', turnoBase: 'Vespertino', horario: '14:00 - 21:30 hrs', descanso: 'Lun, Mar', correo: 'luis.torres@hospital.org', telefono: '2281005566', cvNombre: '', cvData: '' },
+                        { id: 'P-1004', nombre: 'L.E. Mireya Gómez', lic: 'Lic. en Enfermería', cedLic: '45678901', posgrado: 'Sin Posgrado', cedPos: 'N/A', nivel: 'Competente / Intermedio', constancias: 'BLS, Seguridad del Paciente', area: 'Hospitalización Medicina/Cirugía', turnoBase: 'Vespertino', horario: '14:00 - 21:30 hrs', descanso: 'Mié, Jue', correo: 'mireya.gomez@hospital.org', telefono: '2281007788', cvNombre: '', cvData: '' },
+                        { id: 'P-1005', nombre: 'L.E.E. Pedro Ruiz', lic: 'Lic. en Enfermería', cedLic: '56789012', posgrado: 'Esp. Paciente Crítico', cedPos: '11223344', nivel: 'Experto / Alta Especialidad', constancias: 'ACLS, Accesos Vasculares', area: 'Terapia Intensiva (UCI)', turnoBase: 'Nocturno', horario: '21:00 - 07:30 hrs', descanso: 'Vie, Sáb', correo: 'pedro.ruiz@hospital.org', telefono: '2281009900', cvNombre: '', cvData: '' },
+                        { id: 'P-1006', nombre: 'L.E. Ana Ramírez', lic: 'Lic. en Enfermería', cedLic: '67890123', posgrado: 'Sin Posgrado', cedPos: 'N/A', nivel: 'Competente / Intermedio', constancias: 'NOM-022, Terapia de Infusión', area: 'Clínica de Catéteres', turnoBase: 'Matutino', horario: '07:00 - 15:00 hrs', descanso: 'Sáb, Dom', correo: 'ana.ramirez@hospital.org', telefono: '2281002211', cvNombre: '', cvData: '' }
+                    ];
+                }
+            }
+
+            vacaciones = JSON.parse(localStorage.getItem(KEY_VACACIONES) || 'null') || [
+                { id: 'VAC-1', personalId: 'P-1001', periodo: '1er Periodo · Primavera (Mar-Abr)', inicio: '2026-03-16', fin: '2026-03-30' },
+                { id: 'VAC-2', personalId: 'P-1004', periodo: '2do Periodo · Verano (Jul-Ago)', inicio: '2026-07-13', fin: '2026-07-27' }
+            ];
+
+            ausentismo = JSON.parse(localStorage.getItem(KEY_AUSENTISMO) || 'null') || [
+                { id: 'AUS-1', personalId: 'P-1004', motivo: 'Incapacidad Médica', fecha: '2026-12-03', horas: 16 },
+                { id: 'AUS-2', personalId: 'P-1003', motivo: 'Permiso Económico / Personal', fecha: '2026-12-05', horas: 8 }
+            ];
+
+            guardarTodo();
+        }
+
+        function guardarTodo() {
+            localStorage.setItem(KEY_PLANTILLA_EXT, JSON.stringify(plantilla));
+            localStorage.setItem(KEY_VACACIONES, JSON.stringify(vacaciones));
+            localStorage.setItem(KEY_AUSENTISMO, JSON.stringify(ausentismo));
+            // Compatibilidad directa con directorio CEyE / index.html
+            localStorage.setItem(`${PREFIJO}MUVIEL_DIRECTORIO_PROFESIONALES_V1`, JSON.stringify(plantilla));
+        }
+
+        // =========================================================================
+        // 2. NAVEGACIÓN Y UTILIDADES
+        // =========================================================================
+        function cambiarVista(vista) {
+            ['dotacion', 'vacaciones', 'catalogo', 'ausentismo', 'comunicacion'].forEach(v => {
+                document.getElementById(`vista-${v}`).classList.toggle('hidden', v !== vista);
+                const btn = document.getElementById(`nav-${v}`);
+                if (v === vista) {
+                    btn.classList.add('tab-active');
+                    btn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+                } else {
+                    btn.classList.remove('tab-active');
+                    btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+                }
+            });
+            actualizarSelectoresGlobales();
+        }
+
+        function toggleGuiaAcademica() {
+            document.getElementById('panel-guia-academica').classList.toggle('hidden');
+        }
+
+        function actualizarSelectoresGlobales() {
+            const optsPersonal = plantilla.map(p => `<option value="${p.id}">${p.nombre} · (${p.area} · ${p.turnoBase})</option>`).join('');
+            ['vac-personal-id', 'aus-personal-id', 'com-personal-id'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = optsPersonal;
+            });
+
+            const optsAreas = `<option value="TODAS">Todas las Áreas</option>` + AREAS_BASE.map(a => `<option value="${a.nombre}">${a.nombre}</option>`).join('');
+            ['filtro-area-vacaciones', 'filtro-area-catalogo'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el && el.options.length <= 1) el.innerHTML = optsAreas;
+            });
+
+            actualizarVistaPreviaMensaje();
+        }
+
+        // =========================================================================
+        // 3. ALGORITMO DE DOTACIÓN (BALDERAS / NIC / BENNER) Y KPIs
+        // =========================================================================
+        function calcularMetricasAreas(turnoFiltro = 'TODOS') {
+            return AREAS_BASE.map(area => {
+                const asignados = plantilla.filter(p => p.area === area.nombre && (turnoFiltro === 'TODOS' || p.turnoBase === turnoFiltro));
+                // Cálculo horas-enfermera requeridas (24h o por turno)
+                const factorTurno = turnoFiltro === 'TODOS' ? 1 : (turnoFiltro === 'Nocturno' ? 0.30 : 0.35);
+                const horasRequeridasDia = area.ocupadas * area.horasPaciente * (1 + (area.nicPromedio - 20) / 100);
+                const requeridoExacto = (horasRequeridasDia / 7.5) * 1.18 * factorTurno;
+                const requerido = Math.max(1, Math.round(requeridoExacto));
+
+                const especialistas = asignados.filter(p => p.nivel === 'Experto / Alta Especialidad' || (p.posgrado && p.posgrado !== 'Sin Posgrado')).length;
+                const deficit = requerido - asignados.length;
+                const faltaPerfil = area.requiereEspecialidad && asignados.length > 0 && especialistas === 0;
+
+                let estado = 'Óptima';
+                let color = 'emerald';
+                if (deficit > 0 || faltaPerfil) {
+                    estado = deficit >= 2 ? 'Déficit Crítico' : 'Ajustada / Atención';
+                    color = deficit >= 2 ? 'rose' : 'amber';
+                } else if (asignados.length > requerido + 1) {
+                    estado = 'Holgada (Disponible p/ apoyo)';
+                    color = 'sky';
+                }
+
+                return { ...area, asignados, requerido, deficit, especialistas, faltaPerfil, estado, color };
+            });
+        }
+
+        function renderDotacion() {
+            const turno = document.getElementById('filtro-turno-dotacion').value;
+            const analisis = calcularMetricasAreas(turno);
+            const grid = document.getElementById('grid-areas-dotacion');
+
+            grid.innerHTML = analisis.map(a => {
+                const badgeClass = a.color === 'rose' ? 'bg-rose-100 text-rose-800 border-rose-200'
+                    : a.color === 'amber' ? 'bg-amber-100 text-amber-800 border-amber-200'
+                    : a.color === 'sky' ? 'bg-sky-100 text-sky-800 border-sky-200'
+                    : 'bg-emerald-100 text-emerald-800 border-emerald-200';
+
+                return `
+                    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Criticidad: ${a.criticidad}</span>
+                                <h3 class="text-sm font-black text-indigo-950">${a.nombre}</h3>
+                            </div>
+                            <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full border ${badgeClass}">${a.estado}</span>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+                            <div>
+                                <div class="text-[10px] text-slate-500 font-bold">Asignados</div>
+                                <div class="text-base font-black text-indigo-950">${a.asignados.length}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-500 font-bold">Requeridos</div>
+                                <div class="text-base font-black text-sky-700">${a.requerido}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-500 font-bold">Especialistas</div>
+                                <div class="text-base font-black text-emerald-700">${a.especialistas}</div>
+                            </div>
+                        </div>
+
+                        <div class="text-[11px] text-slate-600 flex justify-between">
+                            <span>Ocupación: <strong>${a.ocupadas}/${a.camas}</strong></span>
+                            <span>Carga NIC prom: <strong>${a.nicPromedio} pts</strong></span>
+                        </div>
+
+                        <div class="text-[11px] text-slate-700 border-t border-slate-100 pt-2">
+                            <strong>Personal en servicio:</strong>
+                            ${a.asignados.length > 0 ? a.asignados.map(p => `<span class="inline-block bg-indigo-50 text-indigo-900 px-2 py-0.5 rounded-md mr-1 mt-1 font-semibold">${p.nombre} (${p.turnoBase[0]})</span>`).join('') : '<span class="text-rose-600 font-bold">Sin personal asignado en este filtro</span>'}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            ejecutarAlgoritmoSugerencias(analisis);
+        }
+
+        function ejecutarAlgoritmoSugerencias(analisisPrevia) {
+            const turno = document.getElementById('filtro-turno-dotacion').value;
+            const analisis = analisisPrevia || calcularMetricasAreas(turno);
+            const cont = document.getElementById('lista-sugerencias-dotacion');
+            const sugerencias = [];
+
+            const conDeficit = analisis.filter(a => a.deficit > 0 || a.faltaPerfil);
+            const holgadas = analisis.filter(a => a.asignados.length > a.requerido);
+
+            conDeficit.forEach(d => {
+                if (d.deficit > 0) {
+                    const donante = holgadas.find(h => h.asignados.some(p => !d.requiereEspecialidad || p.nivel === 'Experto / Alta Especialidad'));
+                    if (donante) {
+                        const candidato = donante.asignados.find(p => !d.requiereEspecialidad || p.nivel === 'Experto / Alta Especialidad');
+                        sugerencias.push(`⚠️ <strong>${d.nombre}</strong> presenta déficit de <strong>${d.deficit} elemento(s)</strong> por carga NIC (${d.nicPromedio} pts) y ocupación (${d.ocupadas}/${d.camas}). <strong>Sugerencia:</strong> Reubicar temporalmente a <strong>${candidato.nombre}</strong> desde <em>${donante.nombre}</em> (perfil compatible: ${candidato.nivel}).`);
+                    } else {
+                        sugerencias.push(`🚨 <strong>${d.nombre}</strong> requiere <strong>+${d.deficit} elemento(s)</strong> (perfil: ${d.requiereEspecialidad ? 'Especialidad / Crítico' : 'General'}). No hay excedente en otras áreas; se sugiere cubrir con tiempo extraordinario o suplencia.`);
+                    }
+                }
+                if (d.faltaPerfil) {
+                    sugerencias.push(`🎓 <strong>Alerta de Perfil (Benner) en ${d.nombre}:</strong> Servicio de criticidad <em>${d.criticidad}</em> sin personal de Alta Especialidad asignado en el turno seleccionado.`);
+                }
+            });
+
+            if (sugerencias.length === 0) {
+                sugerencias.push('✅ <strong>Equilibrio operativo logrado:</strong> La distribución actual cubre la demanda estimada por horas-enfermera, carga NIC y perfiles profesionales.');
+            }
+
+            cont.innerHTML = sugerencias.map(s => `<div class="p-2.5 rounded-xl bg-white/90 border border-indigo-100 leading-relaxed">${s}</div>`).join('');
+        }
+
+        // =========================================================================
+        // 4. MAPA VISUAL DE VACACIONES Y DETECTOR DE CHOQUES
+        // =========================================================================
+        function autocompletarFechasPeriodo() {
+            const p = document.getElementById('vac-periodo-nombre').value;
+            const mapa = {
+                '1er Periodo · Primavera (Mar-Abr)': ['2026-03-16', '2026-03-30'],
+                '2do Periodo · Verano (Jul-Ago)': ['2026-07-13', '2026-07-27'],
+                '3er Periodo · Otoño (Oct-Nov)': ['2026-10-12', '2026-10-26'],
+                '4to Periodo · Invierno (Dic-Ene)': ['2026-12-14', '2026-12-28']
+            };
+            if (mapa[p]) {
+                document.getElementById('vac-inicio').value = mapa[p][0];
+                document.getElementById('vac-fin').value = mapa[p][1];
+                previsualizarImpactoVacaciones();
+            }
+        }
+
+        function detectarChoquesVacaciones(persona, inicio, fin) {
+            if (!persona || !inicio || !fin) return { nivel: 'ok', mensaje: '' };
+            const areaCfg = AREAS_BASE.find(a => a.nombre === persona.area) || { cupoVacMax: 1 };
+            const empalmes = vacaciones.filter(v => {
+                if (v.personalId === persona.id) return false;
+                const otro = plantilla.find(p => p.id === v.personalId);
+                if (!otro || otro.area !== persona.area) return false;
+                return !(fin < v.inicio || inicio > v.fin);
+            });
+
+            const empalmeMismoTurno = empalmes.filter(v => {
+                const otro = plantilla.find(p => p.id === v.personalId);
+                return otro && otro.turnoBase === persona.turnoBase;
+            });
+
+            if (empalmeMismoTurno.length > 0 || empalmes.length >= areaCfg.cupoVacMax) {
+                const nombres = empalmes.map(v => plantilla.find(p => p.id === v.personalId)?.nombre).filter(Boolean).join(', ');
+                return {
+                    nivel: 'choque',
+                    mensaje: `🚨 ALERTA DE CHOQUE EN ${persona.area.toUpperCase()}: En esas fechas ya está programado(a) ${nombres}. El cupo seguro simultáneo es de ${areaCfg.cupoVacMax} persona(s). Sugerencia: recorrer 15 días después del ${fin}.`
+                };
+            }
+            return {
+                nivel: 'ok',
+                mensaje: `✅ Cobertura verificada en ${persona.area} (${persona.turnoBase}): Sin empalmes críticos en las fechas seleccionadas.`
+            };
+        }
+
+        function previsualizarImpactoVacaciones() {
+            const id = document.getElementById('vac-personal-id').value;
+            const ini = document.getElementById('vac-inicio').value;
+            const fin = document.getElementById('vac-fin').value;
+            const box = document.getElementById('alerta-previa-vacaciones');
+            const persona = plantilla.find(p => p.id === id);
+            if (!persona || !ini || !fin) { box.classList.add('hidden'); return; }
+
+            const res = detectarChoquesVacaciones(persona, ini, fin);
+            box.classList.remove('hidden', 'bg-rose-100', 'text-rose-900', 'border-rose-300', 'bg-emerald-100', 'text-emerald-900', 'border-emerald-300');
+            if (res.nivel === 'choque') {
+                box.classList.add('bg-rose-100', 'text-rose-900', 'border', 'border-rose-300');
+            } else {
+                box.classList.add('bg-emerald-100', 'text-emerald-900', 'border', 'border-emerald-300');
+            }
+            box.textContent = res.mensaje;
+        }
+
+        function programarVacaciones(e) {
+            e.preventDefault();
+            const personalId = document.getElementById('vac-personal-id').value;
+            const periodo = document.getElementById('vac-periodo-nombre').value;
+            const inicio = document.getElementById('vac-inicio').value;
+            const fin = document.getElementById('vac-fin').value;
+            const persona = plantilla.find(p => p.id === personalId);
+            if (!persona) return;
+
+            const check = detectarChoquesVacaciones(persona, inicio, fin);
+            if (check.nivel === 'choque' && !confirm(`${check.mensaje}\n\n¿Deseas autorizar este periodo bajo excepción de jefatura?`)) {
+                return;
+            }
+
+            vacaciones.push({ id: `VAC-${Date.now()}`, personalId, periodo, inicio, fin });
+            guardarTodo();
+            renderTodo();
+        }
+
+        function eliminarVacacion(id) {
+            vacaciones = vacaciones.filter(v => v.id !== id);
+            guardarTodo();
+            renderTodo();
+        }
+
+        function renderMapaVacaciones() {
+            const filtroArea = document.getElementById('filtro-area-vacaciones').value;
+            const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+            const lista = plantilla.filter(p => filtroArea === 'TODAS' || p.area === filtroArea);
+
+            let html = `
+                <table class="w-full text-left border-collapse text-[11px]">
+                    <thead>
+                        <tr class="bg-indigo-950 text-white">
+                            <th class="p-2.5 sticky left-0 bg-indigo-950 z-10 min-w-[190px]">Profesional / Área</th>
+                            ${meses.map(m => `<th class="p-2 text-center border-l border-indigo-800 min-w-[54px]">${m}</th>`).join('')}
+                            <th class="p-2.5 text-right">Periodos</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+            `;
+
+            lista.forEach(p => {
+                const vacsPersona = vacaciones.filter(v => v.personalId === p.id);
+                html += `<tr class="hover:bg-slate-50">
+                    <td class="p-2.5 sticky left-0 bg-white z-10 border-r border-slate-200">
+                        <div class="font-extrabold text-indigo-950">${p.nombre}</div>
+                        <div class="text-[10px] text-slate-500">${p.area} · ${p.turnoBase}</div>
+                    </td>`;
+
+                meses.forEach((_, mesIdx) => {
+                    const vacMes = vacsPersona.find(v => {
+                        const mIni = new Date(v.inicio + 'T00:00:00').getMonth();
+                        const mFin = new Date(v.fin + 'T00:00:00').getMonth();
+                        return mesIdx >= mIni && mesIdx <= mFin;
+                    });
+                    if (vacMes) {
+                        const choque = detectarChoquesVacaciones(p, vacMes.inicio, vacMes.fin).nivel === 'choque';
+                        const bg = choque ? 'bg-rose-500 text-white' : 'bg-emerald-500 text-white';
+                        html += `<td class="p-1 text-center border-l border-slate-100">
+                            <div title="${vacMes.periodo}: ${vacMes.inicio} al ${vacMes.fin}" class="${bg} rounded-lg py-1 px-1 font-extrabold text-[9px] shadow-sm">
+                                ${vacMes.inicio.slice(8)}-${vacMes.fin.slice(8)}
+                            </div>
+                        </td>`;
+                    } else {
+                        html += `<td class="p-1 text-center border-l border-slate-100 text-slate-300">·</td>`;
+                    }
+                });
+
+                html += `<td class="p-2 text-right space-y-1">
+                    ${vacsPersona.map(v => `
+                        <div class="inline-flex items-center gap-1 bg-indigo-50 text-indigo-900 px-2 py-0.5 rounded-md text-[10px] font-bold">
+                            <span>${v.inicio} → ${v.fin}</span>
+                            <button onclick="eliminarVacacion('${v.id}')" class="text-rose-600 font-black ml-1" title="Cancelar">&times;</button>
+                        </div>
+                    `).join('') || '<span class="text-slate-400 text-[10px]">Sin asignar</span>'}
+                </td></tr>`;
+            });
+
+            html += `</tbody></table>`;
+            document.getElementById('contenedor-matriz-vacaciones').innerHTML = html;
+        }
+
+        // =========================================================================
+        // 5. CATÁLOGO Y CURRÍCULO (CV)
+        // =========================================================================
+        function guardarProfesional(e) {
+            e.preventDefault();
+            const editId = document.getElementById('edit-personal-id').value;
+            const fileInput = document.getElementById('f-cv-archivo');
+            const archivo = fileInput.files && fileInput.files[0];
+
+            const procesarGuardado = (cvNombre, cvData) => {
+                const existente = plantilla.find(p => p.id === editId);
+                const registro = {
+                    id: editId || `P-${Date.now().toString().slice(-4)}`,
+                    nombre: document.getElementById('f-nombre').value.trim(),
+                    lic: document.getElementById('f-lic').value.trim(),
+                    cedLic: document.getElementById('f-cedlic').value.trim(),
+                    posgrado: document.getElementById('f-posgrado').value.trim() || 'Sin Posgrado',
+                    cedPos: document.getElementById('f-cedpos').value.trim() || 'N/A',
+                    nivel: document.getElementById('f-nivel').value,
+                    constancias: document.getElementById('f-constancias').value.trim() || 'BLS',
+                    area: document.getElementById('f-area').value,
+                    turnoBase: document.getElementById('f-turno').value,
+                    horario: document.getElementById('f-turno').value === 'Matutino' ? '07:00 - 15:00 hrs' : document.getElementById('f-turno').value === 'Vespertino' ? '14:00 - 21:30 hrs' : '21:00 - 07:30 hrs',
+                    descanso: document.getElementById('f-descanso').value.trim(),
+                    correo: document.getElementById('f-correo').value.trim(),
+                    telefono: document.getElementById('f-telefono').value.trim(),
+                    cvNombre: cvNombre || (existente ? existente.cvNombre : ''),
+                    cvData: cvData || (existente ? existente.cvData : '')
+                };
+
+                if (existente) {
+                    const idx = plantilla.findIndex(p => p.id === editId);
+                    plantilla[idx] = registro;
+                } else {
+                    plantilla.push(registro);
+                }
+
+                limpiarFormularioPersonal();
+                guardarTodo();
+                renderTodo();
+            };
+
+            if (archivo) {
+                const reader = new FileReader();
+                reader.onload = () => procesarGuardado(archivo.name, reader.result);
+                reader.readAsDataURL(archivo);
+            } else {
+                procesarGuardado('', '');
+            }
+        }
+
+        function editarProfesional(id) {
+            const p = plantilla.find(item => item.id === id);
+            if (!p) return;
+            document.getElementById('edit-personal-id').value = p.id;
+            document.getElementById('f-nombre').value = p.nombre;
+            document.getElementById('f-lic').value = p.lic;
+            document.getElementById('f-cedlic').value = p.cedLic;
+            document.getElementById('f-posgrado').value = p.posgrado === 'Sin Posgrado' ? '' : p.posgrado;
+            document.getElementById('f-cedpos').value = p.cedPos === 'N/A' ? '' : p.cedPos;
+            document.getElementById('f-nivel').value = p.nivel;
+            document.getElementById('f-constancias').value = p.constancias;
+            document.getElementById('f-area').value = p.area;
+            document.getElementById('f-turno').value = p.turnoBase;
+            document.getElementById('f-descanso').value = p.descanso;
+            document.getElementById('f-correo').value = p.correo || '';
+            document.getElementById('f-telefono').value = p.telefono || '';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function limpiarFormularioPersonal() {
+            document.getElementById('form-alta-plantilla').reset();
+            document.getElementById('edit-personal-id').value = '';
+        }
+
+        function eliminarProfesional(id) {
+            if (!confirm('¿Confirmas dar de baja a este profesional de la plantilla institucional?')) return;
+            plantilla = plantilla.filter(p => p.id !== id);
+            guardarTodo();
+            renderTodo();
+        }
+
+        function renderTablaCatalogo() {
+            const q = document.getElementById('buscador-catalogo').value.toLowerCase();
+            const area = document.getElementById('filtro-area-catalogo').value;
+            const filtrados = plantilla.filter(p => {
+                const matchArea = area === 'TODAS' || p.area === area;
+                const texto = `${p.nombre} ${p.cedLic} ${p.posgrado} ${p.area} ${p.constancias}`.toLowerCase();
+                return matchArea && texto.includes(q);
+            });
+
+            document.getElementById('tbody-catalogo').innerHTML = filtrados.map(p => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3">
+                        <div class="font-extrabold text-indigo-950">${p.nombre}</div>
+                        <div class="text-[11px] text-slate-500">${p.correo || 'Sin correo'} · ${p.telefono || 'Sin tel.'}</div>
+                    </td>
+                    <td class="p-3">
+                        <div><strong>Lic:</strong> ${p.cedLic}</div>
+                        <div class="text-[11px] text-slate-600"><strong>Posgrado:</strong> ${p.posgrado} (${p.cedPos})</div>
+                    </td>
+                    <td class="p-3">
+                        <div class="font-bold text-slate-800">${p.area}</div>
+                        <div class="text-[11px] text-slate-500">${p.turnoBase} · Desc: ${p.descanso}</div>
+                    </td>
+                    <td class="p-3 space-y-1">
+                        <span class="inline-block px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-900 font-bold text-[10px]">${p.nivel}</span>
+                        <div class="text-[11px] text-slate-600">${p.constancias}</div>
+                        ${p.cvNombre ? `<div class="text-[10px] font-bold text-emerald-700">📎 ${p.cvNombre} ${p.cvData ? `<a href="${p.cvData}" download="${p.cvNombre}" class="underline ml-1">Descargar</a>` : ''}</div>` : `<div class="text-[10px] text-amber-600 font-semibold">⚠️ CV pendiente</div>`}
+                    </td>
+                    <td class="p-3 text-right space-x-1">
+                        <button onclick="editarProfesional('${p.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-900 font-bold">Editar</button>
+                        <button onclick="eliminarProfesional('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 font-bold">Baja</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // =========================================================================
+        // 6. AUSENTISMO, HORAS LABORADAS Y RANKING
+        // =========================================================================
+        function registrarIncidenciaAusentismo(e) {
+            e.preventDefault();
+            ausentismo.push({
+                id: `AUS-${Date.now()}`,
+                personalId: document.getElementById('aus-personal-id').value,
+                motivo: document.getElementById('aus-motivo').value,
+                fecha: document.getElementById('aus-fecha').value,
+                horas: Number(document.getElementById('aus-horas').value) || 8
+            });
+            guardarTodo();
+            renderTodo();
+        }
+
+        function eliminarIncidencia(id) {
+            ausentismo = ausentismo.filter(a => a.id !== id);
+            guardarTodo();
+            renderTodo();
+        }
+
+        function renderAusentismo() {
+            const porArea = {};
+            const porMotivo = {};
+
+            ausentismo.forEach(a => {
+                const p = plantilla.find(item => item.id === a.personalId);
+                const area = p ? p.area : 'Sin Área';
+                porArea[area] = (porArea[area] || 0) + a.horas;
+                porMotivo[a.motivo] = (porMotivo[a.motivo] || 0) + a.horas;
+            });
+
+            const rankAreas = Object.entries(porArea).sort((a, b) => b[1] - a[1]);
+            const rankMotivos = Object.entries(porMotivo).sort((a, b) => b[1] - a[1]);
+
+            document.getElementById('ranking-areas-ausentismo').innerHTML = rankAreas.length
+                ? rankAreas.map(([area, hrs]) => `<div class="flex justify-between items-center p-2 rounded-xl bg-rose-50/70 border border-rose-100"><span class="font-bold text-slate-800">${area}</span><span class="font-black text-rose-700">${hrs} hrs ausentes</span></div>`).join('')
+                : '<p class="text-slate-400">Sin incidencias registradas.</p>';
+
+            document.getElementById('ranking-motivos-ausentismo').innerHTML = rankMotivos.length
+                ? rankMotivos.map(([mot, hrs]) => `<div class="flex justify-between items-center p-2 rounded-xl bg-amber-50/70 border border-amber-100"><span class="font-bold text-slate-800">${mot}</span><span class="font-black text-amber-800">${hrs} hrs</span></div>`).join('')
+                : '<p class="text-slate-400">Sin motivos registrados.</p>';
+
+            document.getElementById('tbody-incidencias').innerHTML = ausentismo.map(a => {
+                const p = plantilla.find(item => item.id === a.personalId);
+                return `
+                    <tr>
+                        <td class="p-3 font-semibold">${a.fecha}</td>
+                        <td class="p-3 font-bold text-indigo-950">${p ? p.nombre : 'N/D'}</td>
+                        <td class="p-3">${p ? p.area : 'N/D'}</td>
+                        <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px]">${a.motivo}</span></td>
+                        <td class="p-3 font-black">${a.horas} h</td>
+                        <td class="p-3 text-right"><button onclick="eliminarIncidencia('${a.id}')" class="text-rose-600 font-bold">Eliminar</button></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 7. CENTRO DE COMUNICACIÓN AL PERSONAL
+        // =========================================================================
+        function actualizarVistaPreviaMensaje() {
+            const p = plantilla.find(item => item.id === document.getElementById('com-personal-id').value);
+            const tipo = document.getElementById('com-plantilla').value;
+            if (!p) return;
+
+            const vacs = vacaciones.filter(v => v.personalId === p.id);
+            const textoVac = vacs.length ? vacs.map(v => `${v.periodo} (${v.inicio} al ${v.fin})`).join(', ') : 'pendiente de programación';
+
+            const plantillas = {
+                cv: {
+                    asunto: `[${SESION.institucionNombre}] Solicitud de Actualización Curricular y Constancias`,
+                    cuerpo: `Estimado(a) ${p.nombre},\n\nPor medio de la Jefatura de Enfermería de ${SESION.institucionNombre}, le solicitamos amablemente enviar su Currículo Vitae actualizado y copias digitales de sus constancias/certificaciones vigentes para integrar su expediente en el servicio de ${p.area} (${p.turnoBase}).\n\nAgradecemos su pronta respuesta.\nAtentamente,\nJefatura de Enfermería · Sistema MUVIEL`
+                },
+                vacaciones: {
+                    asunto: `[${SESION.institucionNombre}] Notificación de Periodo Vacacional`,
+                    cuerpo: `Estimado(a) ${p.nombre},\n\nLe informamos el estado de su programación vacacional en el servicio de ${p.area} (${p.turnoBase}): ${textoVac}.\n\nEn caso de requerir ajuste, favor de acudir a la Coordinación de Enfermería.\nAtentamente,\nJefatura de Enfermería · Sistema MUVIEL`
+                },
+                asignacion: {
+                    asunto: `[${SESION.institucionNombre}] Asignación de Servicio y Cobertura`,
+                    cuerpo: `Estimado(a) ${p.nombre},\n\nSe confirma su asignación operativa en el servicio de ${p.area}, turno ${p.turnoBase} (${p.horario}), conforme a su perfil profesional (${p.posgrado !== 'Sin Posgrado' ? p.posgrado : p.lic}).\n\nAtentamente,\nJefatura de Enfermería · Sistema MUVIEL`
+                },
+                certificacion: {
+                    asunto: `[${SESION.institucionNombre}] Actualización de Competencias Clínicas`,
+                    cuerpo: `Estimado(a) ${p.nombre},\n\nCon el objetivo de fortalecer la calidad y seguridad del cuidado en ${p.area}, le invitamos a confirmar la vigencia de sus certificaciones (${p.constancias}) ante el área de Enseñanza y Calidad.\n\nAtentamente,\nJefatura de Enfermería · Sistema MUVIEL`
+                }
+            };
+
+            document.getElementById('com-asunto').value = plantillas[tipo].asunto;
+            document.getElementById('com-cuerpo').value = plantillas[tipo].cuerpo;
+        }
+
+        function copiarMensajePortapapeles() {
+            const texto = `${document.getElementById('com-asunto').value}\n\n${document.getElementById('com-cuerpo').value}`;
+            navigator.clipboard?.writeText(texto);
+            alert('Comunicado copiado al portapapeles.');
+        }
+
+        function enviarPorWhatsApp() {
+            const p = plantilla.find(item => item.id === document.getElementById('com-personal-id').value);
+            const tel = (p?.telefono || '').replace(/\D/g, '');
+            const msg = encodeURIComponent(`${document.getElementById('com-asunto').value}\n\n${document.getElementById('com-cuerpo').value}`);
+            window.open(`https://wa.me/${tel}?text=${msg}`, '_blank');
+        }
+
+        function enviarPorCorreo() {
+            const p = plantilla.find(item => item.id === document.getElementById('com-personal-id').value);
+            const mail = p?.correo || '';
+            const sub = encodeURIComponent(document.getElementById('com-asunto').value);
+            const body = encodeURIComponent(document.getElementById('com-cuerpo').value);
+            window.location.href = `mailto:${mail}?subject=${sub}&body=${body}`;
+        }
+
+        function exportarRespaldoPlantilla() {
+            const blob = new Blob([JSON.stringify({ institucion: SESION.institucionCodigo, plantilla, vacaciones, ausentismo }, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `MUVIEL_Plantilla_${SESION.institucionCodigo || 'LOCAL'}.json`;
+            a.click();
+        }
+
+        // =========================================================================
+        // 8. RENDER GENERAL Y KPIs
+        // =========================================================================
+        function actualizarKPIs() {
+            const total = plantilla.length;
+            const hoy = new Date().toISOString().slice(0, 10);
+            const enVacHoy = vacaciones.filter(v => hoy >= v.inicio && hoy <= v.fin).length;
+            const choques = vacaciones.filter(v => {
+                const p = plantilla.find(item => item.id === v.personalId);
+                return p && detectarChoquesVacaciones(p, v.inicio, v.fin).nivel === 'choque';
+            }).length;
+
+            const analisis = calcularMetricasAreas('TODOS');
+            const totalReq = analisis.reduce((acc, a) => acc + a.requerido, 0);
+            const cobPct = totalReq > 0 ? Math.min(100, Math.round(((total - enVacHoy) / totalReq) * 100)) : 100;
+
+            const horasProgramadasMes = total * 160;
+            const horasAusentes = ausentismo.reduce((acc, a) => acc + a.horas, 0);
+            const horasEfectivas = Math.max(0, horasProgramadasMes - horasAusentes);
+            const tasaAus = horasProgramadasMes > 0 ? ((horasAusentes / horasProgramadasMes) * 100).toFixed(1) : '0.0';
+
+            document.getElementById('kpi-total-personal').textContent = total;
+            document.getElementById('kpi-sub-activos').textContent = `${Math.max(0, total - enVacHoy)} disponibles hoy`;
+            document.getElementById('kpi-cobertura-global').textContent = `${cobPct}%`;
+            document.getElementById('kpi-sub-requerido').textContent = `Requerido estimado: ${totalReq}`;
+            document.getElementById('kpi-vacaciones').textContent = vacaciones.length;
+            document.getElementById('kpi-sub-choques').textContent = `${choques} alerta(s) de choque`;
+            document.getElementById('kpi-ausentismo').textContent = `${tasaAus}%`;
+            document.getElementById('kpi-horas-efectivas').textContent = `${horasEfectivas} h`;
+            document.getElementById('kpi-sub-horas-prog').textContent = `De ${horasProgramadasMes} h programadas`;
+        }
+
+        function renderTodo() {
+            actualizarSelectoresGlobales();
+            actualizarKPIs();
+            renderDotacion();
+            renderMapaVacaciones();
+            renderTablaCatalogo();
+            renderAusentismo();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            cargarDatosIniciales();
+            autocompletarFechasPeriodo();
+            document.getElementById('aus-fecha').value = new Date().toISOString().slice(0, 10);
+            renderTodo();
+        });
+    </script>
+</body>
+</html>

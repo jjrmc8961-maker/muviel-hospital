@@ -1,0 +1,2300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUVIEL | Epidemiología Hospitalaria UVEH (NOM-045 / RHOVE)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @media print {
+            body.modo-formato-oficial > :not(#visor-formato-oficial) { display: none !important; }
+            body:not(.modo-formato-oficial) .no-print { display: none !important; }
+            body { background: white !important; margin: 0 !important; padding: 0 !important; }
+            #visor-formato-oficial {
+                position: static !important;
+                display: block !important;
+                background: white !important;
+                padding: 0 !important;
+                width: 100% !important;
+            }
+            #contenedor-hoja-oficial {
+                box-shadow: none !important;
+                border: none !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                padding: 4mm !important;
+            }
+            table.tabla-oficial th, table.tabla-oficial td {
+                border: 1px solid #334155 !important;
+                padding: 2px 4px !important;
+                font-size: 9px !important;
+            }
+        }
+        table.tabla-oficial th, table.tabla-oficial td {
+            border: 1px solid #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- ENCABEZADO INSTITUCIONAL -->
+    <header class="bg-slate-900 text-white px-4 py-3 shadow-lg border-b border-amber-500/40 sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <a href="index.html" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-700 transition">
+                    ← Tablero Central
+                </a>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="bg-amber-600 text-white text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">NOM-045-SSA2 · RHOVE · PROA</span>
+                        <h1 class="text-base md:text-lg font-black tracking-tight">Unidad de Vigilancia Epidemiológica Hospitalaria (UVEH)</h1>
+                    </div>
+                    <p id="subtitulo-institucion" class="text-[11px] text-slate-400 font-semibold">Cargando institución...</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <span id="badge-nube" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-amber-400">
+                    🟡 Conectando red...
+                </span>
+                <button onclick="abrirModalNuevaAreaUVEH()" class="bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-black px-3 py-1.5 rounded-lg shadow transition">
+                    + Área / Servicio y Reglas
+                </button>
+                <button onclick="exportarReporteNacionalCSV()" class="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow transition">
+                    📊 Exportar CSV Nacional
+                </button>
+                <button onclick="abrirFormatoImpresion('CONCENTRADO')" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-black px-3 py-1.5 rounded-lg shadow transition">
+                    🖨️ Imprimir Informe Mensual
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto p-4 space-y-5 flex-1 no-print">
+
+        <!-- INDICADORES EPIDEMIOLÓGICOS Y TASAS POR 1,000 DÍAS-DISPOSITIVO -->
+        <section class="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div class="bg-white rounded-xl p-3.5 shadow-sm border border-rose-200 bg-rose-50/30">
+                <p class="text-[10px] font-extrabold text-rose-700 uppercase">Casos IAAS Activos</p>
+                <p id="kpi-iaas-activas" class="text-2xl font-black text-rose-700 mt-1">0</p>
+                <p class="text-[10px] text-rose-500 mt-0.5">En seguimiento UVEH</p>
+            </div>
+            <div class="bg-white rounded-xl p-3.5 shadow-sm border border-indigo-200 bg-indigo-50/30">
+                <p class="text-[10px] font-extrabold text-indigo-700 uppercase">Tasa BRC / 1,000 Días-CVC</p>
+                <p id="kpi-tasa-brc" class="text-2xl font-black text-indigo-800 mt-1">0.0</p>
+                <p id="kpi-sub-brc" class="text-[10px] text-indigo-500 mt-0.5">0 BRC · 0 días-CVC</p>
+            </div>
+            <div class="bg-white rounded-xl p-3.5 shadow-sm border border-amber-200 bg-amber-50/30">
+                <p class="text-[10px] font-extrabold text-amber-700 uppercase">Aislamientos Activos</p>
+                <p id="kpi-aislamientos" class="text-2xl font-black text-amber-600 mt-1">0</p>
+                <p class="text-[10px] text-amber-600 mt-0.5">Contacto / Gotas / Aéreo</p>
+            </div>
+            <div class="bg-white rounded-xl p-3.5 shadow-sm border border-purple-200 bg-purple-50/30">
+                <p class="text-[10px] font-extrabold text-purple-700 uppercase">Cultivos Pendientes / (+)</p>
+                <p id="kpi-cultivos" class="text-2xl font-black text-purple-800 mt-1">0 / 0</p>
+                <p class="text-[10px] text-purple-500 mt-0.5">Pendientes vs. Positivos</p>
+            </div>
+            <div class="bg-white rounded-xl p-3.5 shadow-sm border border-slate-200 col-span-2 md:col-span-1">
+                <p class="text-[10px] font-extrabold text-slate-500 uppercase">Días-Paciente Mes</p>
+                <p id="kpi-dias-paciente-mes" class="text-2xl font-black text-slate-800 mt-1">0</p>
+                <p id="kpi-sub-cerrados" class="text-[10px] text-slate-400 mt-0.5">0 casos cerrados</p>
+            </div>
+        </section>
+
+        <!-- NAVEGACIÓN PRINCIPAL DEL MÓDULO UVEH -->
+        <div class="bg-white rounded-xl p-1.5 shadow-sm border border-slate-200 flex flex-wrap gap-1.5">
+            <button onclick="cambiarSeccionUVEH('VIGILANCIA')" id="sec-btn-VIGILANCIA" class="flex-1 min-w-[150px] py-2 px-3 rounded-lg text-xs font-black bg-amber-600 text-white transition">
+                🦠 1. Vigilancia IAAS y Radar
+            </button>
+            <button onclick="cambiarSeccionUVEH('OBJETIVOS')" id="sec-btn-OBJETIVOS" class="flex-1 min-w-[150px] py-2 px-3 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                🎯 2. Áreas, Reglas y Objetivos
+            </button>
+            <button onclick="cambiarSeccionUVEH('DENOMINADORES')" id="sec-btn-DENOMINADORES" class="flex-1 min-w-[150px] py-2 px-3 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                📅 3. Ficha Diaria (Días 1–31)
+            </button>
+            <button onclick="cambiarSeccionUVEH('INFORME_NACIONAL')" id="sec-btn-INFORME_NACIONAL" class="flex-1 min-w-[150px] py-2 px-3 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                🏛️ 4. Informe Mensual Nacional
+            </button>
+            <button onclick="cambiarSeccionUVEH('CENSO_DIARIO')" id="sec-btn-CENSO_DIARIO" class="flex-1 min-w-[150px] py-2 px-3 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                📝 5. Censo y Reporte Diario
+            </button>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SECCIÓN 1: VIGILANCIA IAAS, RADAR Y AISLAMIENTOS                      -->
+        <!-- ===================================================================== -->
+        <section id="sec-VIGILANCIA" class="space-y-5">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h2 class="text-xs font-black uppercase text-slate-700 tracking-wide">📡 Radar Epidemiológico (Censo Hospitalario + Alertas de Catéteres)</h2>
+                        <p class="text-[11px] text-slate-500">Detecta pacientes hospitalizados en todas las áreas creadas, aislamientos en piso y catéteres con sospecha de BRC.</p>
+                    </div>
+                    <button onclick="cargarRadarEpidemiologico()" class="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg border border-slate-300">
+                        ↻ Sincronizar Radar
+                    </button>
+                </div>
+                <div id="radar-epidemiologico" class="flex gap-2.5 overflow-x-auto pb-2 text-xs"></div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-3">
+                    <h2 class="text-sm font-black text-slate-800 uppercase">➕ Notificar Sospecha IAAS / Precaución de Aislamiento / Cultivo</h2>
+                    <span class="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">Asistente Clínico NOM-045 + PROA</span>
+                </div>
+
+                <form id="form-epidemiologia" onsubmit="registrarCasoIAAS(event)" class="space-y-3">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Paciente (Nombre Completo)</label>
+                            <input type="text" id="epi-paciente" required placeholder="Nombre del paciente" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Expediente / Cama</label>
+                            <input type="text" id="epi-expediente" required placeholder="Ej. EXP-4521 · UCI-01" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold uppercase">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Área / Servicio de Detección (Desde Index)</label>
+                            <select id="epi-servicio" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Fecha de Detección / Inicio Síntomas</label>
+                            <input type="date" id="epi-fecha" required class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Sitio de Infección (Clasificación RHOVE)</label>
+                            <select id="epi-tipo-iaas" onchange="alSeleccionarMicroorganismo('form')" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-rose-800 bg-rose-50/40">
+                                <option value="BRC">Bacteriemia Relacionada a Catéter (BRC)</option>
+                                <option value="NAVM">Neumonía Asociada a Ventilación Mecánica (NAVM)</option>
+                                <option value="ITU_AC">Infección de Tracto Urinario Asociada a Catéter (ITU-AC)</option>
+                                <option value="ISQ">Infección de Sitio Quirúrgico (ISQ)</option>
+                                <option value="CLOSTRIDIOIDES">Infección Gastrointestinal / Clostridioides</option>
+                                <option value="SOLO_AISLAMIENTO">Vigilancia Preventiva / Colonización MDR (Sin IAAS)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Muestra y Estado de Cultivo</label>
+                            <select id="epi-cultivo-estado" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white">
+                                <option value="PENDIENTE">⏳ Hemocultivo / Cultivo en Proceso</option>
+                                <option value="POSITIVO">🔴 Cultivo Positivo (Confirmado)</option>
+                                <option value="NEGATIVO">🟢 Cultivo Negativo / Descartado</option>
+                                <option value="NO_TOMADO">⚪ Sin Toma de Cultivo</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-[10px] font-extrabold text-indigo-800 uppercase mb-1">🧬 Clasificación Microbiológica (Selecciona para sugerir Aislamiento + PROA)</label>
+                            <select id="epi-micro-select" onchange="alSeleccionarMicroorganismo('form')" class="w-full border-2 border-indigo-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-indigo-50/30 text-slate-900">
+                                <option value="">-- En estudio / Sin aislamiento confirmado aún --</option>
+                                <optgroup label="🟣 COCOS GRAM POSITIVOS">
+                                    <option value="MRSA">Staphylococcus aureus MRSA (Resistente a Meticilina)</option>
+                                    <option value="MSSA">Staphylococcus aureus MSSA (Sensible a Meticilina)</option>
+                                    <option value="SCN">Staphylococcus epidermidis / Coagulasa Negativo</option>
+                                    <option value="VRE">Enterococcus faecium / faecalis VRE (Resistente a Vancomicina)</option>
+                                    <option value="ENTEROCOCCUS_S">Enterococcus faecalis Sensible a Ampicilina/Vancomicina</option>
+                                    <option value="STREPTO_PNEUMO">Streptococcus pneumoniae (Neumococo)</option>
+                                </optgroup>
+                                <optgroup label="🔴 BACILOS GRAM NEGATIVOS">
+                                    <option value="BLEE">Enterobacteria BLEE (E. coli / Klebsiella pneumoniae BLEE)</option>
+                                    <option value="KPC_NDM">Enterobacteria Carbapenemasa (KPC / NDM / OXA-48)</option>
+                                    <option value="PSEUDOMONAS_MDR">Pseudomonas aeruginosa Multirresistente (MDR / XDR)</option>
+                                    <option value="PSEUDOMONAS_S">Pseudomonas aeruginosa Multisensible</option>
+                                    <option value="ACINETOBACTER">Acinetobacter baumannii Multirresistente (MDR)</option>
+                                    <option value="STENOTROPHOMONAS">Stenotrophomonas maltophilia</option>
+                                </optgroup>
+                                <optgroup label="🟤 ANAEROBIOS Y ESPORULADOS">
+                                    <option value="C_DIFFICILE">Clostridioides difficile (Toxina A/B Positiva)</option>
+                                </optgroup>
+                                <optgroup label="🍄 HONGOS Y LEVADURAS">
+                                    <option value="CANDIDA_ALBICANS">Candida albicans / Candida parapsilosis</option>
+                                    <option value="CANDIDA_AURIS">Candida auris / glabrata (Resistente Fluconazol)</option>
+                                    <option value="ASPERGILLUS">Aspergillus spp. (Aspergilosis invasiva)</option>
+                                </optgroup>
+                                <optgroup label="🔵 MICOBACTERIAS Y VIRUS / CONDICIONES">
+                                    <option value="TUBERCULOSIS">Mycobacterium tuberculosis (Baciloscopia / GeneXpert +)</option>
+                                    <option value="INFLUENZA_GOTAS">Virus Influenza A/B · Neisseria meningitidis · Bordetella</option>
+                                    <option value="COVID_AEROSOL">SARS-CoV-2 · Sarampión / Varicela Zóster</option>
+                                    <option value="NEUTROPENIA">Neutropenia Febril Severa (&lt;500 cel/mm3) · Inmunosupresión</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="panel-sugerencia-form" class="hidden rounded-xl border-2 border-indigo-400 bg-gradient-to-r from-indigo-50 via-sky-50 to-amber-50 p-3.5 space-y-2.5 shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-200 pb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="bg-indigo-700 text-white text-[10px] font-black px-2 py-0.5 rounded uppercase">🧠 Decisión Clínica Automática</span>
+                                <span id="sug-titulo-form" class="text-xs font-black text-indigo-950">--</span>
+                            </div>
+                            <span class="text-[10px] font-black text-emerald-800 bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 rounded-full">
+                                ✓ Aislamiento actualizado automáticamente abajo
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                            <div class="bg-white rounded-lg p-2.5 border border-amber-300">
+                                <p class="text-[10px] font-black text-amber-800 uppercase">🛡️ Aislamiento y EPP Requerido (NOM-045 / CDC):</p>
+                                <p id="sug-aislamiento-txt-form" class="font-black text-slate-900 mt-1">--</p>
+                                <p id="sug-epp-txt-form" class="text-[11px] text-slate-700 mt-0.5">--</p>
+                            </div>
+                            <div class="bg-white rounded-lg p-2.5 border border-indigo-300">
+                                <p class="text-[10px] font-black text-indigo-800 uppercase">💊 Esquema Antimicrobiano Sugerido (PROA):</p>
+                                <p id="sug-atb-txt-form" class="font-bold text-indigo-950 mt-1">--</p>
+                                <p class="text-[10px] text-slate-500 mt-1 italic">Validar dosis por función renal, alergias y antibiograma definitivo (Prescripción médica).</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Precaución de Aislamiento Asignada</label>
+                            <select id="epi-aislamiento" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white">
+                                <option value="ESTANDAR">⚪ Precauciones Estándar</option>
+                                <option value="CONTACTO">🟡 Aislamiento de Contacto (Bata y Guantes)</option>
+                                <option value="GOTAS">🟢 Aislamiento por Gotas (Mascarilla Quirúrgica)</option>
+                                <option value="VIA_AEREA">🔵 Aislamiento Vía Aérea (Respirador N95)</option>
+                                <option value="PROTECTOR">🟣 Aislamiento Protector (Neutropenia / Inmunocompromiso)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Detalle Antibiograma / Observaciones (Opcional)</label>
+                            <input type="text" id="epi-germen-detalle" placeholder="Ej. Sensible a Meropenem CMI <=0.25" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2">
+                            <p class="text-[9px] font-extrabold text-slate-700 uppercase mb-1">Bundles NOM-045:</p>
+                            <div class="grid grid-cols-2 gap-1 text-[10px] font-semibold text-slate-700">
+                                <label class="flex items-center gap-1"><input type="checkbox" checked class="rounded text-amber-600"> Tarjeta cama</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" checked class="rounded text-amber-600"> EPP en puerta</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" checked class="rounded text-amber-600"> 5 momentos</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" checked class="rounded text-amber-600"> Ajuste PROA</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <input type="text" id="epi-responsable" required placeholder="Personal operativo / Enfermera UVEH que reporta" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-full sm:w-80">
+                        <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-black text-xs px-5 py-2 rounded-xl shadow transition">
+                            ✓ Registrar Notificación UVEH y Sincronizar
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-black text-slate-800 uppercase">📋 Registro Activo de Vigilancia Epidemiológica y Aislamientos</h2>
+                        <p class="text-[11px] text-slate-500">Seguimiento de resultados microbiológicos, precauciones por mecanismo de transmisión y cierre de caso RHOVE.</p>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <button onclick="setFiltro('ACTIVOS')" id="btn-filtro-activos" class="px-3 py-1 rounded-lg text-xs font-bold bg-amber-600 text-white">Activos</button>
+                        <button onclick="setFiltro('AISLAMIENTOS')" id="btn-filtro-aislamientos" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">🛡️ En Aislamiento</button>
+                        <button onclick="setFiltro('CERRADOS')" id="btn-filtro-cerrados" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Cerrados / Egreso</button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-800 text-white text-[10px] uppercase">
+                                <th class="p-2.5">Paciente / Servicio</th>
+                                <th class="p-2.5">Clasificación RHOVE</th>
+                                <th class="p-2.5">Aislamiento</th>
+                                <th class="p-2.5">Microbiología / Esquema Referencia PROA</th>
+                                <th class="p-2.5 text-center">Días Vigilancia</th>
+                                <th class="p-2.5 text-center">Acciones UVEH</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-epidemiologia" class="divide-y divide-slate-200"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECCIÓN 2: ÁREAS HOSPITALARIAS, REGLAS DE CORTE Y OBJETIVOS           -->
+        <!-- ===================================================================== -->
+        <section id="sec-OBJETIVOS" class="hidden space-y-4">
+            <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
+                    <div>
+                        <h2 class="text-sm font-black text-slate-800 uppercase">🎯 Áreas Hospitalarias, Regla de Dispositivos Retirados y Objetivos</h2>
+                        <p class="text-[11px] text-slate-500">Define por cada área si los dispositivos retirados durante el día (00:00–23:59) se mantienen en el conteo del día (Regla Oficial RHOVE) y establece sus metas.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="renderizarTodo()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3 py-1.5 rounded-lg border border-slate-300">
+                            ↻ Sincronizar con Index
+                        </button>
+                        <button onclick="abrirModalNuevaAreaUVEH()" class="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-black px-3.5 py-1.5 rounded-lg shadow">
+                            + Agregar Área / Servicio
+                        </button>
+                    </div>
+                </div>
+
+                <div id="grid-objetivos-areas" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECCIÓN 3: FICHA DE REGISTRO MENSUAL DE DENOMINADORES (DÍAS 1–31)     -->
+        <!-- ===================================================================== -->
+        <section id="sec-DENOMINADORES" class="hidden space-y-4">
+            <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
+                    <div>
+                        <h2 class="text-sm font-black text-slate-800 uppercase">📅 Ficha de Registro Mensual de Denominadores (Corte 00:00 – 23:59)</h2>
+                        <p class="text-[11px] text-slate-500">Incluye dispositivos activos y retirados/egresados durante el día seleccionado. Los días pasados quedan fijados tras la medianoche.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="month" id="denom-mes" onchange="renderizarTodo()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-slate-50">
+                        <select id="denom-servicio" onchange="renderizarDenominadores()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-black bg-white"></select>
+                        <button onclick="autollenarDiaDesdeCenso(true)" class="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-black px-3 py-1.5 rounded-lg">
+                            ⚡ Sincronizar Día (00:00–23:59)
+                        </button>
+                        <button onclick="abrirFormatoImpresion('DENOMINADORES_MES')" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-black px-3.5 py-1.5 rounded-lg shadow">
+                            🖨️ Vista Oficial / Imprimir Ficha
+                        </button>
+                    </div>
+                </div>
+
+                <!-- BARRA DE ESTADO DEL DÍA Y CAPTURA RÁPIDA -->
+                <div class="bg-amber-50/70 border border-amber-300 rounded-xl p-3 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-black text-amber-950">✏️ Registro del Día (00:00 a 23:59):</span>
+                            <span id="badge-candado-dia" class="text-[10px] font-black px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300">🔓 Día Abierto</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <label class="font-bold text-slate-700">Día (1–31):</label>
+                            <input type="number" id="denom-dia-sel" min="1" max="31" value="7" onchange="cargarValoresDiaEnFormulario()" class="w-16 border border-slate-300 rounded-lg px-2 py-1 font-black text-center bg-white">
+                            <button type="button" id="btn-toggle-cierre-dia" onclick="toggleCierreDia24h()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-3 py-1.5 rounded-lg text-xs">
+                                🔒 Fijar / Cerrar Corte 24h
+                            </button>
+                            <button type="button" onclick="guardarDenominadorDia(true)" class="bg-emerald-700 hover:bg-emerald-800 text-white font-black px-3.5 py-1.5 rounded-lg">
+                                ✓ Guardar Día
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-11 gap-2 text-[11px]">
+                        <div><label class="block text-[9px] font-extrabold text-slate-600 uppercase">Vent. Mec.</label><input type="number" id="d-vm" min="0" value="0" class="w-full border rounded px-1.5 py-1 font-bold bg-white"></div>
+                        <div><label class="block text-[9px] font-extrabold text-slate-600 uppercase">Cat. Central</label><input type="number" id="d-cvc" min="0" value="0" class="w-full border rounded px-1.5 py-1 font-bold bg-white"></div>
+                        <div><label class="block text-[9px] font-extrabold text-slate-600 uppercase">Sonda Foley</label><input type="number" id="d-cu" min="0" value="0" class="w-full border rounded px-1.5 py-1 font-bold bg-white"></div>
+                        <div><label class="block text-[9px] font-extrabold text-rose-700 uppercase">N° Cirugías</label><input type="number" id="d-qx" min="0" value="0" class="w-full border border-rose-300 rounded px-1.5 py-1 font-black text-rose-700 bg-white"></div>
+                        <div><label class="block text-[9px] font-extrabold text-slate-600 uppercase">Qx Limpia</label><input type="number" id="d-qxl" min="0" value="0" class="w-full border rounded px-1.5 py-1 font-bold bg-white"></div>
+                        <div><label class="block text-[9px] font-extrabold text-slate-600 uppercase">Limp-Cont</label><input type="number" id="d-qxlc" min="0" value="0" class="w-full border rounded px-1.5 py-1 font-bold bg-white"></div>
+                        <div><label class="block text-[9px] font-extrabold text-slate-600 uppercase">Contam.</label><input type="number" id="d-qxc" min="0" value="0" class="w-full border rounded px-1.5 py-1 font-bold bg-white"></div>
+                        <div><label class="block text-[9px] font-extrabold text-slate-600 uppercase">Qx Sucia</label><input type="number" id="d-qxs" min="0" value="0" class="w-full border rounded px-1.5 py-1 font-bold bg-white"></div>
+                        <div><label class="block text-[9px] font-extrabold text-slate-600 uppercase">Implante</label><input type="number" id="d-qxi" min="0" value="0" class="w-full border rounded px-1.5 py-1 font-bold bg-white"></div>
+                        <div><label class="block text-[9px] font-extrabold text-slate-600 uppercase">Días Pac.</label><input type="number" id="d-dp" min="0" value="0" class="w-full border rounded px-1.5 py-1 font-bold bg-white"></div>
+                        <div><label class="block text-[9px] font-extrabold text-slate-600 uppercase">Egresos 24h</label><input type="number" id="d-eg" min="0" value="0" class="w-full border rounded px-1.5 py-1 font-bold bg-white"></div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
+                        <p id="detalle-extraccion-dia" class="text-indigo-950 font-semibold">Lectura del día: lista para sincronizar.</p>
+                        <div class="flex items-center gap-1.5">
+                            <label class="font-bold text-slate-700">Reporta en este servicio:</label>
+                            <input type="text" id="denom-reporta-area" onchange="guardarFirmanteArea()" placeholder="Nombre del personal que reporta" class="border border-slate-300 rounded px-2 py-0.5 font-bold bg-white w-64">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tarjeta-formato-denominadores" class="bg-white border-2 border-slate-800 rounded-xl overflow-hidden shadow-xs"></div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECCIÓN 4: INFORME MENSUAL NACIONAL (EDADES Y FACTORES DE RIESGO)     -->
+        <!-- ===================================================================== -->
+        <section id="sec-INFORME_NACIONAL" class="hidden space-y-4">
+            <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
+                    <div>
+                        <h2 class="text-sm font-black text-slate-800 uppercase">🏛️ Informe Mensual Concentrado · Captura de Egresos por Edad y Factores de Riesgo</h2>
+                        <p class="text-[11px] text-slate-500">Se alimenta de los cortes diarios cerrados de cada área (incluyendo dispositivos retirados en el día) y los egresos por edad.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="guardarEgresosEdades()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black px-3.5 py-1.5 rounded-lg">
+                            💾 Guardar Cambios
+                        </button>
+                        <button onclick="abrirFormatoImpresion('CONCENTRADO')" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-black px-3.5 py-1.5 rounded-lg shadow">
+                            🖨️ Vista Oficial / Imprimir Informe
+                        </button>
+                    </div>
+                </div>
+
+                <div id="tarjeta-formato-concentrado" class="space-y-4"></div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECCIÓN 5: CENSO Y REPORTE DIARIO UVEH (HABILITABLE / OPCIONAL)       -->
+        <!-- ===================================================================== -->
+        <section id="sec-CENSO_DIARIO" class="hidden space-y-4">
+            <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
+                    <div>
+                        <h2 class="text-sm font-black text-slate-800 uppercase">📝 Censo y Reporte Diario UVEH (Opcional / Configurable por Jefatura)</h2>
+                        <p class="text-[11px] text-slate-500">Permite activar o desactivar el reporte operativo diario de piso sin afectar el informe mensual nacional.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label class="inline-flex items-center gap-1.5 text-xs font-bold bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-300 cursor-pointer">
+                            <input type="checkbox" id="chk-mostrar-reporte-diario" checked onchange="toggleVisibilidadReporteDiario()">
+                            Habilitar Reporte Diario
+                        </label>
+                        <button onclick="guardarReporteDiarioUVEH()" class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-black px-3.5 py-1.5 rounded-lg">
+                            ✓ Guardar Día
+                        </button>
+                    </div>
+                </div>
+
+                <div id="panel-reporte-diario-uvech" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                        <p class="font-black text-slate-900 uppercase text-[11px]">🚿 Higiene y Cuidado Diario</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div><label class="block text-[9px] font-bold text-slate-600 uppercase">N° Pacientes Censo</label><input type="number" id="rd-pac" min="0" value="0" class="w-full border rounded px-2 py-1 font-bold bg-white"></div>
+                            <div><label class="block text-[9px] font-bold text-slate-600 uppercase">Higiene Perdida &gt;24h</label><input type="number" id="rd-hig-perd" min="0" value="0" class="w-full border rounded px-2 py-1 font-bold bg-white"></div>
+                            <div><label class="block text-[9px] font-bold text-slate-600 uppercase">Baño Turno / Higiene</label><input type="number" id="rd-hig-real" min="0" value="0" class="w-full border rounded px-2 py-1 font-bold bg-white"></div>
+                            <div><label class="block text-[9px] font-bold text-slate-600 uppercase">Aseo Genital / Sonda</label><input type="number" id="rd-aseo-gen" min="0" value="0" class="w-full border rounded px-2 py-1 font-bold bg-white"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                        <p class="font-black text-slate-900 uppercase text-[11px]">💉 Accesos Vasculares y Heridas</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div><label class="block text-[9px] font-bold text-slate-600 uppercase">CVC / Puerto / PICC</label><input type="number" id="rd-cvc" min="0" value="0" class="w-full border rounded px-2 py-1 font-bold bg-white"></div>
+                            <div><label class="block text-[9px] font-bold text-slate-600 uppercase">CVP Funcionales</label><input type="number" id="rd-cvp" min="0" value="0" class="w-full border rounded px-2 py-1 font-bold bg-white"></div>
+                            <div><label class="block text-[9px] font-bold text-slate-600 uppercase">Flebitis / Infiltración</label><input type="number" id="rd-flebitis" min="0" value="0" class="w-full border rounded px-2 py-1 font-bold bg-white"></div>
+                            <div><label class="block text-[9px] font-bold text-slate-600 uppercase">Heridas Qx / UPP / Drenes</label><input type="number" id="rd-heridas" min="0" value="0" class="w-full border rounded px-2 py-1 font-bold bg-white"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                        <p class="font-black text-slate-900 uppercase text-[11px]">🧪 Sondas, Cultivos y Antibióticos</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div><label class="block text-[9px] font-bold text-slate-600 uppercase">Sonda Foley / Drenajes</label><input type="number" id="rd-sondas" min="0" value="0" class="w-full border rounded px-2 py-1 font-bold bg-white"></div>
+                            <div><label class="block text-[9px] font-bold text-slate-600 uppercase">Cultivos Tomados Hoy</label><input type="number" id="rd-cultivos" min="0" value="0" class="w-full border rounded px-2 py-1 font-bold bg-white"></div>
+                            <div class="col-span-2"><label class="block text-[9px] font-bold text-slate-600 uppercase">Antimicrobianos / Observaciones del Día</label><input type="text" id="rd-notas" placeholder="Ej. Esquema empírico, cultivos en proceso..." class="w-full border rounded px-2 py-1 font-semibold bg-white"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto pt-2">
+                    <table class="w-full text-left border-collapse text-[11px]">
+                        <thead>
+                            <tr class="bg-slate-800 text-white text-[9px] uppercase">
+                                <th class="p-2">Servicio / Cama</th>
+                                <th class="p-2">Expediente</th>
+                                <th class="p-2">Paciente</th>
+                                <th class="p-2">Diagnóstico / Motivo</th>
+                                <th class="p-2">Aislamiento / Dispositivos</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-censo-uvech" class="divide-y divide-slate-200"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL: CONFIGURAR ÁREA, REGLA DE RETIROS Y OBJETIVOS                      -->
+    <!-- ========================================================================= -->
+    <div id="modal-area-objetivos" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center z-50 p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-3 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b pb-2">
+                <h3 id="modal-area-titulo" class="text-sm font-black text-slate-900 uppercase">🏥 Configurar Área, Reglas RHOVE y Objetivos</h3>
+                <button onclick="cerrarModalAreaUVEH()" class="text-slate-400 hover:text-slate-700 font-black">✕</button>
+            </div>
+            <input type="hidden" id="cfg-area-id">
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Nombre del Servicio / Área</label>
+                    <input type="text" id="cfg-area-nombre" required placeholder="Ej. Medicina Interna / Pediatría" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Subservicio (Para Informe Nacional)</label>
+                    <input type="text" id="cfg-area-subservicio" placeholder="Ej. Hospitalización Adultos (Opcional)" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                <div>
+                    <label class="block text-[10px] font-extrabold text-indigo-900 uppercase mb-1">⚖️ Regla de Dispositivos Retirados en el Día</label>
+                    <select id="cfg-regla-retiro" class="w-full border border-indigo-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-indigo-50/40">
+                        <option value="INCLUIR_RETIROS_DIA">Estándar RHOVE: Mantener en el reporte del día si se retiró entre 00:00 y 23:59</option>
+                        <option value="SOLO_ACTIVOS_CORTE">Corte puntual: Contar solo dispositivos activos al momento del corte</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">👩‍⚕️ Personal Responsable que Reporta</label>
+                    <input type="text" id="cfg-responsable-area" placeholder="Nombre de quien reporta en el área" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+                </div>
+            </div>
+
+            <div id="box-camas-nueva-area" class="grid grid-cols-2 gap-2.5 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Camas Censables Iniciales</label>
+                    <input type="number" id="cfg-area-camas" min="1" max="100" value="10" class="w-full border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold bg-white">
+                </div>
+                <div class="flex items-center pt-4">
+                    <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-indigo-950 cursor-pointer">
+                        <input type="checkbox" id="cfg-sincronizar-index" checked class="rounded text-indigo-700">
+                        Crear también en Tablero Central (Index)
+                    </label>
+                </div>
+            </div>
+
+            <div class="border-t pt-2 space-y-2">
+                <p class="text-[10px] font-black text-amber-800 uppercase">🎯 Objetivos y Metas de Calidad del Área</p>
+                <div class="grid grid-cols-2 gap-2.5 text-xs">
+                    <div>
+                        <label class="block text-[9px] font-extrabold text-slate-600 uppercase mb-1">Meta Máx. Tasa BRC (x 1,000 días-CVC)</label>
+                        <input type="number" step="0.1" min="0" id="obj-tasa-brc" value="2.5" class="w-full border border-slate-300 rounded-lg px-2 py-1 font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[9px] font-extrabold text-slate-600 uppercase mb-1">Meta Máx. Tasa NAVM (x 1,000 días-VM)</label>
+                        <input type="number" step="0.1" min="0" id="obj-tasa-navm" value="5.0" class="w-full border border-slate-300 rounded-lg px-2 py-1 font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[9px] font-extrabold text-slate-600 uppercase mb-1">Meta Apego Bundles / Aislamientos (%)</label>
+                        <input type="number" min="0" max="100" id="obj-apego-pct" value="95" class="w-full border border-slate-300 rounded-lg px-2 py-1 font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[9px] font-extrabold text-slate-600 uppercase mb-1">Meta Cobertura Captura Mensual (%)</label>
+                        <input type="number" min="0" max="100" id="obj-cobertura-pct" value="100" class="w-full border border-slate-300 rounded-lg px-2 py-1 font-bold">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[9px] font-extrabold text-slate-600 uppercase mb-1">Objetivo Específico / Línea Estratégica del Área</label>
+                    <input type="text" id="obj-descripcion" placeholder="Ej. Cero bacteriemias asociadas a CVC y 100% cumplimiento de higiene de manos" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t">
+                <button type="button" onclick="cerrarModalAreaUVEH()" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700">Cancelar</button>
+                <button type="button" onclick="guardarAreaYObjetivos()" class="px-4 py-1.5 rounded-lg text-xs font-black bg-indigo-700 text-white">Guardar Área y Objetivos</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- VISOR DE IMPRESIÓN DE FORMATOS OFICIALES (ESTILIZADO Y LISTO PARA ENVIAR) -->
+    <!-- ========================================================================= -->
+    <div id="visor-formato-oficial" class="fixed inset-0 bg-slate-950/80 hidden items-start justify-center z-50 p-3 overflow-y-auto">
+        <div id="contenedor-hoja-oficial" class="bg-white rounded-2xl max-w-6xl w-full p-5 shadow-2xl space-y-4 my-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3 no-print">
+                <div class="flex items-center gap-2">
+                    <span class="bg-amber-600 text-white text-[10px] font-black px-2.5 py-1 rounded uppercase">Vista Previa de Impresión Oficial</span>
+                    <button onclick="abrirFormatoImpresion('DENOMINADORES_MES')" class="text-xs font-bold px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200">Ficha Días 1–31</button>
+                    <button onclick="abrirFormatoImpresion('CONCENTRADO')" class="text-xs font-bold px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200">Informe Mensual Nacional</button>
+                </div>
+                <div class="flex gap-2">
+                    <button type="button" onclick="cerrarFormatoImpresion()" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-800">Cerrar</button>
+                    <button type="button" onclick="window.print()" class="px-4 py-1.5 rounded-lg text-xs font-black bg-emerald-700 text-white shadow">🖨️ Imprimir / Guardar PDF</button>
+                </div>
+            </div>
+            <div id="cuerpo-formato-oficial"></div>
+        </div>
+    </div>
+
+    <!-- MODAL DE ACTUALIZACIÓN MICROBIOLÓGICA / CIERRE DE CASO -->
+    <div id="modal-micro" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-3">
+            <h3 class="text-sm font-black text-slate-800 uppercase border-b pb-2">🔬 Actualizar Reporte Microbiológico / Clasificación</h3>
+            <input type="hidden" id="micro-id">
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Resultado de Cultivo</label>
+                    <select id="micro-estado" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                        <option value="PENDIENTE">⏳ Pendiente de resultado</option>
+                        <option value="POSITIVO">🔴 Positivo (IAAS Confirmada)</option>
+                        <option value="NEGATIVO">🟢 Negativo (Caso Descartado)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Aislamiento Actual</label>
+                    <select id="micro-aislamiento" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                        <option value="ESTANDAR">⚪ Estándar</option>
+                        <option value="CONTACTO">🟡 Contacto</option>
+                        <option value="GOTAS">🟢 Gotas</option>
+                        <option value="VIA_AEREA">🔵 Vía Aérea (N95)</option>
+                        <option value="PROTECTOR">🟣 Protector</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[10px] font-extrabold text-indigo-800 uppercase mb-1">🧬 Seleccionar Microorganismo Aislado</label>
+                <select id="micro-select-germen" onchange="alSeleccionarMicroorganismo('modal')" class="w-full border border-indigo-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-indigo-50/30">
+                    <option value="">-- Sin cambio / En estudio --</option>
+                    <optgroup label="🟣 COCOS GRAM POSITIVOS">
+                        <option value="MRSA">Staphylococcus aureus MRSA (Resistente a Meticilina)</option>
+                        <option value="MSSA">Staphylococcus aureus MSSA (Sensible a Meticilina)</option>
+                        <option value="SCN">Staphylococcus epidermidis / Coagulasa Negativo</option>
+                        <option value="VRE">Enterococcus faecium / faecalis VRE (Resistente a Vancomicina)</option>
+                        <option value="ENTEROCOCCUS_S">Enterococcus faecalis Sensible</option>
+                        <option value="STREPTO_PNEUMO">Streptococcus pneumoniae</option>
+                    </optgroup>
+                    <optgroup label="🔴 BACILOS GRAM NEGATIVOS">
+                        <option value="BLEE">Enterobacteria BLEE (E. coli / K. pneumoniae BLEE)</option>
+                        <option value="KPC_NDM">Enterobacteria Carbapenemasa (KPC / NDM)</option>
+                        <option value="PSEUDOMONAS_MDR">Pseudomonas aeruginosa MDR</option>
+                        <option value="PSEUDOMONAS_S">Pseudomonas aeruginosa Multisensible</option>
+                        <option value="ACINETOBACTER">Acinetobacter baumannii MDR</option>
+                        <option value="STENOTROPHOMONAS">Stenotrophomonas maltophilia</option>
+                    </optgroup>
+                    <optgroup label="🟤 ANAEROBIOS Y ESPORULADOS">
+                        <option value="C_DIFFICILE">Clostridioides difficile</option>
+                    </optgroup>
+                    <optgroup label="🍄 HONGOS Y LEVADURAS">
+                        <option value="CANDIDA_ALBICANS">Candida albicans / parapsilosis</option>
+                        <option value="CANDIDA_AURIS">Candida auris / glabrata</option>
+                        <option value="ASPERGILLUS">Aspergillus spp.</option>
+                    </optgroup>
+                    <optgroup label="🔵 MICOBACTERIAS Y VIRUS">
+                        <option value="TUBERCULOSIS">Mycobacterium tuberculosis</option>
+                        <option value="INFLUENZA_GOTAS">Influenza / N. meningitidis / Bordetella</option>
+                        <option value="COVID_AEROSOL">SARS-CoV-2 / Sarampión / Varicela</option>
+                        <option value="NEUTROPENIA">Neutropenia Febril Severa</option>
+                    </optgroup>
+                </select>
+            </div>
+
+            <div id="panel-sugerencia-modal" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/80 p-2.5 text-[11px] space-y-1">
+                <p id="sug-aislamiento-txt-modal" class="font-bold text-slate-900"></p>
+                <p id="sug-atb-txt-modal" class="text-indigo-900 font-semibold"></p>
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Estado del Caso Epidemiológico</label>
+                <select id="micro-caso-estado" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                    <option value="ACTIVO">Mantener en Seguimiento Activo</option>
+                    <option value="CERRADO_CURACION">Cerrar Caso: Resolución Clínica / Curación</option>
+                    <option value="CERRADO_DESCARTADO">Cerrar Caso: Descartado por Laboratorio</option>
+                    <option value="CERRADO_DEFUNCION">Cerrar Caso: Defunción Asociada / No Asociada</option>
+                </select>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="cerrarModalMicro()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700">Cancelar</button>
+                <button type="button" onclick="guardarActualizacionMicro()" class="px-4 py-1.5 rounded-lg text-xs font-black bg-amber-600 text-white">Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const sesion = JSON.parse(sessionStorage.getItem('MUVIEL_SESION_ACTIVA_V1') || localStorage.getItem('MUVIEL_SESION_ACTIVA_V1') || sessionStorage.getItem('muviel_sesion_activa_v1') || localStorage.getItem('muviel_sesion_activa_v1') || 'null');
+        const instCodigo = sesion?.institucionCodigo || 'HOSP-01';
+        const instNombre = sesion?.institucionNombre || 'Hospital General MUVIEL';
+        const institucionSiglas = sesion?.dependencia || 'SSA / Sector Salud';
+
+        // Limpiar etiqueta "(Creador)" para dejar el nombre operativo limpio del personal en turno
+        const limpiarNombreOperativo = (raw) => String(raw || '').replace(/\(creador\)/gi, '').trim();
+        const usuarioNombre = limpiarNombreOperativo(sesion?.nombre) || 'Personal de Enfermería / UVEH en Turno';
+
+        document.getElementById('subtitulo-institucion').textContent = `${instNombre} (${instCodigo}) · Vigilancia Activa NOM-045-SSA2 + Informe Mensual Nacional`;
+        document.getElementById('epi-responsable').value = usuarioNombre;
+
+        const fechaHoyISO = new Date().toISOString().slice(0, 10);
+        document.getElementById('epi-fecha').value = fechaHoyISO;
+        document.getElementById('denom-mes').value = fechaHoyISO.slice(0, 7);
+        document.getElementById('denom-dia-sel').value = parseInt(fechaHoyISO.slice(8, 10), 10);
+
+        const KEY_EPI = `MUVIEL_INST_${instCodigo}_muviel_epidemiologia_v1`;
+        const KEY_AREAS = `MUVIEL_INST_${instCodigo}_muviel_areas_hospitalarias_v1`;
+        const KEY_CATETERES = `MUVIEL_INST_${instCodigo}_muviel_cateteres_v1`;
+        const KEY_DENOM = `MUVIEL_INST_${instCodigo}_muviel_denominadores_mensuales_v1`;
+        const KEY_EDADES = `MUVIEL_INST_${instCodigo}_muviel_egresos_edades_v1`;
+        const KEY_REPORTE_DIARIO = `MUVIEL_INST_${instCodigo}_muviel_reporte_diario_uvech_v1`;
+        const KEY_OBJETIVOS_AREAS = `MUVIEL_INST_${instCodigo}_muviel_objetivos_epidemiologia_v1`;
+        const KEY_MOVILIDAD = `MUVIEL_INST_${instCodigo}_muviel_bitacora_movilidad_v1`;
+        const KEY_QX = `MUVIEL_INST_${instCodigo}_muviel_protocolo_qx_registros`;
+
+        const GRUPOS_EDAD = [
+            { k: 'm1m', label: '<1 mes' },
+            { k: 'm1a', label: '<1 año' },
+            { k: '1_4', label: '1 a 4' },
+            { k: '5_9', label: '5 a 9' },
+            { k: '10_14', label: '10 a 14' },
+            { k: '15_19', label: '15-19' },
+            { k: '20_24', label: '20 a 24' },
+            { k: '25_29', label: '25 a 29' },
+            { k: '30_34', label: '30 a 34' },
+            { k: '35_39', label: '35-39' },
+            { k: '40_44', label: '40 a 44' },
+            { k: '45_49', label: '45 a 49' },
+            { k: '50_54', label: '50 a 54' },
+            { k: '55_59', label: '55-59' },
+            { k: '60_64', label: '60 a 64' },
+            { k: '65p', label: '65+' }
+        ];
+
+        const MESES_ES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+
+        function etiquetaMesAnio(yyyyMm) {
+            const [y, m] = (yyyyMm || fechaHoyISO.slice(0, 7)).split('-');
+            const idx = Math.max(0, Math.min(11, parseInt(m, 10) - 1));
+            return { mesNombre: MESES_ES[idx], anio: y, completo: `${MESES_ES[idx]} ${y}` };
+        }
+
+        function fechaISOSeleccionada() {
+            const mes = document.getElementById('denom-mes')?.value || fechaHoyISO.slice(0, 7);
+            const dia = String(Math.min(31, Math.max(1, parseInt(document.getElementById('denom-dia-sel')?.value || 1, 10)))).padStart(2, '0');
+            return `${mes}-${dia}`;
+        }
+
+        function normalizarFechaISO(raw) {
+            if (!raw) return '';
+            const s = String(raw).trim();
+            if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+            const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+            if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+            const d = new Date(s);
+            return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
+        }
+
+        let filtroActual = 'ACTIVOS';
+        let seccionActualUVEH = 'VIGILANCIA';
+
+        function obtenerAreasHospitalariasDinamicas() {
+            let areasIndex = [];
+            const clavesPosibles = [KEY_AREAS, 'muviel_areas_hospitalarias_v1'];
+            for (const k of clavesPosibles) {
+                try {
+                    const parsed = JSON.parse(localStorage.getItem(k) || 'null');
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        areasIndex = parsed;
+                        break;
+                    }
+                } catch {}
+            }
+
+            if (areasIndex.length === 0) {
+                areasIndex = [
+                    { id: 'SRV-UCI', nombre: 'Unidad de Cuidados Intensivos', stockCamas: 8, pacientes: {} },
+                    { id: 'SRV-HOSP', nombre: 'Hospitalización General', stockCamas: 20, pacientes: {} },
+                    { id: 'SRV-URG', nombre: 'Urgencias', stockCamas: 12, pacientes: {} },
+                    { id: 'SRV-QX', nombre: 'Cirugía General', stockCamas: 15, pacientes: {} }
+                ];
+            }
+
+            const configObj = obtenerObjetivosAreasData();
+            return areasIndex.map(a => {
+                const cfg = configObj[a.id] || {};
+                const nombreLimpio = (a.nombre || a.id || 'Servicio').trim();
+                return {
+                    id: a.id,
+                    nombre: nombreLimpio,
+                    servicio: nombreLimpio.toUpperCase(),
+                    subservicio: (cfg.subservicio || nombreLimpio).toUpperCase(),
+                    stockCamas: a.stockCamas || 0,
+                    pacientes: a.pacientes || {},
+                    reglaRetiro: cfg.reglaRetiro || 'INCLUIR_RETIROS_DIA',
+                    responsableArea: limpiarNombreOperativo(cfg.responsableArea) || usuarioNombre,
+                    objetivos: {
+                        tasaBrcMax: typeof cfg.tasaBrcMax === 'number' ? cfg.tasaBrcMax : 2.5,
+                        tasaNavmMax: typeof cfg.tasaNavmMax === 'number' ? cfg.tasaNavmMax : 5.0,
+                        apegoPct: typeof cfg.apegoPct === 'number' ? cfg.apegoPct : 95,
+                        coberturaPct: typeof cfg.coberturaPct === 'number' ? cfg.coberturaPct : 100,
+                        descripcion: cfg.descripcion || 'Vigilancia activa de dispositivos invasivos (00:00–23:59), cumplimiento de bundles NOM-045 y prevención de IAAS.'
+                    }
+                };
+            });
+        }
+
+        function obtenerObjetivosAreasData() {
+            try { return JSON.parse(localStorage.getItem(KEY_OBJETIVOS_AREAS) || '{}'); }
+            catch { return {}; }
+        }
+
+        function guardarObjetivosAreasData(obj) {
+            localStorage.setItem(KEY_OBJETIVOS_AREAS, JSON.stringify(obj));
+            renderizarTodo();
+        }
+
+        function poblarSelectoresAreasDinamicas() {
+            const areas = obtenerAreasHospitalariasDinamicas();
+            const selDenom = document.getElementById('denom-servicio');
+            const selEpi = document.getElementById('epi-servicio');
+
+            const valDenomActual = selDenom?.value;
+            const valEpiActual = selEpi?.value;
+
+            if (selDenom) {
+                selDenom.innerHTML = areas.map(a => `<option value="${a.id}">${a.servicio}${a.subservicio !== a.servicio ? ' · ' + a.subservicio : ''}</option>`).join('');
+                if (valDenomActual && areas.some(a => a.id === valDenomActual)) selDenom.value = valDenomActual;
+            }
+            if (selEpi) {
+                selEpi.innerHTML = areas.map(a => `<option value="${a.nombre}">${a.nombre}</option>`).join('');
+                if (valEpiActual && areas.some(a => a.nombre === valEpiActual)) selEpi.value = valEpiActual;
+            }
+        }
+
+        function abrirModalNuevaAreaUVEH(areaIdEditar = '') {
+            const areas = obtenerAreasHospitalariasDinamicas();
+            const existente = areaIdEditar ? areas.find(a => a.id === areaIdEditar) : null;
+
+            document.getElementById('cfg-area-id').value = existente ? existente.id : '';
+            document.getElementById('modal-area-titulo').textContent = existente
+                ? `🎯 Configurar Regla RHOVE y Objetivos · ${existente.nombre}`
+                : '🏥 Nueva Área / Servicio, Regla RHOVE y Objetivos';
+
+            document.getElementById('cfg-area-nombre').value = existente ? existente.nombre : '';
+            document.getElementById('cfg-area-nombre').disabled = Boolean(existente);
+            document.getElementById('cfg-area-subservicio').value = existente ? existente.subservicio : '';
+            document.getElementById('cfg-regla-retiro').value = existente ? existente.reglaRetiro : 'INCLUIR_RETIROS_DIA';
+            document.getElementById('cfg-responsable-area').value = existente ? existente.responsableArea : usuarioNombre;
+            document.getElementById('box-camas-nueva-area').classList.toggle('hidden', Boolean(existente));
+
+            const obj = existente ? existente.objetivos : { tasaBrcMax: 2.5, tasaNavmMax: 5.0, apegoPct: 95, coberturaPct: 100, descripcion: '' };
+            document.getElementById('obj-tasa-brc').value = obj.tasaBrcMax;
+            document.getElementById('obj-tasa-navm').value = obj.tasaNavmMax;
+            document.getElementById('obj-apego-pct').value = obj.apegoPct;
+            document.getElementById('obj-cobertura-pct').value = obj.coberturaPct;
+            document.getElementById('obj-descripcion').value = obj.descripcion || '';
+
+            document.getElementById('modal-area-objetivos').classList.remove('hidden');
+            document.getElementById('modal-area-objetivos').classList.add('flex');
+        }
+
+        function cerrarModalAreaUVEH() {
+            document.getElementById('modal-area-objetivos').classList.add('hidden');
+            document.getElementById('modal-area-objetivos').classList.remove('flex');
+        }
+
+        function guardarAreaYObjetivos() {
+            const idExistente = document.getElementById('cfg-area-id').value;
+            const nombre = document.getElementById('cfg-area-nombre').value.trim();
+            if (!nombre) return alert('Escribe el nombre del área o servicio.');
+
+            const subservicio = document.getElementById('cfg-area-subservicio').value.trim() || nombre;
+            let areaIdFinal = idExistente;
+
+            if (!areaIdFinal) {
+                areaIdFinal = 'SRV_' + Date.now().toString().slice(-5);
+                const camas = Math.max(1, parseInt(document.getElementById('cfg-area-camas').value || 10, 10));
+                if (document.getElementById('cfg-sincronizar-index').checked) {
+                    let areasInst = [];
+                    try { areasInst = JSON.parse(localStorage.getItem(KEY_AREAS) || '[]'); } catch {}
+                    if (!Array.isArray(areasInst)) areasInst = [];
+                    areasInst.push({
+                        id: areaIdFinal,
+                        nombre,
+                        stockCamas: camas,
+                        pacientes: {},
+                        eventosGiro: { ingresos: 0, egresos: 0, traslados: 0 },
+                        asignacionesBal: {},
+                        justificacionDeficit: ''
+                    });
+                    localStorage.setItem(KEY_AREAS, JSON.stringify(areasInst));
+                    localStorage.setItem('muviel_areas_hospitalarias_v1', JSON.stringify(areasInst));
+                }
+            }
+
+            const dataObj = obtenerObjetivosAreasData();
+            dataObj[areaIdFinal] = {
+                subservicio,
+                reglaRetiro: document.getElementById('cfg-regla-retiro').value,
+                responsableArea: limpiarNombreOperativo(document.getElementById('cfg-responsable-area').value) || usuarioNombre,
+                tasaBrcMax: parseFloat(document.getElementById('obj-tasa-brc').value || 2.5),
+                tasaNavmMax: parseFloat(document.getElementById('obj-tasa-navm').value || 5.0),
+                apegoPct: parseInt(document.getElementById('obj-apego-pct').value || 95, 10),
+                coberturaPct: parseInt(document.getElementById('obj-cobertura-pct').value || 100, 10),
+                descripcion: document.getElementById('obj-descripcion').value.trim()
+            };
+            guardarObjetivosAreasData(dataObj);
+            cerrarModalAreaUVEH();
+            poblarSelectoresAreasDinamicas();
+            document.getElementById('denom-servicio').value = areaIdFinal;
+            renderizarTodo();
+        }
+
+        function guardarFirmanteArea() {
+            const areaId = document.getElementById('denom-servicio').value;
+            const resp = limpiarNombreOperativo(document.getElementById('denom-reporta-area').value);
+            const dataObj = obtenerObjetivosAreasData();
+            if (!dataObj[areaId]) dataObj[areaId] = {};
+            dataObj[areaId].responsableArea = resp || usuarioNombre;
+            guardarObjetivosAreasData(dataObj);
+        }
+
+        // EXTRACCIÓN INTEGRAL DE EXPOSICIÓN DIARIA (00:00 A 23:59) POR ÁREA Y FECHA
+function calcularExposicionDiariaArea(areaObj, fechaISO) {
+    const reglaRetiro = areaObj.reglaRetiro || 'INCLUIR_RETIROS_DIA';
+    const incluirRetiradosHoy = reglaRetiro === 'INCLUIR_RETIROS_DIA';
+    const nombreAreaLow = (areaObj.nombre || '').toLowerCase();
+
+    const finDiaMs = new Date(`${fechaISO}T23:59:59.999`).getTime();
+    const inicioDiaMs = new Date(`${fechaISO}T00:00:00.000`).getTime();
+
+    const coincideConArea = (servRaw) => {
+        const s = String(servRaw || '').toLowerCase().trim();
+        if (!s) return true;
+        return (
+            s.includes(nombreAreaLow.slice(0, 6)) ||
+            nombreAreaLow.includes(s.slice(0, 6)) ||
+            (nombreAreaLow.includes('intensiv') && s.includes('uci')) ||
+            (nombreAreaLow.includes('uci') && s.includes('intensiv'))
+        );
+    };
+
+    const parseTimestamp = (raw) => {
+        const iso = normalizarFechaISO(raw);
+        if (!iso) return null;
+        const s = String(raw).trim();
+        const fechaObj = new Date(s.includes('T') ? s : `${iso}T12:00:00`);
+        return Number.isNaN(fechaObj.getTime()) ? null : fechaObj.getTime();
+    };
+
+    const dispositivoExpuestoEnFecha = (fInstRaw, fRetRaw, estadoRaw) => {
+        const tInst = parseTimestamp(fInstRaw);
+        if (tInst !== null && tInst > finDiaMs) return false;
+
+        const tRet = parseTimestamp(fRetRaw);
+        const est = String(estadoRaw || 'ACTIVO').toUpperCase();
+
+        if (tRet !== null) {
+            if (incluirRetiradosHoy) {
+                return tRet >= inicioDiaMs;
+            }
+            return tRet > finDiaMs;
+        }
+
+        if (est === 'RETIRADO' || est === 'INACTIVO') return false;
+        return true;
+    };
+
+    const pacientesCenso = Object.entries(areaObj.pacientes || {})
+        .map(([cama, p]) => (p && p.nombre ? { cama, ...p } : null))
+        .filter(Boolean);
+
+    let movilidad = [];
+    try {
+        movilidad = JSON.parse(
+            localStorage.getItem(KEY_MOVILIDAD) ||
+            localStorage.getItem('muviel_bitacora_movilidad_v1') ||
+            '[]'
+        );
+    } catch {}
+
+    const egresosHoyArea = (Array.isArray(movilidad) ? movilidad : []).filter(m => {
+        const fMov = normalizarFechaISO(m.fechaISO || m.fecha || m.timestamp);
+        if (fMov !== fechaISO) return false;
+        const tipoMov = String(m.tipo || m.movimiento || '').toUpperCase();
+        if (!tipoMov.includes('EGRES') && !tipoMov.includes('ALTA') && !tipoMov.includes('DEFUNC')) return false;
+        return coincideConArea(m.origen || m.servicio || m.area);
+    });
+
+    let cateteres = [];
+    try {
+        const rawInst = localStorage.getItem(KEY_CATETERES);
+        const rawGlob = localStorage.getItem('muviel_cateteres_v1');
+        const parsed = JSON.parse(rawInst && rawInst !== '[]' ? rawInst : (rawGlob || '[]'));
+        if (Array.isArray(parsed)) cateteres = parsed;
+    } catch {}
+
+    const pacientesConCvc = new Set();
+    const pacientesConFoley = new Set();
+    const pacientesConVm = new Set();
+
+    cateteres.forEach(c => {
+        if (!c || !coincideConArea(c.servicio || c.area)) return;
+
+        const tipo = String(c.tipo || c.dispositivo || '').toUpperCase();
+        const esCentral = ['CVC', 'PICC', 'PUERTO', 'HEMODIALISIS', 'CENTRAL', 'CATETER'].some(t => tipo.includes(t));
+        const esUrinario = ['FOLEY', 'URINAR', 'VESICAL', 'CISTOSTOM'].some(t => tipo.includes(t));
+        const esVent = ['VENTIL', 'TUBO', 'ENDOTRAQ', 'CANULA', 'VM'].some(t => tipo.includes(t));
+        if (!esCentral && !esUrinario && !esVent) return;
+
+        const fechaBaseRef = c.fechaInstalacion || c.fecha || c.fechaIngresoISO || c.fechaIngreso;
+        if (dispositivoExpuestoEnFecha(fechaBaseRef, c.fechaRetiro, c.estado)) {
+            const keyPac = (c.expediente || c.paciente || c.id || Math.random()).toString().toUpperCase();
+            if (esCentral) pacientesConCvc.add(keyPac);
+            if (esUrinario) pacientesConFoley.add(keyPac);
+            if (esVent) pacientesConVm.add(keyPac);
+        }
+    });
+
+    pacientesCenso.forEach(p => {
+        const tIngPac = parseTimestamp(p.fechaIngresoISO || p.fechaIngreso);
+        if (tIngPac !== null && tIngPac > finDiaMs) return;
+
+        const keyPac = (p.expediente || p.nombre || p.cama).toString().toUpperCase();
+        const fechaRespaldoPac = p.fechaIngresoISO || p.fechaIngreso;
+
+        if (Array.isArray(p.dispositivos) && p.dispositivos.length > 0) {
+            p.dispositivos.forEach(d => {
+                if (!d) return;
+                const tipoD = String(d.tipo || '').toUpperCase();
+                const fInstD = d.fechaInstalacion || fechaRespaldoPac;
+                if (!dispositivoExpuestoEnFecha(fInstD, d.fechaRetiro, d.estado)) return;
+
+                if (tipoD === 'CVC' || tipoD === 'PICC' || tipoD === 'PUERTO') pacientesConCvc.add(keyPac);
+                if (tipoD === 'FOLEY') pacientesConFoley.add(keyPac);
+                if (tipoD === 'O2' || tipoD === 'VM') {
+                    const descD = JSON.stringify(d).toUpperCase();
+                    if (descD.includes('VM') || descD.includes('VENTIL') || descD.includes('INTUB')) {
+                        pacientesConVm.add(keyPac);
+                    }
+                }
+            });
+        }
+
+        const txtInv = JSON.stringify([
+            p.dispositivos || '',
+            p.invasiones || '',
+            p.sondas || '',
+            p.soporte || '',
+            p.notas || '',
+            p.diagnostico || ''
+        ]).toUpperCase();
+
+        if (dispositivoExpuestoEnFecha(fechaRespaldoPac, p.fechaRetiro, 'ACTIVO')) {
+            if (p.cvc || p.cateterCentral || txtInv.includes('CVC') || txtInv.includes('PICC') || txtInv.includes('PUERTO')) {
+                pacientesConCvc.add(keyPac);
+            }
+            if (p.foley || p.sondaFoley || p.cateterUrinario || txtInv.includes('FOLEY') || txtInv.includes('VESICAL') || txtInv.includes('URINAR')) {
+                pacientesConFoley.add(keyPac);
+            }
+            if (p.ventilacionMecanica || p.vm || txtInv.includes('VENTILAC') || txtInv.includes('INTUBAD') || txtInv.includes('SOPORTE VM')) {
+                pacientesConVm.add(keyPac);
+            }
+        }
+    });
+
+    const pacientesEnFecha = pacientesCenso.filter(p => {
+        const tIng = parseTimestamp(p.fechaIngresoISO || p.fechaIngreso);
+        return tIng === null || tIng <= finDiaMs;
+    }).length;
+
+    const diasPaciente = pacientesEnFecha + (incluirRetiradosHoy ? egresosHoyArea.length : 0);
+
+    let qxRegs = [];
+    try {
+        qxRegs = JSON.parse(
+            localStorage.getItem(KEY_QX) ||
+            localStorage.getItem('muviel_protocolo_qx_registros') ||
+            '[]'
+        );
+    } catch {}
+
+    const qxHoy = (Array.isArray(qxRegs) ? qxRegs : []).filter(q => {
+        const fq = normalizarFechaISO(q.fecha || q.fechaQx);
+        if (fq !== fechaISO) return false;
+        return coincideConArea(q.servicio || q.area);
+    });
+
+    let qxl = 0, qxlc = 0, qxc = 0, qxs = 0, qxi = 0;
+    qxHoy.forEach(q => {
+        const herida = String(q.tipoHerida || q.clasificacion || '').toUpperCase();
+        if (herida.includes('LIMPIA-CONT') || herida.includes('LIMPIA CONT')) qxlc++;
+        else if (herida.includes('CONTAMINADA')) qxc++;
+        else if (herida.includes('SUCIA')) qxs++;
+        else if (herida.includes('LIMPIA')) qxl++;
+        if (q.implante || String(q.implante || '').toUpperCase() === 'SI') qxi++;
+    });
+
+    return {
+        vm: pacientesConVm.size,
+        cvc: pacientesConCvc.size,
+        cu: pacientesConFoley.size,
+        qx: qxHoy.length,
+        qxl,
+        qxlc,
+        qxc,
+        qxs,
+        qxi,
+        dp: diasPaciente,
+        eg: egresosHoyArea.length,
+        reglaAplicada: incluirRetiradosHoy
+            ? 'Retroactiva 00:00–23:59 (incluye retiros/egresos del día)'
+            : 'Solo activos al momento del corte'
+    };
+}
+
+        const CATALOGO_REGLAS = {
+            MRSA: { nombre: 'Staphylococcus aureus MRSA (Coco Gram +)', aislamiento: 'CONTACTO', aislamientoNombre: '🟡 Aislamiento de Contacto', epp: 'Bata desechable + guantes al ingresar. Estetoscopio y baumanómetro exclusivos.', atb: '1ª línea: Vancomicina IV (15-20 mg/kg c/8-12h) o Linezolid 600 mg c/12h. Alt: Daptomicina (no en neumonía).' },
+            MSSA: { nombre: 'Staphylococcus aureus MSSA (Coco Gram +)', aislamiento: 'ESTANDAR', aislamientoNombre: '⚪ Precauciones Estándar (Contacto si herida abierta no contenida)', epp: 'Higiene de manos 5 momentos; guantes y bata solo si hay exposición a secreciones.', atb: '1ª línea: Dicloxacilina IV / Cefazolina IV / Cefalotina IV (desescalar desde vancomicina).' },
+            SCN: { nombre: 'Staphylococcus epidermidis / Coagulasa Negativo (Coco Gram +)', aislamiento: 'ESTANDAR', aislamientoNombre: '⚪ Precauciones Estándar', epp: 'Higiene de manos 5 momentos; valorar retiro de catéter si se confirma BRC.', atb: '1ª línea: Vancomicina IV (la mayoría son resistentes a meticilina) + retiro de acceso vascular.' },
+            VRE: { nombre: 'Enterococcus faecium/faecalis VRE (Coco Gram +)', aislamiento: 'CONTACTO', aislamientoNombre: '🟡 Aislamiento de Contacto Estricto', epp: 'Bata y guantes obligatorios. Cloración ambiental reforzada de barandales y bombas.', atb: '1ª línea: Linezolid 600 mg IV/VO c/12h o Daptomicina IV (8-10 mg/kg/día en bacteriemia).' },
+            ENTEROCOCCUS_S: { nombre: 'Enterococcus faecalis Sensible (Coco Gram +)', aislamiento: 'ESTANDAR', aislamientoNombre: '⚪ Precauciones Estándar', epp: 'Higiene de manos 5 momentos.', atb: '1ª línea: Ampicilina IV 2g c/4-6h (± Ceftriaxona o Gentamicina sinérgica en endocarditis).' },
+            STREPTO_PNEUMO: { nombre: 'Streptococcus pneumoniae (Diplococo Gram +)', aislamiento: 'GOTAS', aislamientoNombre: '🟢 Aislamiento por Gotas (primeras 24h de antibiótico efectivo)', epp: 'Mascarilla quirúrgica tricapa a menos de 1 metro.', atb: '1ª línea: Ceftriaxona 1-2g IV c/24h o Amoxicilina/Clavulanato según foco.' },
+            BLEE: { nombre: 'Enterobacteria BLEE: E. coli / K. pneumoniae (Bacilo Gram -)', aislamiento: 'CONTACTO', aislamientoNombre: '🟡 Aislamiento de Contacto', epp: 'Bata y guantes al contacto con paciente o entorno inmediato.', atb: '1ª línea: Ertapenem 1g IV c/24h (sin choque) o Meropenem 1g IV c/8h (choque séptico).' },
+            KPC_NDM: { nombre: 'Enterobacteria Carbapenemasa KPC/NDM (Bacilo Gram -)', aislamiento: 'CONTACTO', aislamientoNombre: '🟡 Aislamiento de Contacto + Cohorte Exclusiva', epp: 'Bata y guantes obligatorios; habitación individual o cohorte de enfermería.', atb: '1ª línea: Ceftazidima/Avibactam (KPC) o Aztreonam + Ceftazidima/Avibactam (NDM). Interconsulta Infectología.' },
+            PSEUDOMONAS_MDR: { nombre: 'Pseudomonas aeruginosa MDR (Bacilo Gram - No Fermentador)', aislamiento: 'CONTACTO', aislamientoNombre: '🟡 Aislamiento de Contacto', epp: 'Bata y guantes; extremar asepsia en aspiración de secreciones y circuitos húmedos.', atb: '1ª línea: Ceftolozano/Tazobactam, Ceftazidima/Avibactam o Meropenem en infusión extendida según antibiograma.' },
+            PSEUDOMONAS_S: { nombre: 'Pseudomonas aeruginosa Multisensible (Bacilo Gram -)', aislamiento: 'ESTANDAR', aislamientoNombre: '⚪ Precauciones Estándar', epp: 'Higiene de manos 5 momentos y técnica estéril en manejo de dispositivos.', atb: '1ª línea: Cefepime 2g IV c/8h, Piperacilina/Tazobactam 4.5g c/6h o Ceftazidima 2g c/8h.' },
+            ACINETOBACTER: { nombre: 'Acinetobacter baumannii MDR (Cocobacilo Gram -)', aislamiento: 'CONTACTO', aislamientoNombre: '🟡 Aislamiento de Contacto Estricto + Desinfección Terminal', epp: 'Bata y guantes obligatorios; equipo médico exclusivo en habitación.', atb: '1ª línea: Ampicilina/Sulbactam dosis altas (9g/día sulbactam) ± Meropenem o Colistina según sensibilidad.' },
+            STENOTROPHOMONAS: { nombre: 'Stenotrophomonas maltophilia (Bacilo Gram -)', aislamiento: 'CONTACTO', aislamientoNombre: '🟡 Aislamiento de Contacto (si cepa MDR en UCI)', epp: 'Bata y guantes en áreas críticas.', atb: '1ª línea: Trimetoprim/Sulfametoxazol (TMP-SMX) 15 mg/kg/día dividido c/8h o Levofloxacino 750 mg c/24h.' },
+            C_DIFFICILE: { nombre: 'Clostridioides difficile (Bacilo Gram + Anaerobio Esporulado)', aislamiento: 'CONTACTO', aislamientoNombre: '🟡 Aislamiento de Contacto Esporulado', epp: 'Bata y guantes + LAVADO CON AGUA Y JABÓN (el alcohol gel NO mata esporas) + limpieza con cloro.', atb: '1ª línea: Vancomicina 125 mg VÍA ORAL c/6h x 10 días. Suspender antibióticos innecesarios.' },
+            CANDIDA_ALBICANS: { nombre: 'Candida albicans / parapsilosis (Levadura)', aislamiento: 'ESTANDAR', aislamientoNombre: '⚪ Precauciones Estándar', epp: 'Higiene de manos y retiro inmediato de catéter venoso central en candidemia.', atb: '1ª línea: Equinocandina (Caspofungina 70mg → 50mg/día) o Fluconazol 400-800mg/día si es sensible.' },
+            CANDIDA_AURIS: { nombre: 'Candida auris / glabrata (Levadura Multirresistente)', aislamiento: 'CONTACTO', aislamientoNombre: '🟡 Aislamiento de Contacto Estricto', epp: 'Bata y guantes; desinfección ambiental con peróxido de hidrógeno o cloro esporicida.', atb: '1ª línea: Equinocandina IV (Caspofungina / Anidulafungina) + retiro de catéteres.' },
+            ASPERGILLUS: { nombre: 'Aspergillus spp. (Hongo Filamentoso)', aislamiento: 'PROTECTOR', aislamientoNombre: '🟣 Ambiente Protegido (si inmunocompromiso)', epp: 'Evitar exposición a polvo/remodelaciones; filtración HEPA en hemato-oncología.', atb: '1ª línea: Voriconazol IV/VO (6 mg/kg c/12h día 1 → 4 mg/kg c/12h) o Isavuconazol.' },
+            TUBERCULOSIS: { nombre: 'Mycobacterium tuberculosis (Bacilo Ácido-Alcohol Resistente)', aislamiento: 'VIA_AEREA', aislamientoNombre: '🔵 Aislamiento Vía Aérea (Aerosoles)', epp: 'Respirador N95 antes de entrar, puerta cerrada, ventilación/presión negativa; cubrebocas al paciente al salir.', atb: 'Esquema TAES (Dotbal): Isoniazida + Rifampicina + Pirazinamida + Etambutol.' },
+            INFLUENZA_GOTAS: { nombre: 'Influenza / Neisseria meningitidis / Bordetella pertussis', aislamiento: 'GOTAS', aislamientoNombre: '🟢 Aislamiento por Gotas', epp: 'Mascarilla quirúrgica tricapa a <1 metro + protección ocular en toma de muestra.', atb: 'Influenza: Oseltamivir 75 mg VO c/12h x 5d. Meningococo: Ceftriaxona 2g IV c/12h + profilaxis contactos.' },
+            COVID_AEROSOL: { nombre: 'SARS-CoV-2 / Sarampión / Varicela Zóster', aislamiento: 'VIA_AEREA', aislamientoNombre: '🔵 Aislamiento Vía Aérea + Contacto', epp: 'Respirador N95 + protección ocular + bata y guantes.', atb: 'Manejo antiviral específico según protocolo vigente y soporte respiratorio.' },
+            NEUTROPENIA: { nombre: 'Neutropenia Febril Severa (<500 cel/mm3)', aislamiento: 'PROTECTOR', aislamientoNombre: '🟣 Aislamiento Protector', epp: 'Higiene estricta de manos, mascarilla quirúrgica al entrar, sin flores ni alimentos crudos.', atb: 'Empírico urgente: Cefepime 2g IV c/8h, Piperacilina/Tazobactam 4.5g c/6h o Meropenem 1g c/8h.' }
+        };
+
+        const ETIQUETAS_IAAS = {
+            BRC: 'Bacteriemia Rel. Catéter (BRC)',
+            NAVM: 'Neumonía Asoc. Ventilador (NAVM)',
+            ITU_AC: 'ITU Asoc. Catéter Urinario (ITU-AC)',
+            ISQ: 'Infección Sitio Quirúrgico (ISQ)',
+            CLOSTRIDIOIDES: 'Infección por Clostridioides',
+            SOLO_AISLAMIENTO: 'Vigilancia / Colonización MDR'
+        };
+
+        const BADGES_AISLAMIENTO = {
+            ESTANDAR: { txt: '⚪ Estándar', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
+            CONTACTO: { txt: '🟡 Contacto', cls: 'bg-amber-100 text-amber-900 border-amber-300' },
+            GOTAS: { txt: '🟢 Gotas', cls: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
+            VIA_AEREA: { txt: '🔵 Vía Aérea (N95)', cls: 'bg-sky-100 text-sky-900 border-sky-300' },
+            PROTECTOR: { txt: '🟣 Protector', cls: 'bg-purple-100 text-purple-900 border-purple-300' }
+        };
+
+        function cambiarSeccionUVEH(sec) {
+            seccionActualUVEH = sec;
+            ['VIGILANCIA', 'OBJETIVOS', 'DENOMINADORES', 'INFORME_NACIONAL', 'CENSO_DIARIO'].forEach(k => {
+                document.getElementById(`sec-${k}`).classList.toggle('hidden', k !== sec);
+                document.getElementById(`sec-btn-${k}`).className = (k === sec)
+                    ? 'flex-1 min-w-[150px] py-2 px-3 rounded-lg text-xs font-black bg-amber-600 text-white transition'
+                    : 'flex-1 min-w-[150px] py-2 px-3 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+            });
+            renderizarTodo();
+        }
+
+        function obtenerCasos() {
+            try { return JSON.parse(localStorage.getItem(KEY_EPI) || '[]'); }
+            catch { return []; }
+        }
+
+        function guardarCasos(lista) {
+            localStorage.setItem(KEY_EPI, JSON.stringify(lista));
+            renderizarTodo();
+        }
+
+        function obtenerDenominadoresData() {
+            try { return JSON.parse(localStorage.getItem(KEY_DENOM) || '{}'); }
+            catch { return {}; }
+        }
+
+        function guardarDenominadoresData(obj) {
+            localStorage.setItem(KEY_DENOM, JSON.stringify(obj));
+            renderizarTodo();
+        }
+
+        function obtenerEgresosEdadesData() {
+            try { return JSON.parse(localStorage.getItem(KEY_EDADES) || '{}'); }
+            catch { return {}; }
+        }
+
+        function guardarEgresosEdadesData(obj) {
+            localStorage.setItem(KEY_EDADES, JSON.stringify(obj));
+            renderizarTodo();
+        }
+
+        function obtenerReporteDiarioData() {
+            try { return JSON.parse(localStorage.getItem(KEY_REPORTE_DIARIO) || '{"mostrar":true,"registros":{}}'); }
+            catch { return { mostrar: true, registros: {} }; }
+        }
+
+        function calcularDiasCVCGlobales() {
+            const mesSel = document.getElementById('denom-mes')?.value || fechaHoyISO.slice(0, 7);
+            const denom = obtenerDenominadoresData()[mesSel] || {};
+            const areas = obtenerAreasHospitalariasDinamicas();
+            let totalMensualDenom = 0;
+            areas.forEach(a => {
+                const diasMap = denom[a.id] || {};
+                Object.values(diasMap).forEach(d => {
+                    totalMensualDenom += parseInt(d.cvc || 0, 10);
+                });
+            });
+            if (totalMensualDenom > 0) return totalMensualDenom;
+
+            let cateteres = [];
+            try { cateteres = JSON.parse(localStorage.getItem(KEY_CATETERES) || '[]'); } catch {}
+            let totalDias = 0;
+            cateteres.forEach(c => {
+                if (['CVC', 'PICC', 'PUERTO', 'HEMODIALISIS', 'CATETER'].includes(String(c.tipo || '').toUpperCase())) {
+                    const fin = c.fechaRetiro ? new Date(c.fechaRetiro) : new Date();
+                    const inst = new Date(c.fechaInstalacion);
+                    totalDias += Math.max(1, Math.ceil((fin - inst) / (1000 * 60 * 60 * 24)));
+                }
+            });
+            return totalDias;
+        }
+
+        function renderizarObjetivosAreas() {
+            const cont = document.getElementById('grid-objetivos-areas');
+            if (!cont) return;
+
+            const mes = document.getElementById('denom-mes')?.value || fechaHoyISO.slice(0, 7);
+            const denomMes = obtenerDenominadoresData()?.[mes] || {};
+            const casos = obtenerCasos();
+            const areas = obtenerAreasHospitalariasDinamicas();
+
+            cont.innerHTML = areas.map(a => {
+                const diasArea = denomMes[a.id] || {};
+                let diasCvcArea = 0, diasVmArea = 0, diasPacArea = 0, diasCapturados = 0;
+                Object.values(diasArea).forEach(d => {
+                    diasCvcArea += parseInt(d?.cvc || 0, 10);
+                    diasVmArea += parseInt(d?.vm || 0, 10);
+                    diasPacArea += parseInt(d?.dp || 0, 10);
+                    if ((d?.dp || 0) > 0 || (d?.cvc || 0) > 0 || (d?.cu || 0) > 0 || (d?.vm || 0) > 0 || (d?.qx || 0) > 0 || d?.cerrado) diasCapturados++;
+                });
+
+                const brcArea = casos.filter(c => c.tipoIAAS === 'BRC' && c.estado !== 'CERRADO_DESCARTADO' && c.servicio.toLowerCase().includes(a.nombre.toLowerCase().slice(0, 6))).length;
+                const tasaBrcReal = diasCvcArea > 0 ? ((brcArea / diasCvcArea) * 1000).toFixed(1) : '0.0';
+                const cumpleBrc = parseFloat(tasaBrcReal) <= a.objetivos.tasaBrcMax;
+                const coberturaRealPct = Math.min(100, Math.round((diasCapturados / 30) * 100));
+
+                return `
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                        <div class="flex items-start justify-between gap-2 border-b border-slate-200 pb-2">
+                            <div>
+                                <h3 class="text-xs font-black text-slate-900 uppercase">${a.nombre}</h3>
+                                <p class="text-[10px] text-slate-500 font-semibold">Subservicio: ${a.subservicio} · Camas: ${a.stockCamas || 'N/A'}</p>
+                                <p class="text-[10px] text-indigo-800 font-bold mt-0.5">⚖️ ${a.reglaRetiro === 'INCLUIR_RETIROS_DIA' ? 'Estándar RHOVE: Incluye retiros/egresos del día (00:00–23:59)' : 'Corte puntual: Solo activos al corte'}</p>
+                            </div>
+                            <button onclick="abrirModalNuevaAreaUVEH('${a.id}')" class="bg-amber-100 hover:bg-amber-200 text-amber-950 text-[10px] font-black px-2.5 py-1 rounded-lg shrink-0">
+                                ✏️ Reglas y Metas
+                            </button>
+                        </div>
+
+                        <p class="text-[11px] text-slate-700 bg-white p-2 rounded-lg border border-slate-200 italic">
+                            🎯 ${a.objetivos.descripcion}
+                        </p>
+
+                        <div class="grid grid-cols-2 gap-2 text-[11px]">
+                            <div class="bg-white p-2 rounded-lg border ${cumpleBrc ? 'border-emerald-300' : 'border-rose-300'}">
+                                <p class="text-[9px] font-extrabold text-slate-500 uppercase">Tasa BRC (Meta ≤ ${a.objetivos.tasaBrcMax})</p>
+                                <p class="text-sm font-black ${cumpleBrc ? 'text-emerald-700' : 'text-rose-700'}">${tasaBrcReal} <span class="text-[10px] font-semibold">(${cumpleBrc ? '✓ En Meta' : '⚠️ Excede'})</span></p>
+                            </div>
+                            <div class="bg-white p-2 rounded-lg border border-slate-200">
+                                <p class="text-[9px] font-extrabold text-slate-500 uppercase">Meta NAVM / Apego Bundles</p>
+                                <p class="text-xs font-black text-indigo-900">NAVM ≤ ${a.objetivos.tasaNavmMax} · Apego ≥ ${a.objetivos.apegoPct}%</p>
+                            </div>
+                            <div class="bg-white p-2 rounded-lg border border-slate-200">
+                                <p class="text-[9px] font-extrabold text-slate-500 uppercase">Días-Paciente / CVC Mes</p>
+                                <p class="text-xs font-black text-slate-800">${diasPacArea} días-pac · ${diasCvcArea} días-CVC</p>
+                            </div>
+                            <div class="bg-white p-2 rounded-lg border border-slate-200">
+                                <p class="text-[9px] font-extrabold text-slate-500 uppercase">Reporta en Área</p>
+                                <p class="text-xs font-black text-slate-800 truncate">${a.responsableArea}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function esDiaBloqueadoPorMedianoche(fechaISO, regDia) {
+            if (regDia && typeof regDia.cerrado === 'boolean') return regDia.cerrado;
+            // Si la fecha es estrictamente anterior al día calendario actual, se considera cerrada tras la medianoche (23:59)
+            return fechaISO < fechaHoyISO;
+        }
+
+        function cargarValoresDiaEnFormulario() {
+            const mes = document.getElementById('denom-mes').value;
+            const serv = document.getElementById('denom-servicio').value;
+            const dia = parseInt(document.getElementById('denom-dia-sel').value || 1, 10);
+            const fechaISO = `${mes}-${String(dia).padStart(2, '0')}`;
+
+            const areas = obtenerAreasHospitalariasDinamicas();
+            const areaObj = areas.find(a => a.id === serv) || areas[0];
+            if (areaObj) {
+                document.getElementById('denom-reporta-area').value = areaObj.responsableArea || usuarioNombre;
+            }
+
+            const reg = obtenerDenominadoresData()?.[mes]?.[serv]?.[dia];
+            const bloqueado = esDiaBloqueadoPorMedianoche(fechaISO, reg);
+
+            const badge = document.getElementById('badge-candado-dia');
+            const btnCierre = document.getElementById('btn-toggle-cierre-dia');
+            if (bloqueado) {
+                badge.textContent = '🔒 Corte 24h Fijado (Post-Medianoche)';
+                badge.className = 'text-[10px] font-black px-2 py-0.5 rounded bg-rose-100 text-rose-900 border border-rose-300';
+                btnCierre.textContent = '🔓 Desbloquear Día (Corrección UVEH)';
+            } else {
+                badge.textContent = '🔓 Día Activo (00:00 – 23:59)';
+                badge.className = 'text-[10px] font-black px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300';
+                btnCierre.textContent = '🔒 Fijar / Cerrar Corte 24h';
+            }
+
+            const campos = ['d-vm', 'd-cvc', 'd-cu', 'd-qx', 'd-qxl', 'd-qxlc', 'd-qxc', 'd-qxs', 'd-qxi', 'd-dp', 'd-eg'];
+            campos.forEach(id => { document.getElementById(id).disabled = bloqueado; });
+
+            if (reg) {
+                document.getElementById('d-vm').value = reg.vm || 0;
+                document.getElementById('d-cvc').value = reg.cvc || 0;
+                document.getElementById('d-cu').value = reg.cu || 0;
+                document.getElementById('d-qx').value = reg.qx || 0;
+                document.getElementById('d-qxl').value = reg.qxl || 0;
+                document.getElementById('d-qxlc').value = reg.qxlc || 0;
+                document.getElementById('d-qxc').value = reg.qxc || 0;
+                document.getElementById('d-qxs').value = reg.qxs || 0;
+                document.getElementById('d-qxi').value = reg.qxi || 0;
+                document.getElementById('d-dp').value = reg.dp || 0;
+                document.getElementById('d-eg').value = reg.eg || 0;
+                document.getElementById('detalle-extraccion-dia').textContent = `Registro guardado (${fechaISO}) · ${areaObj?.reglaRetiro === 'INCLUIR_RETIROS_DIA' ? 'Regla RHOVE: Incluye retiros/egresos del día' : 'Regla: Solo activos al corte'}`;
+            } else if (!bloqueado && areaObj) {
+                // Si es hoy y aún no se ha guardado manualmente, pre-calcula en vivo la exposición de 00:00 a 23:59
+                const auto = calcularExposicionDiariaArea(areaObj, fechaISO);
+                document.getElementById('d-vm').value = auto.vm;
+                document.getElementById('d-cvc').value = auto.cvc;
+                document.getElementById('d-cu').value = auto.cu;
+                document.getElementById('d-qx').value = auto.qx;
+                document.getElementById('d-qxl').value = auto.qxl;
+                document.getElementById('d-qxlc').value = auto.qxlc;
+                document.getElementById('d-qxc').value = auto.qxc;
+                document.getElementById('d-qxs').value = auto.qxs;
+                document.getElementById('d-qxi').value = auto.qxi;
+                document.getElementById('d-dp').value = auto.dp;
+                document.getElementById('d-eg').value = auto.eg;
+                document.getElementById('detalle-extraccion-dia').textContent = `Lectura automática en vivo (${fechaISO} · 00:00–23:59): ${auto.reglaAplicada}`;
+            } else {
+                ['d-vm', 'd-cvc', 'd-cu', 'd-qx', 'd-qxl', 'd-qxlc', 'd-qxc', 'd-qxs', 'd-qxi', 'd-dp', 'd-eg'].forEach(id => {
+                    document.getElementById(id).value = 0;
+                });
+                document.getElementById('detalle-extraccion-dia').textContent = `Fecha cerrada sin captura previa (${fechaISO}).`;
+            }
+        }
+
+        function toggleCierreDia24h() {
+            const mes = document.getElementById('denom-mes').value || fechaHoyISO.slice(0, 7);
+            const serv = document.getElementById('denom-servicio').value;
+            const dia = Math.min(31, Math.max(1, parseInt(document.getElementById('denom-dia-sel').value || 1, 10)));
+            const fechaISO = `${mes}-${String(dia).padStart(2, '0')}`;
+
+            const data = obtenerDenominadoresData();
+            if (!data[mes]) data[mes] = {};
+            if (!data[mes][serv]) data[mes][serv] = {};
+            const regActual = data[mes][serv][dia] || {
+                vm: parseInt(document.getElementById('d-vm').value || 0, 10),
+                cvc: parseInt(document.getElementById('d-cvc').value || 0, 10),
+                cu: parseInt(document.getElementById('d-cu').value || 0, 10),
+                qx: parseInt(document.getElementById('d-qx').value || 0, 10),
+                qxl: parseInt(document.getElementById('d-qxl').value || 0, 10),
+                qxlc: parseInt(document.getElementById('d-qxlc').value || 0, 10),
+                qxc: parseInt(document.getElementById('d-qxc').value || 0, 10),
+                qxs: parseInt(document.getElementById('d-qxs').value || 0, 10),
+                qxi: parseInt(document.getElementById('d-qxi').value || 0, 10),
+                dp: parseInt(document.getElementById('d-dp').value || 0, 10),
+                eg: parseInt(document.getElementById('d-eg').value || 0, 10)
+            };
+
+            const estabaCerrado = esDiaBloqueadoPorMedianoche(fechaISO, regActual);
+            regActual.cerrado = !estabaCerrado;
+            regActual.fechaCierre = regActual.cerrado ? new Date().toISOString() : null;
+            data[mes][serv][dia] = regActual;
+            guardarDenominadoresData(data);
+        }
+
+        function guardarDenominadorDia(forzar = false) {
+            const mes = document.getElementById('denom-mes').value || fechaHoyISO.slice(0, 7);
+            const serv = document.getElementById('denom-servicio').value;
+            const dia = Math.min(31, Math.max(1, parseInt(document.getElementById('denom-dia-sel').value || 1, 10)));
+            const fechaISO = `${mes}-${String(dia).padStart(2, '0')}`;
+
+            const data = obtenerDenominadoresData();
+            if (!data[mes]) data[mes] = {};
+            if (!data[mes][serv]) data[mes][serv] = {};
+
+            const previo = data[mes][serv][dia];
+            if (esDiaBloqueadoPorMedianoche(fechaISO, previo)) {
+                alert('Este día ya está fijado tras el corte de 24 horas. Desbloquéalo primero con el botón "Desbloquear Día" si necesitas corregirlo.');
+                return;
+            }
+
+            data[mes][serv][dia] = {
+                vm: parseInt(document.getElementById('d-vm').value || 0, 10),
+                cvc: parseInt(document.getElementById('d-cvc').value || 0, 10),
+                cu: parseInt(document.getElementById('d-cu').value || 0, 10),
+                qx: parseInt(document.getElementById('d-qx').value || 0, 10),
+                qxl: parseInt(document.getElementById('d-qxl').value || 0, 10),
+                qxlc: parseInt(document.getElementById('d-qxlc').value || 0, 10),
+                qxc: parseInt(document.getElementById('d-qxc').value || 0, 10),
+                qxs: parseInt(document.getElementById('d-qxs').value || 0, 10),
+                qxi: parseInt(document.getElementById('d-qxi').value || 0, 10),
+                dp: parseInt(document.getElementById('d-dp').value || 0, 10),
+                eg: parseInt(document.getElementById('d-eg').value || 0, 10),
+                cerrado: false,
+                actualizadoPor: limpiarNombreOperativo(document.getElementById('denom-reporta-area').value) || usuarioNombre
+            };
+            guardarDenominadoresData(data);
+        }
+
+        function autollenarDiaDesdeCenso(guardarAutomatico = false) {
+            const mes = document.getElementById('denom-mes').value || fechaHoyISO.slice(0, 7);
+            const areaId = document.getElementById('denom-servicio').value;
+            const dia = Math.min(31, Math.max(1, parseInt(document.getElementById('denom-dia-sel').value || 1, 10)));
+            const fechaISO = `${mes}-${String(dia).padStart(2, '0')}`;
+
+            const previo = obtenerDenominadoresData()?.[mes]?.[areaId]?.[dia];
+            if (esDiaBloqueadoPorMedianoche(fechaISO, previo)) {
+                alert('El día seleccionado ya tiene corte cerrado. Desbloquéalo si deseas sobrescribirlo.');
+                return;
+            }
+
+            const areas = obtenerAreasHospitalariasDinamicas();
+            const areaObj = areas.find(a => a.id === areaId);
+            if (!areaObj) return;
+
+            const auto = calcularExposicionDiariaArea(areaObj, fechaISO);
+            document.getElementById('d-vm').value = auto.vm;
+            document.getElementById('d-cvc').value = auto.cvc;
+            document.getElementById('d-cu').value = auto.cu;
+            document.getElementById('d-qx').value = auto.qx;
+            document.getElementById('d-qxl').value = auto.qxl;
+            document.getElementById('d-qxlc').value = auto.qxlc;
+            document.getElementById('d-qxc').value = auto.qxc;
+            document.getElementById('d-qxs').value = auto.qxs;
+            document.getElementById('d-qxi').value = auto.qxi;
+            document.getElementById('d-dp').value = auto.dp;
+            document.getElementById('d-eg').value = auto.eg;
+
+            if (guardarAutomatico) guardarDenominadorDia(true);
+        }
+
+        // AUTO-SINCRONIZACIÓN SILENCIOSA DEL DÍA ACTUAL (00:00–23:59) PARA TODAS LAS ÁREAS ABIERTAS
+function sincronizarHoySilenciosoTodasLasAreas() {
+    const mesHoy = fechaHoyISO.slice(0, 7);
+    const diaHoy = parseInt(fechaHoyISO.slice(8, 10), 10);
+    const areas = obtenerAreasHospitalariasDinamicas();
+    const data = obtenerDenominadoresData();
+    if (!data[mesHoy]) data[mesHoy] = {};
+
+    let huboCambio = false;
+
+    areas.forEach(a => {
+        if (!data[mesHoy][a.id]) data[mesHoy][a.id] = {};
+        for (let d = 1; d <= diaHoy; d++) {
+            const fechaDiaISO = `${mesHoy}-${String(d).padStart(2, '0')}`;
+            const regExistente = data[mesHoy][a.id][d];
+            if (regExistente && regExistente.cerrado) continue;
+
+            const auto = calcularExposicionDiariaArea(a, fechaDiaISO);
+            const tieneActividad = (auto.dp > 0 || auto.cvc > 0 || auto.cu > 0 || auto.vm > 0 || auto.qx > 0 || auto.eg > 0);
+
+            if (!regExistente) {
+                if (tieneActividad || d === diaHoy) {
+                    data[mesHoy][a.id][d] = {
+                        vm: auto.vm,
+                        cvc: auto.cvc,
+                        cu: auto.cu,
+                        qx: auto.qx,
+                        qxl: auto.qxl,
+                        qxlc: auto.qxlc,
+                        qxc: auto.qxc,
+                        qxs: auto.qxs,
+                        qxi: auto.qxi,
+                        dp: auto.dp,
+                        eg: auto.eg,
+                        cerrado: d < diaHoy,
+                        actualizadoPor: a.responsableArea || usuarioNombre
+                    };
+                    huboCambio = true;
+                }
+            } else if (!regExistente.editadoManual && d === diaHoy) {
+                const nuevoReg = {
+                    ...regExistente,
+                    vm: auto.vm,
+                    cvc: auto.cvc,
+                    cu: auto.cu,
+                    qx: auto.qx,
+                    qxl: auto.qxl,
+                    qxlc: auto.qxlc,
+                    qxc: auto.qxc,
+                    qxs: auto.qxs,
+                    qxi: auto.qxi,
+                    dp: auto.dp,
+                    eg: auto.eg,
+                    actualizadoPor: a.responsableArea || usuarioNombre
+                };
+                if (JSON.stringify(regExistente) !== JSON.stringify(nuevoReg)) {
+                    data[mesHoy][a.id][d] = nuevoReg;
+                    huboCambio = true;
+                }
+            }
+        }
+    });
+
+    if (huboCambio) {
+        localStorage.setItem(KEY_DENOM, JSON.stringify(data));
+    }
+} 
+        function construirHtmlFormatoDenominadores() {
+            const mes = document.getElementById('denom-mes')?.value || fechaHoyISO.slice(0, 7);
+            const areas = obtenerAreasHospitalariasDinamicas();
+            const serv = document.getElementById('denom-servicio')?.value || areas[0]?.id;
+            const servObj = areas.find(x => x.id === serv) || { servicio: serv, subservicio: serv, responsableArea: usuarioNombre };
+            const { completo } = etiquetaMesAnio(mes);
+            const diasMap = obtenerDenominadoresData()?.[mes]?.[serv] || {};
+
+            const totales = { vm: 0, cvc: 0, cu: 0, qx: 0, qxl: 0, qxlc: 0, qxc: 0, qxs: 0, qxi: 0, dp: 0, eg: 0 };
+            const filas = [];
+
+            for (let dia = 1; dia <= 31; dia++) {
+                const fechaISO = `${mes}-${String(dia).padStart(2, '0')}`;
+                const r = diasMap[dia] || {};
+                const cerrado = esDiaBloqueadoPorMedianoche(fechaISO, r);
+                const vals = {
+                    vm: parseInt(r.vm || 0, 10),
+                    cvc: parseInt(r.cvc || 0, 10),
+                    cu: parseInt(r.cu || 0, 10),
+                    qx: parseInt(r.qx || 0, 10),
+                    qxl: parseInt(r.qxl || 0, 10),
+                    qxlc: parseInt(r.qxlc || 0, 10),
+                    qxc: parseInt(r.qxc || 0, 10),
+                    qxs: parseInt(r.qxs || 0, 10),
+                    qxi: parseInt(r.qxi || 0, 10),
+                    dp: parseInt(r.dp || 0, 10),
+                    eg: parseInt(r.eg || 0, 10)
+                };
+                Object.keys(totales).forEach(k => { totales[k] += vals[k]; });
+
+                filas.push(`
+                    <tr class="hover:bg-amber-50/70 cursor-pointer transition ${fechaISO === fechaHoyISO ? 'bg-indigo-50/40' : ''}" onclick="document.getElementById('denom-dia-sel').value=${dia}; cargarValoresDiaEnFormulario();">
+                        <td class="p-1.5 text-center font-black bg-slate-50">${dia} ${cerrado && (vals.dp > 0 || vals.cvc > 0 || vals.cu > 0 || vals.vm > 0) ? '<span class="no-print text-[8px] text-slate-400">🔒</span>' : ''}</td>
+                        <td class="p-1.5 text-center">${vals.vm}</td>
+                        <td class="p-1.5 text-center font-bold text-slate-900">${vals.cvc}</td>
+                        <td class="p-1.5 text-center">${vals.cu}</td>
+                        <td class="p-1.5 text-center font-black text-rose-600">${vals.qx}</td>
+                        <td class="p-1.5 text-center">${vals.qxl}</td>
+                        <td class="p-1.5 text-center">${vals.qxlc}</td>
+                        <td class="p-1.5 text-center">${vals.qxc}</td>
+                        <td class="p-1.5 text-center">${vals.qxs}</td>
+                        <td class="p-1.5 text-center">${vals.qxi}</td>
+                        <td class="p-1.5 text-center font-bold bg-slate-50/60">${vals.dp}</td>
+                        <td class="p-1.5 text-center">${vals.eg}</td>
+                    </tr>
+                `);
+            }
+
+            const firmante = limpiarNombreOperativo(servObj.responsableArea) || usuarioNombre;
+
+            return `
+                <div class="overflow-x-auto bg-white">
+                    <table class="w-full border-collapse tabla-oficial text-[11px] text-slate-900">
+                        <thead>
+                            <tr class="bg-slate-900 text-white">
+                                <th colspan="12" class="p-2 text-center text-xs font-black tracking-wide uppercase">
+                                    Epidemiología Hospitalaria para la Vigilancia de las Infecciones Asociadas a la Atención de la Salud
+                                </th>
+                            </tr>
+                            <tr class="bg-slate-200 text-slate-900">
+                                <th colspan="12" class="p-1.5 text-center text-[11px] font-black uppercase">
+                                    FICHA DE REGISTRO MENSUAL DE DENOMINADORES PARA UNIDADES HOSPITALIZACIÓN
+                                </th>
+                            </tr>
+                            <tr class="bg-slate-50 text-[10px]">
+                                <td colspan="4" class="p-1.5 font-bold">Nombre del hospital: <span class="font-black">${instNombre}</span></td>
+                                <td colspan="4" class="p-1.5 font-bold">Servicio: <span class="font-black">${servObj.servicio}${servObj.subservicio !== servObj.servicio ? ' (' + servObj.subservicio + ')' : ''}</span></td>
+                                <td colspan="4" class="p-1.5 font-bold">Institución: <span class="font-black">${institucionSiglas}</span></td>
+                            </tr>
+                            <tr class="bg-slate-50 text-[10px]">
+                                <td colspan="4" class="p-1.5 font-bold">Mes/Año: <span class="font-black">${completo}</span></td>
+                                <td colspan="4" class="p-1.5 font-bold">Días Paciente: <span class="font-black text-indigo-900">${totales.dp}</span></td>
+                                <td colspan="4" class="p-1.5 font-bold">Egresos: <span class="font-black text-emerald-900">${totales.eg}</span></td>
+                            </tr>
+                            <tr class="bg-slate-100 text-slate-900 text-[9px] font-black uppercase text-center leading-tight">
+                                <th class="p-1.5 w-10">Día</th>
+                                <th class="p-1.5">Pacientes con Ventilación Mecánica</th>
+                                <th class="p-1.5">Pacientes con Catéter Venoso Central</th>
+                                <th class="p-1.5">Pacientes con Catéter Urinario</th>
+                                <th class="p-1.5 text-rose-700">No. De Cirugías</th>
+                                <th class="p-1.5">Cirugía Limpia</th>
+                                <th class="p-1.5">Cirugía Limpia Contaminada</th>
+                                <th class="p-1.5">Cirugía Contaminada</th>
+                                <th class="p-1.5">Cirugía Sucia</th>
+                                <th class="p-1.5">Cirugía con Implante</th>
+                                <th class="p-1.5">Días Paciente</th>
+                                <th class="p-1.5">Egresos</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${filas.join('')}
+                        </tbody>
+                        <tfoot>
+                            <tr class="bg-amber-100/80 font-black text-xs text-center">
+                                <td class="p-2 text-rose-700 uppercase">Total</td>
+                                <td class="p-2 text-rose-700">${totales.vm}</td>
+                                <td class="p-2 text-rose-700">${totales.cvc}</td>
+                                <td class="p-2 text-rose-700">${totales.cu}</td>
+                                <td class="p-2 text-rose-700">${totales.qx}</td>
+                                <td class="p-2 text-rose-700">${totales.qxl}</td>
+                                <td class="p-2 text-rose-700">${totales.qxlc}</td>
+                                <td class="p-2 text-rose-700">${totales.qxc}</td>
+                                <td class="p-2 text-rose-700">${totales.qxs}</td>
+                                <td class="p-2 text-rose-700">${totales.qxi}</td>
+                                <td class="p-2 text-indigo-950">${totales.dp}</td>
+                                <td class="p-2 text-emerald-950">${totales.eg}</td>
+                            </tr>
+                            <tr class="bg-slate-50 text-[10px]">
+                                <td colspan="12" class="p-2 font-black text-slate-800 uppercase">
+                                    REPORTA: ${firmante} · PERSONAL DEL SERVICIO / UVEH
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            `;
+        }
+
+        function construirHtmlFormatoConcentrado(soloLectura = false) {
+            const mes = document.getElementById('denom-mes')?.value || fechaHoyISO.slice(0, 7);
+            const { mesNombre, anio } = etiquetaMesAnio(mes);
+            const areas = obtenerAreasHospitalariasDinamicas();
+            const denomMes = obtenerDenominadoresData()?.[mes] || {};
+            const edadesMes = obtenerEgresosEdadesData()?.[mes] || {};
+
+            const totalesEdad = {};
+            GRUPOS_EDAD.forEach(g => { totalesEdad[g.k] = 0; });
+            let granTotalEgresos = 0;
+
+            const filasEdad = areas.map(s => {
+                const filaObj = edadesMes[s.id] || {};
+                let subTotal = 0;
+                const celdas = GRUPOS_EDAD.map(g => {
+                    const val = parseInt(filaObj[g.k] || 0, 10);
+                    subTotal += val;
+                    totalesEdad[g.k] += val;
+                    if (soloLectura) return `<td class="p-1 text-center">${val}</td>`;
+                    return `<td class="p-0.5 text-center"><input type="number" min="0" data-serv="${s.id}" data-edad="${g.k}" value="${val}" onchange="guardarEgresosEdades()" class="edad-inp w-9 border border-slate-300 rounded text-center py-0.5 font-bold bg-white text-[10px]"></td>`;
+                }).join('');
+                granTotalEgresos += subTotal;
+                return `
+                    <tr>
+                        <td class="p-1.5 font-bold text-slate-900 whitespace-nowrap">${s.servicio}</td>
+                        <td class="p-1.5 font-semibold text-slate-700 whitespace-nowrap">${s.subservicio}</td>
+                        <td class="p-1.5 text-center">${anio}</td>
+                        <td class="p-1.5 text-center">${mesNombre}</td>
+                        ${celdas}
+                        <td class="p-1.5 text-center font-black bg-amber-50">${subTotal}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const sumGlob = { vm: 0, cvc: 0, cu: 0, qx: 0, qxl: 0, qxlc: 0, qxc: 0, qxs: 0, qxi: 0, dp: 0 };
+            const filasFactores = areas.map(s => {
+                const acc = { vm: 0, cvc: 0, cu: 0, qx: 0, qxl: 0, qxlc: 0, qxc: 0, qxs: 0, qxi: 0, dp: 0 };
+                Object.values(denomMes[s.id] || {}).forEach(d => {
+                    Object.keys(acc).forEach(k => {
+                        const v = parseInt(d?.[k] || 0, 10);
+                        acc[k] += v;
+                        sumGlob[k] += v;
+                    });
+                });
+                return `
+                    <tr>
+                        <td class="p-1.5 font-bold text-slate-900 whitespace-nowrap">${s.servicio}</td>
+                        <td class="p-1.5 font-semibold text-slate-700 whitespace-nowrap">${s.subservicio}</td>
+                        <td class="p-1.5 text-center">${anio}</td>
+                        <td class="p-1.5 text-center">${mesNombre}</td>
+                        <td class="p-1.5 text-center">${acc.vm}</td>
+                        <td class="p-1.5 text-center font-bold">${acc.cvc}</td>
+                        <td class="p-1.5 text-center">${acc.cu}</td>
+                        <td class="p-1.5 text-center font-bold">${acc.qx}</td>
+                        <td class="p-1.5 text-center">${acc.qxl}</td>
+                        <td class="p-1.5 text-center">${acc.qxlc}</td>
+                        <td class="p-1.5 text-center">${acc.qxc}</td>
+                        <td class="p-1.5 text-center">${acc.qxs}</td>
+                        <td class="p-1.5 text-center">${acc.qxi}</td>
+                        <td class="p-1.5 text-center font-black bg-slate-50">${acc.dp}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            return `
+                <!-- TABLA 1: CAPTURA DE EGRESOS POR EDAD -->
+                <div class="overflow-x-auto bg-white border-2 border-slate-800 rounded-xl">
+                    <table class="w-full border-collapse tabla-oficial text-[10px] text-slate-900">
+                        <thead>
+                            <tr class="bg-slate-900 text-white">
+                                <th colspan="21" class="p-2 text-center text-xs font-black uppercase tracking-wider">
+                                    CAPTURA DE EGRESOS POR EDAD · UVEH ${instNombre}
+                                </th>
+                            </tr>
+                            <tr class="bg-slate-100 text-[10px] font-black">
+                                <td colspan="10" class="p-1.5">MES: ${mesNombre}</td>
+                                <td colspan="11" class="p-1.5 text-right">AÑO: ${anio}</td>
+                            </tr>
+                            <tr class="bg-slate-200 text-slate-900 text-[9px] font-black uppercase text-center">
+                                <th class="p-1.5">SERVICIO</th>
+                                <th class="p-1.5">SUBSERVICIO</th>
+                                <th class="p-1.5">AÑO</th>
+                                <th class="p-1.5">MES</th>
+                                ${GRUPOS_EDAD.map(g => `<th class="p-1">${g.label}</th>`).join('')}
+                                <th class="p-1.5 bg-amber-200">EGRESOS</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${filasEdad}
+                            <tr class="bg-amber-100/80 font-black text-center">
+                                <td colspan="4" class="p-1.5 text-center">TOTAL</td>
+                                ${GRUPOS_EDAD.map(g => `<td class="p-1">${totalesEdad[g.k]}</td>`).join('')}
+                                <td class="p-1.5 text-amber-950">${granTotalEgresos}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- TABLA 2: CAPTURA DE FACTORES DE RIESGO -->
+                <div class="overflow-x-auto bg-white border-2 border-slate-800 rounded-xl">
+                    <table class="w-full border-collapse tabla-oficial text-[10px] text-slate-900">
+                        <thead>
+                            <tr class="bg-slate-900 text-white">
+                                <th colspan="14" class="p-2 text-center text-xs font-black uppercase tracking-wider">
+                                    CAPTURA DE FACTORES DE RIESGO · UVEH ${instNombre}
+                                </th>
+                            </tr>
+                            <tr class="bg-slate-100 text-[10px] font-black">
+                                <td colspan="7" class="p-1.5">MES: ${mesNombre}</td>
+                                <td colspan="7" class="p-1.5 text-right">AÑO: ${anio}</td>
+                            </tr>
+                            <tr class="bg-slate-200 text-slate-900 text-[9px] font-black uppercase text-center leading-tight">
+                                <th class="p-1.5">SERVICIO</th>
+                                <th class="p-1.5">SUBSERVICIO</th>
+                                <th class="p-1.5">AÑO</th>
+                                <th class="p-1.5">MES</th>
+                                <th class="p-1.5">DÍAS DE VENTILACIÓN MECÁNICA</th>
+                                <th class="p-1.5">DÍAS DE CATÉTER VENOSO CENTRAL</th>
+                                <th class="p-1.5">DÍAS DE CATÉTER URINARIO</th>
+                                <th class="p-1.5">N. DE CIRUGÍAS TOTAL</th>
+                                <th class="p-1.5">CIRUGÍA LIMPIA</th>
+                                <th class="p-1.5">CIRUGÍA LIMPIA CONTAMINADA</th>
+                                <th class="p-1.5">CIRUGÍA CONTAMINADA</th>
+                                <th class="p-1.5">CIRUGÍA SUCIA</th>
+                                <th class="p-1.5">CIRUGÍA LIMPIA CON IMPLANTE</th>
+                                <th class="p-1.5 bg-amber-200">DÍAS PACIENTE</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${filasFactores}
+                            <tr class="bg-amber-100/80 font-black text-center">
+                                <td colspan="4" class="p-1.5 text-center">TOTAL</td>
+                                <td class="p-1.5">${sumGlob.vm}</td>
+                                <td class="p-1.5">${sumGlob.cvc}</td>
+                                <td class="p-1.5">${sumGlob.cu}</td>
+                                <td class="p-1.5">${sumGlob.qx}</td>
+                                <td class="p-1.5">${sumGlob.qxl}</td>
+                                <td class="p-1.5">${sumGlob.qxlc}</td>
+                                <td class="p-1.5">${sumGlob.qxc}</td>
+                                <td class="p-1.5">${sumGlob.qxs}</td>
+                                <td class="p-1.5">${sumGlob.qxi}</td>
+                                <td class="p-1.5 text-amber-950">${sumGlob.dp}</td>
+                            </tr>
+                            <tr class="bg-slate-50 text-[10px]">
+                                <td colspan="14" class="p-1.5 font-black uppercase">REPORTA: ${usuarioNombre} · PERSONAL EN TURNO / UVEH</td>
+                            </tr>
+                            <tr class="bg-white text-[10px]">
+                                <td colspan="14" class="p-1.5 font-bold">Elaborado por: ${usuarioNombre}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function renderizarDenominadores() {
+            const cont = document.getElementById('tarjeta-formato-denominadores');
+            if (cont) cont.innerHTML = construirHtmlFormatoDenominadores();
+            cargarValoresDiaEnFormulario();
+        }
+
+        function renderizarInformeNacional() {
+            const cont = document.getElementById('tarjeta-formato-concentrado');
+            if (cont) cont.innerHTML = construirHtmlFormatoConcentrado(false);
+        }
+
+        function guardarEgresosEdades() {
+            const mes = document.getElementById('denom-mes')?.value || fechaHoyISO.slice(0, 7);
+            const data = obtenerEgresosEdadesData();
+            if (!data[mes]) data[mes] = {};
+
+            document.querySelectorAll('.edad-inp').forEach(inp => {
+                const sId = inp.dataset.serv;
+                const eKey = inp.dataset.edad;
+                if (!data[mes][sId]) data[mes][sId] = {};
+                data[mes][sId][eKey] = Math.max(0, parseInt(inp.value || 0, 10));
+            });
+            guardarEgresosEdadesData(data);
+        }
+
+        function abrirFormatoImpresion(tipo) {
+            const cuerpo = document.getElementById('cuerpo-formato-oficial');
+            if (tipo === 'DENOMINADORES_MES') {
+                cuerpo.innerHTML = construirHtmlFormatoDenominadores();
+            } else {
+                cuerpo.innerHTML = construirHtmlFormatoConcentrado(true);
+            }
+            document.body.classList.add('modo-formato-oficial');
+            const visor = document.getElementById('visor-formato-oficial');
+            visor.classList.remove('hidden');
+            visor.classList.add('flex');
+        }
+
+        function cerrarFormatoImpresion() {
+            document.body.classList.remove('modo-formato-oficial');
+            const visor = document.getElementById('visor-formato-oficial');
+            visor.classList.add('hidden');
+            visor.classList.remove('flex');
+        }
+
+        function toggleVisibilidadReporteDiario() {
+            const mostrar = document.getElementById('chk-mostrar-reporte-diario').checked;
+            document.getElementById('panel-reporte-diario-uvech').classList.toggle('hidden', !mostrar);
+            const data = obtenerReporteDiarioData();
+            data.mostrar = mostrar;
+            localStorage.setItem(KEY_REPORTE_DIARIO, JSON.stringify(data));
+        }
+
+        function guardarReporteDiarioUVEH() {
+            const data = obtenerReporteDiarioData();
+            data.registros[fechaHoyISO] = {
+                pac: parseInt(document.getElementById('rd-pac').value || 0, 10),
+                higPerd: parseInt(document.getElementById('rd-hig-perd').value || 0, 10),
+                higReal: parseInt(document.getElementById('rd-hig-real').value || 0, 10),
+                aseoGen: parseInt(document.getElementById('rd-aseo-gen').value || 0, 10),
+                cvc: parseInt(document.getElementById('rd-cvc').value || 0, 10),
+                cvp: parseInt(document.getElementById('rd-cvp').value || 0, 10),
+                flebitis: parseInt(document.getElementById('rd-flebitis').value || 0, 10),
+                heridas: parseInt(document.getElementById('rd-heridas').value || 0, 10),
+                sondas: parseInt(document.getElementById('rd-sondas').value || 0, 10),
+                cultivos: parseInt(document.getElementById('rd-cultivos').value || 0, 10),
+                notas: document.getElementById('rd-notas').value.trim()
+            };
+            localStorage.setItem(KEY_REPORTE_DIARIO, JSON.stringify(data));
+            alert('Reporte diario UVEH guardado.');
+        }
+
+        function renderizarCensoUVEH() {
+            const repData = obtenerReporteDiarioData();
+            document.getElementById('chk-mostrar-reporte-diario').checked = repData.mostrar !== false;
+            document.getElementById('panel-reporte-diario-uvech').classList.toggle('hidden', repData.mostrar === false);
+
+            const hoyReg = repData.registros?.[fechaHoyISO];
+            if (hoyReg) {
+                document.getElementById('rd-pac').value = hoyReg.pac || 0;
+                document.getElementById('rd-hig-perd').value = hoyReg.higPerd || 0;
+                document.getElementById('rd-hig-real').value = hoyReg.higReal || 0;
+                document.getElementById('rd-aseo-gen').value = hoyReg.aseoGen || 0;
+                document.getElementById('rd-cvc').value = hoyReg.cvc || 0;
+                document.getElementById('rd-cvp').value = hoyReg.cvp || 0;
+                document.getElementById('rd-flebitis').value = hoyReg.flebitis || 0;
+                document.getElementById('rd-heridas').value = hoyReg.heridas || 0;
+                document.getElementById('rd-sondas').value = hoyReg.sondas || 0;
+                document.getElementById('rd-cultivos').value = hoyReg.cultivos || 0;
+                document.getElementById('rd-notas').value = hoyReg.notas || '';
+            }
+
+            const areas = obtenerAreasHospitalariasDinamicas();
+            const filas = [];
+            areas.forEach(a => {
+                Object.entries(a.pacientes || {}).forEach(([camaId, p]) => {
+                    if (p && p.nombre) {
+                        filas.push(`
+                            <tr>
+                                <td class="p-2 font-bold text-slate-800">${a.nombre} · ${camaId}</td>
+                                <td class="p-2 font-semibold">${p.expediente || 'S/E'}</td>
+                                <td class="p-2 font-black text-slate-900">${p.nombre}</td>
+                                <td class="p-2 text-slate-700">${p.diagnostico || p.motivo || 'Sin diagnóstico registrado'}</td>
+                                <td class="p-2 text-indigo-900 font-bold">${p.aislamiento || 'Estándar'}</td>
+                            </tr>
+                        `);
+                    }
+                });
+            });
+            document.getElementById('tabla-censo-uvech').innerHTML = filas.length
+                ? filas.join('')
+                : `<tr><td colspan="5" class="p-4 text-center text-slate-400">Sin pacientes registrados en el censo de áreas.</td></tr>`;
+        }
+
+        function alSeleccionarMicroorganismo(origen) {
+            const selMicro = document.getElementById(origen === 'form' ? 'epi-micro-select' : 'micro-select-germen');
+            const tipoIaas = origen === 'form' ? document.getElementById('epi-tipo-iaas').value : '';
+            let clave = selMicro.value;
+
+            if (!clave && tipoIaas === 'CLOSTRIDIOIDES') clave = 'C_DIFFICILE';
+
+            const regla = CATALOGO_REGLAS[clave];
+            const panel = document.getElementById(`panel-sugerencia-${origen}`);
+
+            if (!regla) {
+                panel.classList.add('hidden');
+                return;
+            }
+
+            if (origen === 'form') {
+                document.getElementById('epi-aislamiento').value = regla.aislamiento;
+                document.getElementById('sug-titulo-form').textContent = regla.nombre;
+                document.getElementById('sug-aislamiento-txt-form').textContent = regla.aislamientoNombre;
+                document.getElementById('sug-epp-txt-form').textContent = regla.epp;
+                document.getElementById('sug-atb-txt-form').textContent = regla.atb;
+            } else {
+                document.getElementById('micro-aislamiento').value = regla.aislamiento;
+                document.getElementById('sug-aislamiento-txt-modal').textContent = `${regla.aislamientoNombre} — ${regla.epp}`;
+                document.getElementById('sug-atb-txt-modal').textContent = `💊 PROA: ${regla.atb}`;
+            }
+            panel.classList.remove('hidden');
+        }
+
+        function cargarRadarEpidemiologico() {
+            const contenedor = document.getElementById('radar-epidemiologico');
+            if (!contenedor) return;
+            const areas = obtenerAreasHospitalariasDinamicas();
+            let cateteres = [];
+            try { cateteres = JSON.parse(localStorage.getItem(KEY_CATETERES) || '[]'); } catch {}
+
+            const tarjetas = [];
+
+            cateteres.filter(c => c.cultivoEnviado || c.motivoRetiro === 'SOSPECHA_BRC').forEach(c => {
+                tarjetas.push(`
+                    <div class="min-w-[250px] bg-rose-50 border border-rose-300 rounded-xl p-2.5 flex flex-col justify-between shrink-0">
+                        <div>
+                            <div class="flex justify-between items-center text-[10px] font-black text-rose-800 uppercase">
+                                <span>🚨 Alerta Clínica Catéteres</span>
+                                <span class="bg-rose-200 px-1.5 py-0.5 rounded">${c.tipo}</span>
+                            </div>
+                            <p class="font-bold text-slate-900 mt-1 truncate">${c.paciente}</p>
+                            <p class="text-[10px] text-rose-700 font-semibold">${c.expediente} · Punta enviada a cultivo</p>
+                        </div>
+                        <button type="button" onclick="precargarCaso('${c.paciente.replace(/'/g, "\\'")}', '${c.expediente}', '${c.servicio}', 'BRC', 'CONTACTO')"
+                            class="mt-2 w-full bg-rose-700 hover:bg-rose-800 text-white text-[10px] font-bold py-1 rounded-lg transition">
+                            + Iniciar Estudio BRC
+                        </button>
+                    </div>
+                `);
+            });
+
+            areas.forEach(area => {
+                Object.entries(area.pacientes || {}).forEach(([camaId, p]) => {
+                    if (p && p.nombre) {
+                        const aislPiso = (p.aislamiento || '').toUpperCase();
+                        const tieneAisl = aislPiso && aislPiso !== 'ESTÁNDAR' && aislPiso !== 'ESTANDAR';
+                        tarjetas.push(`
+                            <div class="min-w-[235px] ${tieneAisl ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200'} border rounded-xl p-2.5 flex flex-col justify-between shrink-0">
+                                <div>
+                                    <div class="flex justify-between items-center text-[10px] font-black text-indigo-700 uppercase">
+                                        <span>${area.nombre}</span>
+                                        <span class="bg-indigo-100 px-1.5 py-0.5 rounded">${camaId}</span>
+                                    </div>
+                                    <p class="font-bold text-slate-800 mt-1 truncate">${p.nombre}</p>
+                                    <p class="text-[10px] text-slate-500">Exp: ${p.expediente || 'S/E'} ${tieneAisl ? `· 🛡️ ${p.aislamiento}` : ''}</p>
+                                </div>
+                                <button type="button" onclick="precargarCaso('${p.nombre.replace(/'/g, "\\'")}', '${(p.expediente || 'S/E')} · ${camaId}', '${area.nombre}', 'SOLO_AISLAMIENTO', '${tieneAisl ? 'CONTACTO' : 'ESTANDAR'}')"
+                                    class="mt-2 w-full bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold py-1 rounded-lg transition">
+                                    + Notificar a UVEH
+                                </button>
+                            </div>
+                        `);
+                    }
+                });
+            });
+
+            if (tarjetas.length === 0) {
+                contenedor.innerHTML = `<div class="text-slate-400 italic py-2">Sin pacientes hospitalizados ni alertas pendientes en radar. Puedes registrar cualquier notificación manualmente abajo.</div>`;
+                return;
+            }
+            contenedor.innerHTML = tarjetas.join('');
+        }
+
+        function precargarCaso(nombre, expCama, area, tipoIaas, aislamiento) {
+            document.getElementById('epi-paciente').value = nombre;
+            document.getElementById('epi-expediente').value = expCama;
+            document.getElementById('epi-tipo-iaas').value = tipoIaas;
+            document.getElementById('epi-aislamiento').value = aislamiento;
+            const sel = document.getElementById('epi-servicio');
+            for (let opt of sel.options) {
+                if (area.toLowerCase().includes(opt.value.split(' ')[0].toLowerCase())) {
+                    sel.value = opt.value;
+                    break;
+                }
+            }
+            document.getElementById('epi-micro-select').focus();
+        }
+
+        function registrarCasoIAAS(e) {
+            e.preventDefault();
+            const claveMicro = document.getElementById('epi-micro-select').value;
+            const detalle = document.getElementById('epi-germen-detalle').value.trim();
+            const regla = CATALOGO_REGLAS[claveMicro];
+            const nombreGermen = regla
+                ? `${regla.nombre}${detalle ? ' · ' + detalle : ''}`
+                : (detalle || 'En estudio microbiológico');
+
+            const nuevo = {
+                id: 'UVEH-' + Date.now(),
+                paciente: document.getElementById('epi-paciente').value.trim(),
+                expediente: document.getElementById('epi-expediente').value.trim().toUpperCase(),
+                servicio: document.getElementById('epi-servicio').value,
+                fechaDeteccion: document.getElementById('epi-fecha').value,
+                tipoIAAS: document.getElementById('epi-tipo-iaas').value,
+                aislamiento: document.getElementById('epi-aislamiento').value,
+                cultivoEstado: document.getElementById('epi-cultivo-estado').value,
+                claveMicro,
+                germen: nombreGermen,
+                esquemaProa: regla ? regla.atb : '',
+                responsable: limpiarNombreOperativo(document.getElementById('epi-responsable').value) || usuarioNombre,
+                estado: 'ACTIVO',
+                fechaCierre: null
+            };
+
+            const lista = obtenerCasos();
+            lista.unshift(nuevo);
+            guardarCasos(lista);
+            e.target.reset();
+            document.getElementById('panel-sugerencia-form').classList.add('hidden');
+            document.getElementById('epi-fecha').value = fechaHoyISO;
+            document.getElementById('epi-responsable').value = usuarioNombre;
+        }
+
+        function abrirModalMicro(id) {
+            const c = obtenerCasos().find(x => x.id === id);
+            if (!c) return;
+            document.getElementById('micro-id').value = c.id;
+            document.getElementById('micro-estado').value = c.cultivoEstado === 'NO_TOMADO' ? 'PENDIENTE' : c.cultivoEstado;
+            document.getElementById('micro-aislamiento').value = c.aislamiento || 'ESTANDAR';
+            document.getElementById('micro-select-germen').value = c.claveMicro || '';
+            document.getElementById('micro-caso-estado').value = c.estado === 'ACTIVO' ? 'ACTIVO' : c.estado;
+            alSeleccionarMicroorganismo('modal');
+            document.getElementById('modal-micro').classList.remove('hidden');
+            document.getElementById('modal-micro').classList.add('flex');
+        }
+
+        function cerrarModalMicro() {
+            document.getElementById('modal-micro').classList.add('hidden');
+            document.getElementById('modal-micro').classList.remove('flex');
+        }
+
+        function guardarActualizacionMicro() {
+            const id = document.getElementById('micro-id').value;
+            const lista = obtenerCasos();
+            const idx = lista.findIndex(x => x.id === id);
+            if (idx !== -1) {
+                lista[idx].cultivoEstado = document.getElementById('micro-estado').value;
+                lista[idx].aislamiento = document.getElementById('micro-aislamiento').value;
+                const clave = document.getElementById('micro-select-germen').value;
+                if (clave && CATALOGO_REGLAS[clave]) {
+                    lista[idx].claveMicro = clave;
+                    lista[idx].germen = CATALOGO_REGLAS[clave].nombre;
+                    lista[idx].esquemaProa = CATALOGO_REGLAS[clave].atb;
+                }
+                const nuevoEstado = document.getElementById('micro-caso-estado').value;
+                lista[idx].estado = nuevoEstado;
+                if (nuevoEstado !== 'ACTIVO' && !lista[idx].fechaCierre) {
+                    lista[idx].fechaCierre = fechaHoyISO;
+                }
+                guardarCasos(lista);
+            }
+            cerrarModalMicro();
+        }
+
+        function setFiltro(f) {
+            filtroActual = f;
+            ['activos', 'aislamientos', 'cerrados'].forEach(k => {
+                const btn = document.getElementById(`btn-filtro-${k}`);
+                btn.className = (k.toUpperCase() === f)
+                    ? 'px-3 py-1 rounded-lg text-xs font-bold bg-amber-600 text-white'
+                    : 'px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
+            });
+            renderizarTodo();
+        }
+
+        function renderizarTodo() {
+            sincronizarHoySilenciosoTodasLasAreas();
+            poblarSelectoresAreasDinamicas();
+            const areas = obtenerAreasHospitalariasDinamicas();
+            const lista = obtenerCasos();
+            let activosIAAS = 0, brcConfirmadas = 0, aislamientos = 0, cultPend = 0, cultPos = 0, cerrados = 0;
+
+            lista.forEach(c => {
+                if (c.cultivoEstado === 'PENDIENTE') cultPend++;
+                if (c.cultivoEstado === 'POSITIVO') cultPos++;
+                if (c.tipoIAAS === 'BRC' && c.estado !== 'CERRADO_DESCARTADO') brcConfirmadas++;
+
+                if (c.estado === 'ACTIVO') {
+                    if (c.tipoIAAS !== 'SOLO_AISLAMIENTO') activosIAAS++;
+                    if (c.aislamiento !== 'ESTANDAR') aislamientos++;
+                } else {
+                    cerrados++;
+                }
+            });
+
+            const diasCVC = calcularDiasCVCGlobales();
+            const tasaBRC = diasCVC > 0 ? ((brcConfirmadas / diasCVC) * 1000).toFixed(1) : '0.0';
+
+            const mesActual = document.getElementById('denom-mes')?.value || fechaHoyISO.slice(0, 7);
+            const denomMes = obtenerDenominadoresData()?.[mesActual] || {};
+            let totalDiasPacienteMes = 0;
+            areas.forEach(s => {
+                Object.values(denomMes[s.id] || {}).forEach(d => {
+                    totalDiasPacienteMes += parseInt(d?.dp || 0, 10);
+                });
+            });
+
+            document.getElementById('kpi-iaas-activas').textContent = activosIAAS;
+            document.getElementById('kpi-tasa-brc').textContent = tasaBRC;
+            document.getElementById('kpi-sub-brc').textContent = `${brcConfirmadas} BRC · ${diasCVC} días-CVC`;
+            document.getElementById('kpi-aislamientos').textContent = aislamientos;
+            document.getElementById('kpi-cultivos').textContent = `${cultPend} / ${cultPos}`;
+            document.getElementById('kpi-dias-paciente-mes').textContent = totalDiasPacienteMes;
+            document.getElementById('kpi-sub-cerrados').textContent = `${cerrados} casos cerrados`;
+
+            const filtrados = lista.filter(c => {
+                if (filtroActual === 'ACTIVOS') return c.estado === 'ACTIVO';
+                if (filtroActual === 'AISLAMIENTOS') return c.estado === 'ACTIVO' && c.aislamiento !== 'ESTANDAR';
+                return c.estado !== 'ACTIVO';
+            });
+
+            const tbody = document.getElementById('tabla-epidemiologia');
+            if (filtrados.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400 font-semibold">No hay notificaciones epidemiológicas en esta vista.</td></tr>`;
+            } else {
+                tbody.innerHTML = filtrados.map(c => {
+                    const aisl = BADGES_AISLAMIENTO[c.aislamiento] || BADGES_AISLAMIENTO.ESTANDAR;
+                    const refFin = c.fechaCierre ? new Date(c.fechaCierre) : new Date();
+                    const diasVig = Math.max(1, Math.ceil((refFin - new Date(c.fechaDeteccion)) / (1000 * 60 * 60 * 24)));
+
+                    const badgeCultivo = c.cultivoEstado === 'POSITIVO'
+                        ? `<span class="bg-rose-100 text-rose-800 font-black px-2 py-0.5 rounded">🔴 Positivo</span>`
+                        : c.cultivoEstado === 'PENDIENTE'
+                            ? `<span class="bg-purple-100 text-purple-800 font-bold px-2 py-0.5 rounded">⏳ Pendiente</span>`
+                            : c.cultivoEstado === 'NEGATIVO'
+                                ? `<span class="bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded">🟢 Negativo</span>`
+                                : `<span class="text-slate-400">Sin muestra</span>`;
+
+                    const bloqueProa = c.esquemaProa
+                        ? `<p class="text-[10px] text-indigo-800 bg-indigo-50 border border-indigo-100 rounded px-1.5 py-0.5 mt-1 font-semibold">💊 ${c.esquemaProa}</p>`
+                        : '';
+
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="p-2.5">
+                                <p class="font-black text-slate-800">${c.paciente}</p>
+                                <p class="text-[10px] text-slate-500 font-bold">${c.expediente} · ${c.servicio}</p>
+                            </td>
+                            <td class="p-2.5">
+                                <span class="font-black text-slate-800">${ETIQUETAS_IAAS[c.tipoIAAS] || c.tipoIAAS}</span>
+                                <p class="text-[10px] text-slate-400">Detección: ${c.fechaDeteccion} · ${limpiarNombreOperativo(c.responsable)}</p>
+                            </td>
+                            <td class="p-2.5">
+                                <span class="px-2 py-0.5 rounded border text-[10px] font-black ${aisl.cls}">${aisl.txt}</span>
+                            </td>
+                            <td class="p-2.5 max-w-xs">
+                                ${badgeCultivo}
+                                <p class="text-[11px] font-semibold text-slate-700 mt-0.5">${c.germen}</p>
+                                ${bloqueProa}
+                            </td>
+                            <td class="p-2.5 text-center">
+                                <span class="inline-block bg-slate-100 border border-slate-200 text-slate-800 font-black px-2.5 py-1 rounded-lg">${diasVig} d</span>
+                            </td>
+                            <td class="p-2.5 text-center">
+                                <button onclick="abrirModalMicro('${c.id}')" class="bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold px-2.5 py-1 rounded">
+                                    🔬 Cultivo / Cerrar
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            renderizarObjetivosAreas();
+            renderizarDenominadores();
+            renderizarInformeNacional();
+            renderizarCensoUVEH();
+        }
+
+        function exportarReporteNacionalCSV() {
+            const mes = document.getElementById('denom-mes')?.value || fechaHoyISO.slice(0, 7);
+            const areas = obtenerAreasHospitalariasDinamicas();
+            const denomMes = obtenerDenominadoresData()?.[mes] || {};
+            const edadesMes = obtenerEgresosEdadesData()?.[mes] || {};
+
+            const headers = ['Mes', 'Servicio', 'Subservicio', 'DiasVentMecanica', 'DiasCVC', 'DiasCatUrinario', 'NumCirugias', 'CirugiaLimpia', 'CirugiaLimpCont', 'CirugiaContam', 'CirugiaSucia', 'CirugiaImplante', 'DiasPaciente', ...GRUPOS_EDAD.map(g => g.label)];
+            const rows = areas.map(s => {
+                const acc = { vm: 0, cvc: 0, cu: 0, qx: 0, qxl: 0, qxlc: 0, qxc: 0, qxs: 0, qxi: 0, dp: 0 };
+                Object.values(denomMes[s.id] || {}).forEach(d => {
+                    Object.keys(acc).forEach(k => { acc[k] += parseInt(d?.[k] || 0, 10); });
+                });
+                const eObj = edadesMes[s.id] || {};
+                const eVals = GRUPOS_EDAD.map(g => parseInt(eObj[g.k] || 0, 10));
+                return [mes, `"${s.servicio}"`, `"${s.subservicio}"`, acc.vm, acc.cvc, acc.cu, acc.qx, acc.qxl, acc.qxlc, acc.qxc, acc.qxs, acc.qxi, acc.dp, ...eVals].join(',');
+            });
+
+            const blob = new Blob([headers.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Informe_Nacional_UVEH_${instCodigo}_${mes}.csv`;
+            a.click();
+        }
+
+        cargarRadarEpidemiologico();
+        renderizarTodo();
+    </script>
+
+    <!-- SINCRONIZACIÓN EN TIEMPO REAL CON FIREBASE (MUVIELGEST) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAId47LBGxSwPOUcibhGNd3yvoq8ZdwvIs",
+            authDomain: "muvielgest.firebaseapp.com",
+            projectId: "muvielgest",
+            storageBucket: "muvielgest.firebasestorage.app",
+            messagingSenderId: "12277752970",
+            appId: "1:12277752970:web:c1d73d1398a3c3a73c3e87",
+            measurementId: "G-JHNT9GF7DF"
+        };
+
+        try {
+            const app = initializeApp(firebaseConfig);
+            const db = getFirestore(app);
+            const badge = document.getElementById('badge-nube');
+            const docIdDeLlave = (k) => k.replace(/[^a-zA-Z0-9_-]/g, "_");
+
+            function enlazarLlaveNube(llaveLocal, callbackAlRecibir) {
+                const ref = doc(db, "muviel_red_hospitalaria_v1", docIdDeLlave(llaveLocal));
+                let ignorarEco = false;
+
+                onSnapshot(ref, (snap) => {
+                    badge.textContent = "🟢 Red Activa · Sincronizado";
+                    badge.className = "text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-950 border border-emerald-600 text-emerald-300";
+                    if (snap.exists() && !ignorarEco) {
+                        const remoto = snap.data().payload;
+                        if (remoto && remoto !== localStorage.getItem(llaveLocal)) {
+                            localStorage.setItem(llaveLocal, remoto);
+                            callbackAlRecibir();
+                        }
+                    }
+                    ignorarEco = false;
+                });
+
+                const origSetItem = localStorage.setItem.bind(localStorage);
+                localStorage.setItem = function(k, v) {
+                    origSetItem(k, v);
+                    if (k === llaveLocal) {
+                        ignorarEco = true;
+                        setDoc(ref, { key: k, payload: v, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+                    }
+                };
+            }
+
+            enlazarLlaveNube(KEY_EPI, renderizarTodo);
+            enlazarLlaveNube(KEY_DENOM, renderizarTodo);
+            enlazarLlaveNube(KEY_EDADES, renderizarTodo);
+            enlazarLlaveNube(KEY_OBJETIVOS_AREAS, renderizarTodo);
+            enlazarLlaveNube(KEY_REPORTE_DIARIO, renderizarCensoUVEH);
+            enlazarLlaveNube(KEY_CATETERES, () => { cargarRadarEpidemiologico(); renderizarTodo(); });
+            enlazarLlaveNube(KEY_AREAS, () => { cargarRadarEpidemiologico(); renderizarTodo(); });
+            enlazarLlaveNube(KEY_MOVILIDAD, renderizarTodo);
+            enlazarLlaveNube(KEY_QX, renderizarTodo);
+        } catch (err) {
+            console.warn("Modo local sin red:", err);
+        }
+    </script>
+</body>
+</html>

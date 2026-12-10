@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUVIEL | Central de Mezclas Oncológicas y Quimioterapia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @media print {
+            body.modo-membrete > :not(#visor-impresion-membrete) { display: none !important; }
+            body:not(.modo-membrete) .no-print { display: none !important; }
+            body { background: white !important; }
+            #visor-impresion-membrete { position: static !important; display: block !important; background: white !important; padding: 0 !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- ENCABEZADO INSTITUCIONAL -->
+    <header class="bg-slate-900 text-white px-4 py-2.5 shadow-lg border-b border-purple-500/40 sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <a href="index.html" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-700 transition">
+                    ← Tablero Central
+                </a>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="bg-purple-600 text-white text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">NOM-249 · NOM-022 · ICC</span>
+                        <h1 class="text-sm md:text-base font-black tracking-tight">Central de Mezclas Oncológicas y Quimioterapia</h1>
+                    </div>
+                    <p id="subtitulo-institucion" class="text-[11px] text-slate-400 font-semibold">Cargando institución...</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <span id="badge-nube" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-amber-400">
+                    🟡 Conectando red...
+                </span>
+                <button onclick="abrirModalCatalogoEsquemas()" class="bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow transition">
+                    🧬 Esquemas
+                </button>
+                <button onclick="abrirModalProgramar()" class="bg-purple-600 hover:bg-purple-500 text-white text-xs font-black px-3.5 py-1.5 rounded-lg shadow transition">
+                    + Programar Paciente
+                </button>
+                <button onclick="exportarCSVGeneral()" class="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow transition">
+                    📊 Exportar CSV
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto p-3 md:p-4 space-y-4 flex-1 no-print">
+
+        <!-- BARRA COMPACTA DE RESUMEN OPERATIVO -->
+        <section class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            <div class="bg-white rounded-xl px-3 py-2.5 shadow-xs border border-slate-200 flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] font-extrabold text-slate-500 uppercase">Pacientes con Toma Hoy</p>
+                    <p id="kpi-pacientes" class="text-xl font-black text-slate-900">0</p>
+                </div>
+                <span class="text-lg">👥</span>
+            </div>
+            <div class="bg-white rounded-xl px-3 py-2.5 shadow-xs border border-purple-200 bg-purple-50/30 flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] font-extrabold text-purple-700 uppercase">Tomas Hoy / Aplicadas</p>
+                    <p id="kpi-mezclas" class="text-xl font-black text-purple-900">0 / 0</p>
+                </div>
+                <span class="text-lg">🧪</span>
+            </div>
+            <div class="bg-white rounded-xl px-3 py-2.5 shadow-xs border border-indigo-200 bg-indigo-50/30 flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] font-extrabold text-indigo-700 uppercase">Carga ICC Hoy</p>
+                    <p id="kpi-icc" class="text-xl font-black text-indigo-900">0.0</p>
+                </div>
+                <span class="text-lg">⚖️</span>
+            </div>
+            <div class="bg-white rounded-xl px-3 py-2.5 shadow-xs border border-amber-200 bg-amber-50/30 flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] font-extrabold text-amber-700 uppercase">Tomas con Desfase</p>
+                    <p id="kpi-alertas" class="text-xl font-black text-amber-700">0</p>
+                </div>
+                <span class="text-lg">⏰</span>
+            </div>
+            <div class="bg-white rounded-xl px-3 py-2.5 shadow-xs border border-emerald-200 bg-emerald-50/30 flex items-center justify-between col-span-2 sm:col-span-1">
+                <div>
+                    <p class="text-[10px] font-extrabold text-emerald-700 uppercase">Jornadas Completas</p>
+                    <p id="kpi-completos" class="text-xl font-black text-emerald-800">0</p>
+                </div>
+                <span class="text-lg">✅</span>
+            </div>
+        </section>
+
+        <!-- NAVEGACIÓN DE 3 VISTAS PRINCIPALES -->
+        <div class="bg-white rounded-xl p-1.5 shadow-xs border border-slate-200 flex flex-wrap gap-1.5">
+            <button onclick="cambiarPestana('PROGRAMACION')" id="tab-PROGRAMACION" class="flex-1 min-w-[160px] py-2 px-3 rounded-lg text-xs font-black bg-purple-700 text-white transition">
+                📋 1. Programación del Día (Tomas y Control Rápido)
+            </button>
+            <button onclick="cambiarPestana('BITACORA')" id="tab-BITACORA" class="flex-1 min-w-[160px] py-2 px-3 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                🧫 2. Bitácora Diaria de Cabina y Personal
+            </button>
+            <button onclick="cambiarPestana('PRODUCTIVIDAD')" id="tab-PRODUCTIVIDAD" class="flex-1 min-w-[160px] py-2 px-3 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                📈 3. Productividad, Cortes y Consumibles
+            </button>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- VISTA 1: PROGRAMACIÓN DEL DÍA (LISTA ULTRA COMPACTA EXPANDIBLE)       -->
+        <!-- ===================================================================== -->
+        <section id="vista-PROGRAMACION" class="space-y-3">
+            <div class="bg-white rounded-xl p-3 shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="date" id="filtro-fecha" onchange="renderizarTodo()" class="border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold bg-slate-50">
+                    <select id="filtro-turno" onchange="renderizarTodo()" class="border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold bg-white">
+                        <option value="TODOS">🕒 Agenda 24 Horas (Todos los turnos)</option>
+                        <option value="MATUTINO">☀️ Turno Matutino (07:00 - 14:00)</option>
+                        <option value="VESPERTINO">🌤️ Turno Vespertino (14:00 - 21:00)</option>
+                        <option value="NOCTURNO">🌙 Turno Nocturno (21:00 - 07:00)</option>
+                    </select>
+                    <select id="filtro-area" onchange="renderizarTodo()" class="border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold bg-white">
+                        <option value="TODAS">🏥 Todas las Áreas</option>
+                        <option value="SALA_AMBULATORIA">💺 Sala Ambulatoria (Sillones)</option>
+                        <option value="HOSPITALIZACION">🛏️ Hospitalización (Pisos / UCI)</option>
+                    </select>
+                </div>
+                <input type="text" id="filtro-busqueda" oninput="renderizarTodo()" placeholder="🔍 Buscar paciente, expediente o esquema..." class="border border-slate-300 rounded-lg px-3 py-1 text-xs w-full sm:w-64">
+            </div>
+
+            <div id="lista-pacientes-dia" class="space-y-2"></div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- VISTA 2: BITÁCORA DIARIA DE PREPARACIONES EN CABINA Y EXPOSICIÓN      -->
+        <!-- ===================================================================== -->
+        <section id="vista-BITACORA" class="hidden space-y-4">
+            <div class="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
+                <div class="p-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-black text-slate-800 uppercase">🧫 Bitácora Diaria de Preparaciones en Cabina de Flujo Laminar (NOM-249)</h2>
+                        <p class="text-[11px] text-slate-500">Tomas citotóxicas de la fecha seleccionada, procedencia, lotes, horas reales y cadena de custodia.</p>
+                    </div>
+                    <button onclick="window.print()" class="bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg">🖨️ Imprimir Bitácora</button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-[11px]">
+                        <thead>
+                            <tr class="bg-slate-800 text-white text-[10px] uppercase">
+                                <th class="p-2">H. Prep / H. Aplic</th>
+                                <th class="p-2">Paciente / Ubicación</th>
+                                <th class="p-2">Medicamento / Vía / Dosis</th>
+                                <th class="p-2">Origen / Lote / Cad</th>
+                                <th class="p-2">Dilución</th>
+                                <th class="p-2">Prepara / Verifica</th>
+                                <th class="p-2">Traslada / Recibe / Ministra</th>
+                                <th class="p-2">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-bitacora-cabina" class="divide-y divide-slate-200"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-xs border border-slate-200 p-4">
+                <h3 class="text-xs font-black text-slate-800 uppercase mb-2.5">👩‍⚕️ Relación de Personal, Tiempo de Exposición en Cabina y Ministraciones del Día</h3>
+                <div id="resumen-personal-dia" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 text-xs"></div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- VISTA 3: PRODUCTIVIDAD, CORTES POR PERIODO Y CRUCE MULTIVARIABLE       -->
+        <!-- ===================================================================== -->
+        <section id="vista-PRODUCTIVIDAD" class="hidden space-y-4">
+            <div class="bg-white rounded-xl p-3.5 shadow-xs border border-slate-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                    <div>
+                        <h2 class="text-sm font-black text-slate-800 uppercase">📈 Analítica de Productividad Oncológica y Consumibles</h2>
+                        <p class="text-[11px] text-slate-500">Filtra por periodo histórico y cruza variables por Área, Turno y Sexo. Incluye consumibles confirmados como utilizados.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-1">
+                        <button onclick="setPeriodo('DIA')" id="per-DIA" class="px-2.5 py-1 rounded text-[11px] font-bold bg-purple-700 text-white">Día</button>
+                        <button onclick="setPeriodo('SEMANA')" id="per-SEMANA" class="px-2.5 py-1 rounded text-[11px] font-bold bg-slate-100 text-slate-700">Semana</button>
+                        <button onclick="setPeriodo('QUINCENA')" id="per-QUINCENA" class="px-2.5 py-1 rounded text-[11px] font-bold bg-slate-100 text-slate-700">Quincena</button>
+                        <button onclick="setPeriodo('MES')" id="per-MES" class="px-2.5 py-1 rounded text-[11px] font-bold bg-slate-100 text-slate-700">Mes</button>
+                        <button onclick="setPeriodo('TRIMESTRE')" id="per-TRIMESTRE" class="px-2.5 py-1 rounded text-[11px] font-bold bg-slate-100 text-slate-700">Trimestre</button>
+                        <button onclick="setPeriodo('SEMESTRE')" id="per-SEMESTRE" class="px-2.5 py-1 rounded text-[11px] font-bold bg-slate-100 text-slate-700">Semestre</button>
+                        <button onclick="setPeriodo('ANUAL')" id="per-ANUAL" class="px-2.5 py-1 rounded text-[11px] font-bold bg-slate-100 text-slate-700">Anual</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Cruzar por Área</label>
+                        <select id="cruce-area" onchange="renderizarProductividad()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white">
+                            <option value="TODAS">Todas las Áreas</option>
+                            <option value="SALA_AMBULATORIA">Sala Ambulatoria</option>
+                            <option value="HOSPITALIZACION">Hospitalización</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Cruzar por Turno</label>
+                        <select id="cruce-turno" onchange="renderizarProductividad()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white">
+                            <option value="TODOS">Todos los Turnos</option>
+                            <option value="MATUTINO">Matutino</option>
+                            <option value="VESPERTINO">Vespertino</option>
+                            <option value="NOCTURNO">Nocturno</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Cruzar por Sexo</label>
+                        <select id="cruce-sexo" onchange="renderizarProductividad()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white">
+                            <option value="TODOS">Ambos Sexos (F / M)</option>
+                            <option value="F">Femenino (F)</option>
+                            <option value="M">Masculino (M)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white rounded-xl p-4 shadow-xs border border-slate-200 space-y-2.5">
+                    <h3 class="text-xs font-black text-slate-800 uppercase border-b pb-1.5">✅ Tratamientos y Tomas Administradas</h3>
+                    <div id="prod-resumen-tratamientos" class="space-y-2 text-xs"></div>
+                </div>
+
+                <div class="bg-white rounded-xl p-4 shadow-xs border border-slate-200 space-y-2.5">
+                    <h3 class="text-xs font-black text-slate-800 uppercase border-b pb-1.5">🏆 Fármacos Más Administrados (Mayor a Menor)</h3>
+                    <div id="prod-ranking-farmacos" class="space-y-1.5 text-xs max-h-72 overflow-y-auto"></div>
+                </div>
+
+                <div class="bg-white rounded-xl p-4 shadow-xs border border-slate-200 space-y-2.5">
+                    <h3 class="text-xs font-black text-slate-800 uppercase border-b pb-1.5">🧴 Consumibles Confirmados como Utilizados</h3>
+                    <div id="prod-consumibles" class="space-y-1.5 text-xs"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL 1: PROGRAMAR PACIENTE Y ESQUEMA (GENERA TOMAS PROGRAMADAS)          -->
+    <!-- ========================================================================= -->
+    <div id="modal-programar" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs hidden items-center justify-center z-50 p-3 overflow-y-auto no-print">
+        <div class="bg-white rounded-2xl max-w-3xl w-full p-5 shadow-2xl space-y-3.5 my-auto max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b pb-2.5">
+                <h3 class="text-sm font-black text-slate-900 uppercase">➕ Programar Paciente en Agenda Oncológica</h3>
+                <button onclick="cerrarModalProgramar()" class="text-slate-400 hover:text-slate-700 font-black text-base">✕</button>
+            </div>
+
+            <div id="radar-modal-pacientes" class="flex gap-2 overflow-x-auto pb-1.5 text-[11px]"></div>
+
+            <form id="form-programar-paciente" onsubmit="guardarProgramacionPaciente(event)" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                    <div class="sm:col-span-2">
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Paciente (Nombre Completo)</label>
+                        <input type="text" id="prog-paciente" required placeholder="Nombre del paciente" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Expediente</label>
+                        <input type="text" id="prog-expediente" required placeholder="EXP-0000" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold uppercase">
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Sexo</label>
+                            <select id="prog-sexo" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white">
+                                <option value="F">F</option>
+                                <option value="M">M</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Edad</label>
+                            <input type="number" id="prog-edad" placeholder="Años" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Área</label>
+                        <select id="prog-area" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white">
+                            <option value="SALA_AMBULATORIA">Sala Ambulatoria</option>
+                            <option value="HOSPITALIZACION">Hospitalización</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Sillón / Cama</label>
+                        <input type="text" id="prog-cama" required placeholder="Ej. SILLÓN-04" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold uppercase">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Peso (kg)</label>
+                        <input type="number" step="0.1" id="prog-peso" oninput="calcSCModal()" required placeholder="kg" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Talla (cm)</label>
+                        <input type="number" id="prog-talla" oninput="calcSCModal()" required placeholder="cm" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-indigo-700 uppercase mb-1">SC Mosteller</label>
+                        <input type="text" id="prog-sc" readonly value="0.00 m²" class="w-full border border-indigo-200 bg-indigo-50 text-indigo-900 rounded-lg px-2 py-1.5 text-xs font-black text-center">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 bg-purple-50/60 border border-purple-200 p-3 rounded-xl">
+                    <div class="sm:col-span-2">
+                        <label class="block text-[10px] font-extrabold text-purple-900 uppercase mb-1">Esquema Guardado / Plantilla</label>
+                        <select id="prog-plantilla" class="w-full border border-purple-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-purple-900 uppercase mb-1">Fecha Inicio</label>
+                        <input type="date" id="prog-fecha-inicio" required class="w-full border border-purple-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-purple-900 uppercase mb-1">Hora Inicio</label>
+                        <input type="time" id="prog-hora-inicio" value="08:30" required class="w-full border border-purple-300 rounded-lg px-2 py-1.5 text-xs font-black bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-purple-900 uppercase mb-1">Enjuague IV</label>
+                        <select id="prog-enjuague" class="w-full border border-purple-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white">
+                            <option value="15">15 min (100mL)</option>
+                            <option value="30">30 min (250mL)</option>
+                            <option value="0">0 min</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Acceso Vascular Validado</label>
+                        <select id="prog-via" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white">
+                            <option value="Catéter Puerto Implantable">Catéter Puerto Implantable</option>
+                            <option value="Catéter Venoso Central (CVC)">Catéter Venoso Central (CVC)</option>
+                            <option value="Catéter PICC">Catéter PICC</option>
+                            <option value="Vía Periférica Calibre Grueso">Vía Periférica Calibre Grueso</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Diagnóstico Oncológico / Ciclo</label>
+                        <input type="text" id="prog-dx" placeholder="Ej. Ca Mama · Ciclo 2" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Indicaciones Médicas Especiales del Tratamiento</label>
+                    <input type="text" id="prog-indicaciones" placeholder="Ej. Vigilar TA cada 15 min, tomar BH previa..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2 border-t">
+                    <button type="button" onclick="cerrarModalProgramar()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 text-slate-700">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-black bg-purple-700 hover:bg-purple-800 text-white shadow">
+                        ✓ Generar Tomas Programadas
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL 2: REGISTRO REAL DE JORNADA, HORAS EDITABLES Y CUSTODIA             -->
+    <!-- ========================================================================= -->
+    <div id="modal-custodia" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs hidden items-center justify-center z-50 p-3 overflow-y-auto no-print">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-2xl space-y-3 my-auto max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b pb-2">
+                <h3 id="custodia-titulo" class="text-sm font-black text-purple-950 uppercase">🔐 Corrección / Registro Detallado de Horas y Custodia</h3>
+                <button onclick="cerrarModalCustodia()" class="text-slate-400 hover:text-slate-700 font-black text-base">✕</button>
+            </div>
+            <input type="hidden" id="cust-trat-id">
+            <input type="hidden" id="cust-toma-idx">
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs">
+                <div>
+                    <label class="block text-[9px] font-extrabold text-slate-600 uppercase mb-1">Gramaje / Presentación</label>
+                    <input type="text" id="cust-gramaje" placeholder="Ej. 50 mg / 25 mL" class="w-full border border-slate-300 rounded px-2 py-1 text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-[9px] font-extrabold text-slate-600 uppercase mb-1">Origen</label>
+                    <select id="cust-origen" class="w-full border border-slate-300 rounded px-2 py-1 text-xs font-bold bg-white">
+                        <option value="Farmacia">🏥 Farmacia</option>
+                        <option value="Familiar">👨‍👩‍👧 Familiar</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[9px] font-extrabold text-slate-600 uppercase mb-1">Lote</label>
+                    <input type="text" id="cust-lote" placeholder="Lote vial" class="w-full border border-slate-300 rounded px-2 py-1 text-xs font-bold uppercase">
+                </div>
+                <div>
+                    <label class="block text-[9px] font-extrabold text-slate-600 uppercase mb-1">Caducidad</label>
+                    <input type="month" id="cust-caducidad" class="w-full border border-slate-300 rounded px-2 py-1 text-xs font-bold">
+                </div>
+            </div>
+
+            <div class="bg-purple-50/70 border border-purple-200 rounded-xl p-3 space-y-2.5">
+                <p class="text-[10px] font-black text-purple-950 uppercase">⏱️ Horas Reales por Etapa (Toca botón morado o escribe hora manual)</p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    <div class="bg-white p-2 rounded-lg border border-purple-200 flex items-center justify-between gap-2">
+                        <button type="button" onclick="marcarHoraEtapa('cust-h-recep')" class="bg-purple-700 hover:bg-purple-800 text-white font-black text-[11px] px-2.5 py-1.5 rounded-lg shrink-0">⏱️ Recepción</button>
+                        <input type="time" id="cust-h-recep" class="border border-slate-300 rounded px-2 py-1 text-xs font-mono font-bold w-full">
+                    </div>
+                    <div class="bg-white p-2 rounded-lg border border-purple-200 flex items-center justify-between gap-2">
+                        <button type="button" onclick="marcarHoraEtapa('cust-h-cabina')" class="bg-purple-700 hover:bg-purple-800 text-white font-black text-[11px] px-2.5 py-1.5 rounded-lg shrink-0">⏱️ Ingreso Cabina</button>
+                        <input type="time" id="cust-h-cabina" class="border border-slate-300 rounded px-2 py-1 text-xs font-mono font-bold w-full">
+                    </div>
+                    <div class="bg-white p-2 rounded-lg border border-purple-200 flex items-center justify-between gap-2">
+                        <button type="button" onclick="marcarHoraEtapa('cust-h-prep')" class="bg-purple-700 hover:bg-purple-800 text-white font-black text-[11px] px-2.5 py-1.5 rounded-lg shrink-0">⏱️ Preparación</button>
+                        <input type="time" id="cust-h-prep" class="border border-purple-300 rounded px-2 py-1 text-xs font-mono font-bold w-full">
+                    </div>
+                    <div class="bg-white p-2 rounded-lg border border-purple-200 flex items-center justify-between gap-2">
+                        <button type="button" onclick="marcarHoraEtapa('cust-h-trasl')" class="bg-purple-700 hover:bg-purple-800 text-white font-black text-[11px] px-2.5 py-1.5 rounded-lg shrink-0">⏱️ Entrega / Trasl.</button>
+                        <input type="time" id="cust-h-trasl" class="border border-slate-300 rounded px-2 py-1 text-xs font-mono font-bold w-full">
+                    </div>
+                    <div class="bg-white p-2 rounded-lg border border-purple-200 flex items-center justify-between gap-2">
+                        <button type="button" onclick="marcarHoraEtapa('cust-h-rec-area')" class="bg-purple-700 hover:bg-purple-800 text-white font-black text-[11px] px-2.5 py-1.5 rounded-lg shrink-0">⏱️ Recep. en Área</button>
+                        <input type="time" id="cust-h-rec-area" class="border border-slate-300 rounded px-2 py-1 text-xs font-mono font-bold w-full">
+                    </div>
+                    <div class="bg-white p-2 rounded-lg border border-purple-200 flex items-center justify-between gap-2">
+                        <button type="button" onclick="marcarHoraEtapa('cust-h-instal')" class="bg-purple-700 hover:bg-purple-800 text-white font-black text-[11px] px-2.5 py-1.5 rounded-lg shrink-0">⏱️ Instalación</button>
+                        <input type="time" id="cust-h-instal" class="border border-purple-300 rounded px-2 py-1 text-xs font-mono font-bold w-full">
+                    </div>
+                    <div class="bg-white p-2 rounded-lg border border-purple-300 flex items-center justify-between gap-2 sm:col-span-2">
+                        <button type="button" onclick="marcarHoraEtapa('cust-h-aplic')" class="bg-purple-800 hover:bg-purple-900 text-white font-black text-[11px] px-3 py-1.5 rounded-lg shrink-0">⏱️ Hora Ministración Real</button>
+                        <input type="time" id="cust-h-aplic" class="border border-purple-400 rounded px-2 py-1 text-xs font-mono font-bold w-full">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
+                    <div>
+                        <label class="block text-[9px] font-extrabold text-slate-600 uppercase mb-0.5">Minutos en Cabina (Exposición)</label>
+                        <input type="number" id="cust-min-cabina" value="15" class="w-full border border-slate-300 rounded px-2 py-1 text-xs font-bold bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-[9px] font-extrabold text-slate-600 uppercase mb-0.5">Dilución / Vehículo Real</label>
+                        <input type="text" id="cust-dilucion-real" placeholder="Ej. Sol. Salina 250 mL" class="w-full border border-slate-300 rounded px-2 py-1 text-xs font-semibold bg-white">
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-teal-50/70 border border-teal-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                    <p class="text-[10px] font-black text-teal-950 uppercase">🧴 Confirmación de Insumos / Soluciones IV Utilizados</p>
+                    <p class="text-[10px] text-teal-800">Confirma si la dilución, enjuague y set IV se emplearon efectivamente.</p>
+                </div>
+                <label class="flex items-center gap-2 bg-white border border-teal-300 px-3 py-1.5 rounded-lg cursor-pointer font-black text-teal-950">
+                    <input type="checkbox" id="cust-insumo-confirmado" class="w-4 h-4 text-teal-700 rounded">
+                    <span>✓ Insumos Utilizados</span>
+                </label>
+            </div>
+
+            <div class="space-y-2 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[9px] font-extrabold text-slate-600 uppercase">Quien Recibe Fármaco</label>
+                        <input type="text" id="cust-recibe-farmaco" list="lista-personal-hospital" placeholder="Nombre" class="w-full border border-slate-300 rounded-lg px-2 py-1 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[9px] font-extrabold text-purple-800 uppercase">Quien Prepara (Cabina)</label>
+                        <input type="text" id="cust-prepara" list="lista-personal-hospital" placeholder="Nombre" class="w-full border border-purple-300 rounded-lg px-2 py-1 text-xs font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-[9px] font-extrabold text-purple-800 uppercase">Quien Verifica</label>
+                        <input type="text" id="cust-verifica" list="lista-personal-hospital" placeholder="Nombre" class="w-full border border-purple-300 rounded-lg px-2 py-1 text-xs font-semibold">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[9px] font-extrabold text-slate-600 uppercase">Quien Traslada / Entrega</label>
+                        <input type="text" id="cust-traslada" list="lista-personal-hospital" placeholder="Nombre" class="w-full border border-slate-300 rounded-lg px-2 py-1 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[9px] font-extrabold text-slate-600 uppercase">Quien Recibe en Piso/Sala</label>
+                        <input type="text" id="cust-recibe-area" list="lista-personal-hospital" placeholder="Nombre" class="w-full border border-slate-300 rounded-lg px-2 py-1 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[9px] font-extrabold text-emerald-800 uppercase">Quien Ministra</label>
+                        <input type="text" id="cust-ministra" list="lista-personal-hospital" placeholder="Nombre" class="w-full border border-emerald-300 bg-emerald-50/40 rounded-lg px-2 py-1 text-xs font-bold">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    <div>
+                        <label class="block text-[9px] font-extrabold text-slate-600 uppercase">Observación / Motivo de Desfase</label>
+                        <select id="cust-obs-tipo" class="w-full border border-slate-300 rounded-lg px-2 py-2 text-xs font-bold">
+                            <option value="Sin eventualidad">✓ Sin eventualidad</option>
+                            <option value="Espera de resultados de laboratorio">🧪 Espera de resultados de laboratorio</option>
+                            <option value="Saturación en cabina / farmacia">🧫 Saturación en cabina / farmacia</option>
+                            <option value="Dificultad de acceso vascular">💉 Dificultad de acceso vascular</option>
+                            <option value="Reacción infusional">⚠️ Reacción infusional</option>
+                            <option value="Extravasación">🚨 Extravasación</option>
+                            <option value="Ajuste o suspensión médica">🛑 Ajuste o suspensión médica</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end">
+                        <label class="flex items-center gap-2 bg-emerald-100 border-2 border-emerald-400 px-3 py-2 rounded-xl w-full cursor-pointer">
+                            <input type="checkbox" id="cust-aplicado-chk" class="w-5 h-5 text-emerald-700 rounded">
+                            <span class="text-xs font-black text-emerald-950">✓ MARCAR TOMA APLICADA</span>
+                        </label>
+                    </div>
+                </div>
+                <input type="text" id="cust-obs-nota" placeholder="Nota adicional de seguimiento o desfase (opcional)..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+            </div>
+
+            <datalist id="lista-personal-hospital"></datalist>
+
+            <div class="flex flex-wrap justify-between gap-2 pt-2 border-t">
+                <button type="button" onclick="imprimirMembreteDesdeModal()" class="px-4 py-2 rounded-xl text-xs font-black bg-slate-800 hover:bg-slate-900 text-white">
+                    🏷️ Imprimir Membrete
+                </button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="cerrarModalCustodia()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 text-slate-700">Cancelar</button>
+                    <button type="button" onclick="guardarCustodiaFarmaco()" class="px-5 py-2 rounded-xl text-xs font-black bg-purple-700 text-white">Guardar Registro</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL 3: AGREGAR ÍTEM EXTRA AL TRATAMIENTO (PREMED / HIDRAT / CITOTÓXICO) -->
+    <!-- ========================================================================= -->
+    <div id="modal-farmaco-extra" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs hidden items-center justify-center z-50 p-3 no-print">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-3">
+            <h3 class="text-sm font-black text-slate-900 uppercase border-b pb-2">➕ Agregar Medicamento / Hidratación Extra</h3>
+            <input type="hidden" id="extra-trat-id">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Identificador</label>
+                    <select id="extra-tipo" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white">
+                        <option value="PREMEDICACION">💊 Premedicación</option>
+                        <option value="HIDRATACION">💧 Hidratación</option>
+                        <option value="CITOTOXICO" selected>☣️ Citotóxico</option>
+                    </select>
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Nombre del Medicamento / Solución</label>
+                    <input type="text" id="extra-nombre" required placeholder="Ej. Ondansetrón / NaCl 0.9% / Mesna" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Dosis</label>
+                    <input type="text" id="extra-dosis" placeholder="Ej. 8 mg / 500 mL" class="w-full border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Vía</label>
+                    <select id="extra-via" class="w-full border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold bg-white">
+                        <option value="IV">IV</option>
+                        <option value="VO">VO</option>
+                        <option value="SC">SC</option>
+                        <option value="IM">IM</option>
+                        <option value="IT">IT</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Duración (min)</label>
+                    <input type="number" id="extra-duracion" value="30" min="1" class="w-full border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold">
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Frecuencia</label>
+                    <select id="extra-frecuencia" class="w-full border border-slate-300 rounded-lg px-1.5 py-1 text-xs font-bold bg-white">
+                        <option value="UNICA">Única</option>
+                        <option value="CADA_8H">Cada 8h</option>
+                        <option value="CADA_12H">Cada 12h</option>
+                        <option value="CADA_24H">Cada 24h</option>
+                        <option value="CADA_48H">Cada 48h</option>
+                        <option value="CADA_72H">Cada 72h (3 días)</option>
+                        <option value="AL_TERMINO">Al término</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Días / Dosis</label>
+                    <input type="number" id="extra-dias" value="1" min="1" max="21" class="w-full border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Riesgo</label>
+                    <select id="extra-riesgo" class="w-full border border-slate-300 rounded-lg px-1.5 py-1 text-xs font-bold bg-white">
+                        <option value="ESTANDAR">Estándar</option>
+                        <option value="IRRITANTE">Irritante</option>
+                        <option value="VESICANTE">Vesicante</option>
+                        <option value="MONOCLONAL">Monoclonal</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Dilución / Vehículo</label>
+                    <input type="text" id="extra-solucion" value="NaCl 0.9% 250 mL" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Set Infusión IV</label>
+                    <select id="extra-set" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white">
+                        <option value="Set Normogotero Estándar">Set Normogotero Estándar</option>
+                        <option value="Set Fotosensible (Opaco)">Set Fotosensible (Opaco)</option>
+                        <option value="Set Libre PVC + Filtro 0.22 µm">Set Libre PVC + Filtro 0.22 µm</option>
+                        <option value="Bomba Elastomérica">Bomba Elastomérica</option>
+                        <option value="No aplica (VO / Bolo directo)">No aplica (VO / Bolo directo)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="cerrarModalExtra()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700">Cancelar</button>
+                <button type="button" onclick="guardarFarmacoExtra()" class="px-4 py-1.5 rounded-lg text-xs font-black bg-purple-700 text-white">Generar Tomas</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL 4: GESTOR UNIFICADO DE ESQUEMAS (PREMED + HIDRAT + CITOTÓXICO)      -->
+    <!-- ========================================================================= -->
+    <div id="modal-catalogo-esquemas" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs hidden items-center justify-center z-50 p-3 overflow-y-auto no-print">
+        <div class="bg-white rounded-2xl max-w-4xl w-full p-5 shadow-2xl space-y-3 my-auto max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b pb-2">
+                <h3 class="text-sm font-black text-indigo-950 uppercase">🧬 Crear o Editar Esquema Oncológico (Lista Unificada)</h3>
+                <button onclick="cerrarModalCatalogoEsquemas()" class="text-slate-400 hover:text-slate-700 font-black">✕</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-indigo-50/60 p-3 rounded-xl border border-indigo-200">
+                <div>
+                    <label class="block text-[10px] font-extrabold text-indigo-900 uppercase mb-1">Seleccionar Esquema a Editar</label>
+                    <select id="cat-esq-selector" onchange="cargarEsquemaEnEditor()" class="w-full border border-indigo-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white"></select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-indigo-900 uppercase mb-1">Nombre del Esquema</label>
+                    <input type="text" id="cat-esq-titulo" placeholder="Ej. Esquema FEC / Carbo-Taxol" class="w-full border border-indigo-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white">
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label class="text-[10px] font-extrabold text-slate-700 uppercase">Secuencia: Tipo · Medicamento · Dosis · Vía · Frecuencia · Duración (min) · Días/Dosis</label>
+                    <div class="flex gap-1.5">
+                        <button type="button" onclick="agregarFilaEditorItem({ tipo: 'PREMEDICACION' })" class="bg-sky-100 hover:bg-sky-200 text-sky-900 text-[10px] font-black px-2 py-1 rounded-lg">+ Premedicación</button>
+                        <button type="button" onclick="agregarFilaEditorItem({ tipo: 'HIDRATACION' })" class="bg-teal-100 hover:bg-teal-200 text-teal-900 text-[10px] font-black px-2 py-1 rounded-lg">+ Hidratación</button>
+                        <button type="button" onclick="agregarFilaEditorItem({ tipo: 'CITOTOXICO' })" class="bg-purple-100 hover:bg-purple-200 text-purple-900 text-[10px] font-black px-2 py-1 rounded-lg">+ Citotóxico</button>
+                    </div>
+                </div>
+                <div id="cat-esq-items-rows" class="space-y-2"></div>
+            </div>
+
+            <div class="flex justify-between gap-2 pt-2 border-t">
+                <button type="button" onclick="prepararNuevoEsquemaVacio()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800">
+                    + Nuevo Esquema en Blanco
+                </button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="cerrarModalCatalogoEsquemas()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 text-slate-700">Cerrar</button>
+                    <button type="button" onclick="guardarEsquemaEnCatalogo()" class="px-4 py-1.5 rounded-xl text-xs font-black bg-indigo-700 hover:bg-indigo-800 text-white">
+                        💾 Guardar Esquema
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL 5: AJUSTE INDIVIDUAL DEL ESQUEMA DEL PACIENTE (DOSIS / DÍAS / FREC) -->
+    <!-- ========================================================================= -->
+    <div id="modal-ajuste-paciente" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs hidden items-center justify-center z-50 p-3 overflow-y-auto no-print">
+        <div class="bg-white rounded-2xl max-w-4xl w-full p-5 shadow-2xl space-y-3 my-auto max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b pb-2">
+                <div>
+                    <h3 id="aj-pac-titulo" class="text-sm font-black text-indigo-950 uppercase">✏️ Ajuste Individual del Esquema del Paciente</h3>
+                    <p class="text-[10px] text-slate-500">Modifica dosis, días, frecuencia o duración solo para este paciente. Se conservan las tomas ya aplicadas y se recalculan las pendientes.</p>
+                </div>
+                <button onclick="cerrarModalAjustePaciente()" class="text-slate-400 hover:text-slate-700 font-black">✕</button>
+            </div>
+            <input type="hidden" id="aj-pac-trat-id">
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[10px] font-extrabold text-slate-700 uppercase">Fármacos / Hidratación del Ciclo: Tipo · Medicamento · Dosis · Vía · Frecuencia · Duración (min) · Días</span>
+                <div class="flex gap-1.5">
+                    <button type="button" onclick="agregarFilaAjustePaciente({ tipo: 'PREMEDICACION' })" class="bg-sky-100 hover:bg-sky-200 text-sky-900 text-[10px] font-black px-2 py-1 rounded-lg">+ Premedicación</button>
+                    <button type="button" onclick="agregarFilaAjustePaciente({ tipo: 'HIDRATACION' })" class="bg-teal-100 hover:bg-teal-200 text-teal-900 text-[10px] font-black px-2 py-1 rounded-lg">+ Hidratación</button>
+                    <button type="button" onclick="agregarFilaAjustePaciente({ tipo: 'CITOTOXICO' })" class="bg-purple-100 hover:bg-purple-200 text-purple-900 text-[10px] font-black px-2 py-1 rounded-lg">+ Citotóxico</button>
+                </div>
+            </div>
+
+            <div id="aj-pac-rows" class="space-y-2"></div>
+
+            <div>
+                <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Motivo / Justificación del Ajuste Individual</label>
+                <input type="text" id="aj-pac-motivo" placeholder="Ej. Ajuste de dosis por neutropenia / extensión a 3 días..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t">
+                <button type="button" onclick="cerrarModalAjustePaciente()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 text-slate-700">Cancelar</button>
+                <button type="button" onclick="guardarAjusteEsquemaPaciente()" class="px-5 py-2 rounded-xl text-xs font-black bg-indigo-700 hover:bg-indigo-800 text-white">
+                    ✓ Aplicar a Tomas Pendientes
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- VISOR DE IMPRESIÓN DIRECTA DE MEMBRETE POR MEDICAMENTO CITOTÓXICO        -->
+    <!-- ========================================================================= -->
+    <div id="visor-impresion-membrete" class="fixed inset-0 bg-slate-950/80 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+            <div id="membrete-contenido" class="border-2 border-slate-900 rounded-xl p-4 space-y-2 text-xs bg-white"></div>
+            <div class="flex justify-end gap-2 no-print">
+                <button type="button" onclick="cerrarMembrete()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-800">Cerrar</button>
+                <button type="button" onclick="imprimirMembreteAhora()" class="px-4 py-1.5 rounded-lg text-xs font-black bg-purple-700 text-white">🖨️ Imprimir Membrete</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const sesion = JSON.parse(sessionStorage.getItem('MUVIEL_SESION_ACTIVA_V1') || localStorage.getItem('MUVIEL_SESION_ACTIVA_V1') || sessionStorage.getItem('muviel_sesion_activa_v1') || localStorage.getItem('muviel_sesion_activa_v1') || 'null');
+        const instCodigo = sesion?.institucionCodigo || 'HOSP-01';
+        const instNombre = sesion?.institucionNombre || 'Hospital General MUVIEL';
+        const usuarioNombre = sesion?.nombre || '';
+
+        document.getElementById('subtitulo-institucion').textContent = `${instNombre} (${instCodigo}) · Control de Mezclas, Horarios Sugeridos vs. Reales y Membretes`;
+
+        const KEY_QUIMIO = `MUVIEL_INST_${instCodigo}_muviel_quimioterapia_v1`;
+        const KEY_ESQUEMAS = `MUVIEL_INST_${instCodigo}_muviel_esquemas_onco_v2`;
+        const KEY_AREAS = `MUVIEL_INST_${instCodigo}_muviel_areas_hospitalarias_v1`;
+        const KEY_CATETERES = `MUVIEL_INST_${instCodigo}_muviel_cateteres_v1`;
+        const KEY_PERSONAL = `MUVIEL_INST_${instCodigo}_muviel_personal_hospitalario_v1`;
+
+        const hoyISO = new Date().toISOString().slice(0, 10);
+        document.getElementById('filtro-fecha').value = hoyISO;
+
+        let expandidos = {};
+        let periodoProd = 'DIA';
+
+        const ETIQUETAS_TIPO = {
+            PREMEDICACION: { txt: '💊 Premedicación', cls: 'bg-sky-100 text-sky-900 border-sky-300' },
+            HIDRATACION: { txt: '💧 Hidratación', cls: 'bg-teal-100 text-teal-900 border-teal-300' },
+            CITOTOXICO: { txt: '☣️ Citotóxico', cls: 'bg-purple-100 text-purple-900 border-purple-300' }
+        };
+
+        const ETIQUETAS_FREQ = {
+            UNICA: 'Única',
+            CADA_8H: 'Cada 8h',
+            CADA_12H: 'Cada 12h',
+            CADA_24H: 'Cada 24h',
+            CADA_48H: 'Cada 48h',
+            CADA_72H: 'Cada 72h (3d)',
+            AL_TERMINO: 'Al término'
+        };
+
+        const ESQUEMAS_POR_DEFECTO = {
+            AC: {
+                titulo: 'Esquema AC (Doxorrubicina + Ciclofosfamida)',
+                items: [
+                    { tipo: 'PREMEDICACION', nombre: 'Ondansetrón + Dexametasona', dosis: '8 mg + 8 mg', via: 'IV', frecuencia: 'CADA_12H', duracionMin: 15, dias: 2, riesgo: 'ESTANDAR', solucion: 'NaCl 0.9% 100 mL', set: 'Set Normogotero Estándar', piezas: 1 },
+                    { tipo: 'HIDRATACION', nombre: 'Solución Salina 0.9% Pre-quimio', dosis: '250 mL', via: 'IV', frecuencia: 'UNICA', duracionMin: 30, dias: 1, riesgo: 'ESTANDAR', solucion: 'NaCl 0.9% 250 mL', set: 'Set Normogotero Estándar', piezas: 1 },
+                    { tipo: 'CITOTOXICO', nombre: 'Doxorrubicina', dosis: '60 mg/m²', via: 'IV', frecuencia: 'UNICA', duracionMin: 20, dias: 1, riesgo: 'VESICANTE', solucion: 'NaCl 0.9% 100 mL', set: 'Set Fotosensible (Opaco)', piezas: 2 },
+                    { tipo: 'CITOTOXICO', nombre: 'Ciclofosfamida', dosis: '600 mg/m²', via: 'IV', frecuencia: 'UNICA', duracionMin: 45, dias: 1, riesgo: 'ESTANDAR', solucion: 'NaCl 0.9% 250 mL', set: 'Set Normogotero Estándar', piezas: 2 }
+                ]
+            },
+            FOLFOX: {
+                titulo: 'Esquema FOLFOX4 (Oxaliplatino + Ác. Folínico + 5-FU)',
+                items: [
+                    { tipo: 'PREMEDICACION', nombre: 'Palonosetrón + Dexametasona', dosis: '0.25 mg + 8 mg', via: 'IV', frecuencia: 'CADA_24H', duracionMin: 15, dias: 2, riesgo: 'ESTANDAR', solucion: 'NaCl 0.9% 100 mL', set: 'Set Normogotero Estándar', piezas: 1 },
+                    { tipo: 'CITOTOXICO', nombre: 'Oxaliplatino', dosis: '85 mg/m²', via: 'IV', frecuencia: 'UNICA', duracionMin: 120, dias: 1, riesgo: 'IRRITANTE', solucion: 'Glucosada 5% 250 mL', set: 'Set Libre PVC + Filtro 0.22 µm', piezas: 2 },
+                    { tipo: 'CITOTOXICO', nombre: 'Ácido Folínico (Leucovorina)', dosis: '200 mg/m²', via: 'IV', frecuencia: 'CADA_24H', duracionMin: 60, dias: 2, riesgo: 'ESTANDAR', solucion: 'Glucosada 5% 250 mL', set: 'Set Normogotero Estándar', piezas: 2 },
+                    { tipo: 'CITOTOXICO', nombre: '5-Fluorouracilo (Bolo + Infusión)', dosis: '400 + 600 mg/m²', via: 'IV', frecuencia: 'CADA_24H', duracionMin: 30, dias: 2, riesgo: 'IRRITANTE', solucion: 'NaCl 0.9% 100 mL', set: 'Bomba Elastomérica', piezas: 3 }
+                ]
+            }
+        };
+
+        function marcarHoraEtapa(inputId) {
+            document.getElementById(inputId).value = new Date().toTimeString().slice(0, 5);
+        }
+
+        function obtenerCatalogoEsquemas() {
+            try {
+                const guardados = JSON.parse(localStorage.getItem(KEY_ESQUEMAS) || 'null');
+                if (guardados && Object.keys(guardados).length > 0) return guardados;
+            } catch {}
+            localStorage.setItem(KEY_ESQUEMAS, JSON.stringify(ESQUEMAS_POR_DEFECTO));
+            return JSON.parse(JSON.stringify(ESQUEMAS_POR_DEFECTO));
+        }
+
+        function poblarSelectPlantillas() {
+            const cat = obtenerCatalogoEsquemas();
+            document.getElementById('prog-plantilla').innerHTML = Object.entries(cat).map(([k, v]) => `<option value="${k}">${v.titulo}</option>`).join('');
+        }
+
+        function sumarMinutosFechaHora(fechaISO, horaHHMM, minutosAgregar) {
+            const [y, mo, d] = fechaISO.split('-').map(Number);
+            const [h, mi] = (horaHHMM || '08:00').split(':').map(Number);
+            const dt = new Date(y, mo - 1, d, h, mi + minutosAgregar);
+            const fRes = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+            const hRes = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+            return { fecha: fRes, hora: hRes };
+        }
+
+        function diferenciaMinutos(horaSug, horaReal) {
+            if (!horaSug || !horaReal) return null;
+            const [hs, ms] = horaSug.split(':').map(Number);
+            const [hr, mr] = horaReal.split(':').map(Number);
+            return (hr * 60 + mr) - (hs * 60 + ms);
+        }
+
+        function determinarTurnoPorHora(horaHHMM) {
+            const h = parseInt((horaHHMM || '08:00').split(':')[0], 10);
+            if (h >= 7 && h < 14) return 'MATUTINO';
+            if (h >= 14 && h < 21) return 'VESPERTINO';
+            return 'NOCTURNO';
+        }
+
+        function generarTomasDesdeItems(items, fechaInicio, horaInicio, enjuagueMin) {
+            const ordenPrioridad = { PREMEDICACION: 1, HIDRATACION: 2, CITOTOXICO: 3 };
+            const ordenados = [...items].sort((a, b) => {
+                if (a.frecuencia === 'AL_TERMINO' && b.frecuencia !== 'AL_TERMINO') return 1;
+                if (b.frecuencia === 'AL_TERMINO' && a.frecuencia !== 'AL_TERMINO') return -1;
+                return (ordenPrioridad[a.tipo] || 3) - (ordenPrioridad[b.tipo] || 3);
+            });
+
+            const tomas = [];
+            let cursorMin = 0;
+
+            ordenados.forEach((it, idxItem) => {
+                const dur = parseInt(it.duracionMin || 30, 10);
+                const dias = Math.max(1, parseInt(it.dias || 1, 10));
+                const freq = it.frecuencia || 'UNICA';
+                const iccMap = { VESICANTE: 3.0, IRRITANTE: 2.0, MONOCLONAL: 2.0, ESTANDAR: it.tipo === 'CITOTOXICO' ? 1.5 : 0 };
+
+                const offsets = [];
+                if (freq === 'UNICA' || freq === 'AL_TERMINO') {
+                    offsets.push(cursorMin);
+                } else {
+                    const intervaloHrs = { CADA_8H: 8, CADA_12H: 12, CADA_24H: 24, CADA_48H: 48, CADA_72H: 72 }[freq] || 24;
+                    const numTomas = Math.max(1, Math.floor((dias * 24) / intervaloHrs));
+                    for (let k = 0; k < numTomas; k++) offsets.push(cursorMin + k * intervaloHrs * 60);
+                }
+
+                offsets.forEach((offMin, k) => {
+                    const fhAplic = sumarMinutosFechaHora(fechaInicio, horaInicio, offMin);
+                    const fhTrasl = sumarMinutosFechaHora(fechaInicio, horaInicio, offMin - 20);
+                    const fhPrep = sumarMinutosFechaHora(fechaInicio, horaInicio, offMin - 60);
+
+                    tomas.push({
+                        id: `TOMA-${Date.now()}-${idxItem}-${k}-${Math.random().toString(36).slice(2, 5)}`,
+                        tipo: it.tipo || 'CITOTOXICO',
+                        nombre: it.nombre,
+                        gramaje: it.gramaje || '',
+                        dosis: it.dosis || 'Según protocolo',
+                        via: it.via || 'IV',
+                        frecuencia: freq,
+                        duracionMin: dur,
+                        dias: dias,
+                        offsetMin: offMin,
+                        tomaNum: `${k + 1}/${offsets.length}`,
+                        riesgo: it.riesgo || 'ESTANDAR',
+                        icc: iccMap[it.riesgo] ?? (it.tipo === 'CITOTOXICO' ? 1.5 : 0),
+                        piezas: parseInt(it.piezas || 1, 10),
+                        solucion: it.solucion || 'NaCl 0.9% 250 mL',
+                        dilucionReal: it.solucion || 'NaCl 0.9% 250 mL',
+                        set: it.set || 'Set Normogotero Estándar',
+                        fechaProg: fhAplic.fecha,
+                        turno: determinarTurnoPorHora(fhAplic.hora),
+                        sugPrep: fhPrep.hora,
+                        sugTrasl: fhTrasl.hora,
+                        sugAplic: fhAplic.hora,
+                        origen: 'Farmacia',
+                        lote: '',
+                        caducidad: '',
+                        horaRecepcion: '',
+                        horaIngresoCabina: '',
+                        horaPreparacion: '',
+                        horaTraslado: '',
+                        horaRecepcionArea: '',
+                        horaInstalacion: '',
+                        horaAplicacion: '',
+                        minCabina: it.tipo === 'CITOTOXICO' ? 15 : 0,
+                        recibeFarmaco: '',
+                        prepara: '',
+                        verifica: '',
+                        traslada: '',
+                        recibeArea: '',
+                        ministra: '',
+                        aplicado: false,
+                        insumoConfirmado: false,
+                        observacion: 'Sin eventualidad',
+                        notaObs: ''
+                    });
+                });
+
+                cursorMin += dur + (it.tipo === 'CITOTOXICO' ? enjuagueMin : 5);
+            });
+
+            return tomas.sort((a, b) => `${a.fechaProg} ${a.sugAplic}`.localeCompare(`${b.fechaProg} ${b.sugAplic}`));
+        }
+
+        // AJUSTE DE HORARIO DEL TRATAMIENTO (RECALCULA TODOS LOS HORARIOS SUGERIDOS)
+        function recalcularHorarioTratamiento(tratId) {
+            const inputHora = document.getElementById(`ajuste-hora-${tratId}`);
+            if (!inputHora || !inputHora.value) return;
+            const nuevaHora = inputHora.value;
+
+            const lista = obtenerTratamientos();
+            const t = lista.find(x => x.id === tratId);
+            if (!t) return;
+
+            t.horaInicio = nuevaHora;
+            let cursorMin = 0;
+            const enj = parseInt(t.enjuagueMin || 15, 10);
+
+            (t.tomas || []).forEach((f) => {
+                const off = typeof f.offsetMin === 'number' ? f.offsetMin : cursorMin;
+                const fhAplic = sumarMinutosFechaHora(t.fechaInicio, nuevaHora, off);
+                const fhTrasl = sumarMinutosFechaHora(t.fechaInicio, nuevaHora, off - 20);
+                const fhPrep = sumarMinutosFechaHora(t.fechaInicio, nuevaHora, off - 60);
+                f.sugPrep = fhPrep.hora;
+                f.sugTrasl = fhTrasl.hora;
+                f.sugAplic = fhAplic.hora;
+                f.turno = determinarTurnoPorHora(fhAplic.hora);
+                cursorMin += (parseInt(f.duracionMin || 30, 10) + (f.tipo === 'CITOTOXICO' ? enj : 5));
+            });
+
+            guardarTratamientos(lista);
+        }
+
+        // AJUSTE INDIVIDUAL DEL ESQUEMA DE UN PACIENTE (CONSERVA TOMAS APLICADAS)
+        function abrirModalAjustePaciente(tratId) {
+            const t = obtenerTratamientos().find(x => x.id === tratId);
+            if (!t) return;
+
+            document.getElementById('aj-pac-trat-id').value = tratId;
+            document.getElementById('aj-pac-titulo').textContent = `✏️ Ajuste Individual · ${t.paciente} (${t.esquemaTitulo})`;
+            document.getElementById('aj-pac-motivo').value = t.motivoAjuste || '';
+
+            const cont = document.getElementById('aj-pac-rows');
+            cont.innerHTML = '';
+
+            // Extraer items base actuales desde sus tomas o esquema
+            const baseItems = t.itemsConfig || [];
+            if (baseItems.length > 0) {
+                baseItems.forEach(it => agregarFilaAjustePaciente(it));
+            } else {
+                const vistos = new Map();
+                (t.tomas || []).forEach(f => {
+                    const key = `${f.tipo}|${f.nombre}|${f.frecuencia}`;
+                    if (!vistos.has(key)) {
+                        vistos.set(key, {
+                            tipo: f.tipo,
+                            nombre: f.nombre,
+                            dosis: f.dosis,
+                            via: f.via,
+                            frecuencia: f.frecuencia,
+                            duracionMin: f.duracionMin || 30,
+                            dias: f.dias || 1,
+                            riesgo: f.riesgo || 'ESTANDAR',
+                            solucion: f.solucion || 'NaCl 0.9% 250 mL',
+                            set: f.set || 'Set Normogotero Estándar',
+                            piezas: f.piezas || 1
+                        });
+                    }
+                });
+                vistos.forEach(it => agregarFilaAjustePaciente(it));
+            }
+
+            document.getElementById('modal-ajuste-paciente').classList.remove('hidden');
+            document.getElementById('modal-ajuste-paciente').classList.add('flex');
+        }
+
+        function cerrarModalAjustePaciente() {
+            document.getElementById('modal-ajuste-paciente').classList.add('hidden');
+            document.getElementById('modal-ajuste-paciente').classList.remove('flex');
+        }
+
+        function agregarFilaAjustePaciente(it = {}) {
+            const cont = document.getElementById('aj-pac-rows');
+            const div = document.createElement('div');
+            div.className = 'grid grid-cols-2 sm:grid-cols-8 gap-1.5 bg-slate-50 p-2 rounded-lg border border-slate-200 items-center text-xs';
+            div.innerHTML = `
+                <select class="aj-tipo border border-slate-300 rounded px-1.5 py-1 text-[10px] font-black bg-white">
+                    <option value="PREMEDICACION" ${it.tipo === 'PREMEDICACION' ? 'selected' : ''}>Premedicación</option>
+                    <option value="HIDRATACION" ${it.tipo === 'HIDRATACION' ? 'selected' : ''}>Hidratación</option>
+                    <option value="CITOTOXICO" ${(it.tipo || 'CITOTOXICO') === 'CITOTOXICO' ? 'selected' : ''}>Citotóxico</option>
+                </select>
+                <input type="text" placeholder="Medicamento" value="${it.nombre || ''}" class="aj-nombre border border-slate-300 rounded px-2 py-1 text-xs font-bold sm:col-span-2">
+                <input type="text" placeholder="Dosis" value="${it.dosis || ''}" class="aj-dosis border border-slate-300 rounded px-2 py-1 text-xs font-bold">
+                <select class="aj-via border border-slate-300 rounded px-1 py-1 text-[10px] font-bold bg-white">
+                    ${['IV', 'VO', 'SC', 'IM', 'IT'].map(v => `<option value="${v}" ${(it.via || 'IV') === v ? 'selected' : ''}>${v}</option>`).join('')}
+                </select>
+                <select class="aj-freq border border-slate-300 rounded px-1 py-1 text-[10px] font-bold bg-white">
+                    ${Object.entries(ETIQUETAS_FREQ).map(([fk, fv]) => `<option value="${fk}" ${(it.frecuencia || 'UNICA') === fk ? 'selected' : ''}>${fv}</option>`).join('')}
+                </select>
+                <input type="number" placeholder="Min" title="Duración en minutos" value="${it.duracionMin || 30}" class="aj-dur border border-slate-300 rounded px-1.5 py-1 text-xs font-bold">
+                <div class="flex gap-1">
+                    <input type="number" placeholder="Días" title="Días" value="${it.dias || 1}" min="1" class="aj-dias border border-slate-300 rounded px-1.5 py-1 text-xs font-bold w-full">
+                    <button type="button" onclick="this.parentElement.parentElement.remove()" class="text-rose-600 font-black px-1">✕</button>
+                </div>
+            `;
+            cont.appendChild(div);
+        }
+
+        function guardarAjusteEsquemaPaciente() {
+            const tratId = document.getElementById('aj-pac-trat-id').value;
+            const lista = obtenerTratamientos();
+            const t = lista.find(x => x.id === tratId);
+            if (!t) return;
+
+            const nuevosItems = [];
+            document.querySelectorAll('#aj-pac-rows > div').forEach(row => {
+                const nombre = row.querySelector('.aj-nombre').value.trim();
+                if (!nombre) return;
+                const tipo = row.querySelector('.aj-tipo').value;
+                nuevosItems.push({
+                    tipo,
+                    nombre,
+                    dosis: row.querySelector('.aj-dosis').value.trim() || 'Dosis ajustada',
+                    via: row.querySelector('.aj-via').value,
+                    frecuencia: row.querySelector('.aj-freq').value,
+                    duracionMin: parseInt(row.querySelector('.aj-dur').value || 30, 10),
+                    dias: parseInt(row.querySelector('.aj-dias').value || 1, 10),
+                    riesgo: tipo === 'CITOTOXICO' ? 'IRRITANTE' : 'ESTANDAR',
+                    solucion: tipo === 'HIDRATACION' ? 'NaCl 0.9% 500 mL' : 'NaCl 0.9% 250 mL',
+                    set: 'Set Normogotero Estándar',
+                    piezas: 1
+                });
+            });
+
+            if (nuevosItems.length === 0) return alert('Conserva al menos un ítem en el esquema del paciente.');
+
+            const tomasAplicadas = (t.tomas || []).filter(f => f.aplicado);
+            const tomasRecalculadas = generarTomasDesdeItems(nuevosItems, t.fechaInicio || hoyISO, t.horaInicio || '08:30', t.enjuagueMin || 15);
+
+            // Evitar duplicar tomas ya aplicadas en el mismo horario/fármaco
+            const tomasPendientesLimpias = tomasRecalculadas.filter(np => {
+                return !tomasAplicadas.some(ap => ap.nombre === np.nombre && ap.fechaProg === np.fechaProg && ap.sugAplic === np.sugAplic);
+            });
+
+            t.itemsConfig = nuevosItems;
+            t.motivoAjuste = document.getElementById('aj-pac-motivo').value.trim();
+            t.tomas = [...tomasAplicadas, ...tomasPendientesLimpias].sort((a, b) => `${a.fechaProg} ${a.sugAplic}`.localeCompare(`${b.fechaProg} ${b.sugAplic}`));
+
+            guardarTratamientos(lista);
+            cerrarModalAjustePaciente();
+        }
+
+        // CAPTURA RÁPIDA DE TIEMPO EN LA FILA DE CADA FÁRMACO (BOTONES MORADOS EXTERNOS)
+        function capturarTiempoFila(tratId, tomaId, campoHora) {
+            const lista = obtenerTratamientos();
+            const t = lista.find(x => x.id === tratId);
+            const f = t ? (t.tomas || []).find(x => x.id === tomaId) : null;
+            if (!f) return;
+
+            const ahoraHM = new Date().toTimeString().slice(0, 5);
+            f[campoHora] = ahoraHM;
+
+            if (usuarioNombre) {
+                if (campoHora === 'horaRecepcion' && !f.recibeFarmaco) f.recibeFarmaco = usuarioNombre;
+                if ((campoHora === 'horaIngresoCabina' || campoHora === 'horaPreparacion') && !f.prepara) f.prepara = usuarioNombre;
+                if (campoHora === 'horaTraslado' && !f.traslada) f.traslada = usuarioNombre;
+                if (campoHora === 'horaRecepcionArea' && !f.recibeArea) f.recibeArea = usuarioNombre;
+                if ((campoHora === 'horaInstalacion' || campoHora === 'horaAplicacion') && !f.ministra) f.ministra = usuarioNombre;
+            }
+            if (campoHora === 'horaAplicacion') {
+                f.aplicado = true;
+                f.insumoConfirmado = true;
+            }
+            guardarTratamientos(lista);
+        }
+
+        function obtenerTratamientos() {
+            try { return JSON.parse(localStorage.getItem(KEY_QUIMIO) || '[]'); }
+            catch { return []; }
+        }
+
+        function guardarTratamientos(lista) {
+            localStorage.setItem(KEY_QUIMIO, JSON.stringify(lista));
+            renderizarTodo();
+        }
+
+        function cargarDatalistPersonal() {
+            let personal = [];
+            try { personal = JSON.parse(localStorage.getItem(KEY_PERSONAL) || '[]'); } catch {}
+            document.getElementById('lista-personal-hospital').innerHTML = personal.map(p => `<option value="${p.nombre} (${p.categoria || 'Enf.'})">`).join('');
+        }
+
+        function abrirModalProgramar() {
+            poblarSelectPlantillas();
+            cargarDatalistPersonal();
+            document.getElementById('prog-fecha-inicio').value = document.getElementById('filtro-fecha').value || hoyISO;
+
+            const radar = document.getElementById('radar-modal-pacientes');
+            let areas = [], cateteres = [];
+            try { areas = JSON.parse(localStorage.getItem(KEY_AREAS) || '[]'); } catch {}
+            try { cateteres = JSON.parse(localStorage.getItem(KEY_CATETERES) || '[]'); } catch {}
+
+            const chips = [];
+            cateteres.filter(c => c.estado === 'ACTIVO' && ['PUERTO', 'CVC', 'PICC'].includes(c.tipo)).forEach(c => {
+                chips.push(`<button type="button" onclick="precargarModal('${c.paciente.replace(/'/g, "\\'")}', '${c.expediente}', 'SALA_AMBULATORIA', '${c.tipo}')" class="shrink-0 bg-purple-100 hover:bg-purple-200 text-purple-900 px-2.5 py-1 rounded-lg font-bold border border-purple-300">💉 ${c.paciente} (${c.tipo})</button>`);
+            });
+            areas.forEach(a => {
+                Object.entries(a.pacientes || {}).forEach(([cama, p]) => {
+                    if (p && p.nombre) {
+                        chips.push(`<button type="button" onclick="precargarModal('${p.nombre.replace(/'/g, "\\'")}', '${p.expediente || 'S/E'}', 'HOSPITALIZACION', '${a.nombre} ${cama}')" class="shrink-0 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 px-2.5 py-1 rounded-lg font-bold border border-indigo-200">🛏️ ${p.nombre} (${cama})</button>`);
+                    }
+                });
+            });
+            radar.innerHTML = chips.length ? `<span class="text-[10px] font-black text-slate-400 self-center shrink-0">Cargar rápido:</span>` + chips.join('') : '';
+
+            document.getElementById('modal-programar').classList.remove('hidden');
+            document.getElementById('modal-programar').classList.add('flex');
+        }
+
+        function cerrarModalProgramar() {
+            document.getElementById('modal-programar').classList.add('hidden');
+            document.getElementById('modal-programar').classList.remove('flex');
+        }
+
+        function precargarModal(nombre, exp, area, camaVia) {
+            document.getElementById('prog-paciente').value = nombre;
+            document.getElementById('prog-expediente').value = exp;
+            document.getElementById('prog-area').value = area;
+            document.getElementById('prog-cama').value = camaVia;
+        }
+
+        function calcSCModal() {
+            const p = parseFloat(document.getElementById('prog-peso').value) || 0;
+            const t = parseFloat(document.getElementById('prog-talla').value) || 0;
+            document.getElementById('prog-sc').value = (p > 0 && t > 0) ? `${Math.sqrt((p * t) / 3600).toFixed(2)} m²` : '0.00 m²';
+        }
+
+        function guardarProgramacionPaciente(e) {
+            e.preventDefault();
+            const cat = obtenerCatalogoEsquemas();
+            const clavePlantilla = document.getElementById('prog-plantilla').value;
+            const plantilla = JSON.parse(JSON.stringify(cat[clavePlantilla] || Object.values(cat)[0]));
+            const fechaInicio = document.getElementById('prog-fecha-inicio').value || hoyISO;
+            const horaInicio = document.getElementById('prog-hora-inicio').value || '08:30';
+            const enjuagueMin = parseInt(document.getElementById('prog-enjuague').value, 10);
+
+            const tomas = generarTomasDesdeItems(plantilla.items || [], fechaInicio, horaInicio, enjuagueMin);
+
+            const nuevo = {
+                id: 'TRAT-' + Date.now(),
+                fechaInicio,
+                paciente: document.getElementById('prog-paciente').value.trim(),
+                expediente: document.getElementById('prog-expediente').value.trim().toUpperCase(),
+                sexo: document.getElementById('prog-sexo').value,
+                edad: document.getElementById('prog-edad').value || '--',
+                area: document.getElementById('prog-area').value,
+                cama: document.getElementById('prog-cama').value.trim().toUpperCase(),
+                peso: document.getElementById('prog-peso').value,
+                talla: document.getElementById('prog-talla').value,
+                sc: document.getElementById('prog-sc').value,
+                esquemaTitulo: plantilla.titulo,
+                itemsConfig: plantilla.items || [],
+                dx: document.getElementById('prog-dx').value.trim() || 'Protocolo Oncológico',
+                via: document.getElementById('prog-via').value,
+                indicaciones: document.getElementById('prog-indicaciones').value.trim() || 'Sin indicaciones adicionales.',
+                horaInicio,
+                enjuagueMin,
+                tomas
+            };
+
+            const lista = obtenerTratamientos();
+            lista.push(nuevo);
+            expandidos[nuevo.id] = true;
+            guardarTratamientos(lista);
+            cerrarModalProgramar();
+            e.target.reset();
+        }
+
+        function toggleExpandir(id) {
+            expandidos[id] = !expandidos[id];
+            renderizarTodo();
+        }
+
+        function toggleCheckRapidoToma(tratId, tomaId) {
+            const lista = obtenerTratamientos();
+            const t = lista.find(x => x.id === tratId);
+            if (!t) return;
+            const toma = (t.tomas || []).find(x => x.id === tomaId);
+            if (!toma) return;
+            toma.aplicado = !toma.aplicado;
+            if (toma.aplicado) {
+                toma.horaAplicacion = new Date().toTimeString().slice(0, 5);
+                toma.insumoConfirmado = true;
+                if (!toma.ministra && usuarioNombre) toma.ministra = usuarioNombre;
+            }
+            guardarTratamientos(lista);
+        }
+
+        function abrirModalCustodia(tratId, tomaId) {
+            cargarDatalistPersonal();
+            const t = obtenerTratamientos().find(x => x.id === tratId);
+            if (!t) return;
+            const f = (t.tomas || []).find(x => x.id === tomaId);
+            if (!f) return;
+
+            document.getElementById('cust-trat-id').value = tratId;
+            document.getElementById('cust-toma-idx').value = tomaId;
+            document.getElementById('custodia-titulo').textContent = `🔐 ${f.nombre} (${f.fechaProg}) · ${t.paciente}`;
+
+            document.getElementById('cust-gramaje').value = f.gramaje || '';
+            document.getElementById('cust-origen').value = f.origen || 'Farmacia';
+            document.getElementById('cust-lote').value = f.lote || '';
+            document.getElementById('cust-caducidad').value = f.caducidad || '';
+
+            document.getElementById('cust-h-recep').value = f.horaRecepcion || '';
+            document.getElementById('cust-h-cabina').value = f.horaIngresoCabina || '';
+            document.getElementById('cust-h-prep').value = f.horaPreparacion || '';
+            document.getElementById('cust-h-trasl').value = f.horaTraslado || '';
+            document.getElementById('cust-h-rec-area').value = f.horaRecepcionArea || '';
+            document.getElementById('cust-h-instal').value = f.horaInstalacion || '';
+            document.getElementById('cust-h-aplic').value = f.horaAplicacion || '';
+            document.getElementById('cust-min-cabina').value = f.minCabina ?? (f.tipo === 'CITOTOXICO' ? 15 : 0);
+            document.getElementById('cust-dilucion-real').value = f.dilucionReal || f.solucion || '';
+
+            document.getElementById('cust-insumo-confirmado').checked = !!f.insumoConfirmado;
+
+            document.getElementById('cust-recibe-farmaco').value = f.recibeFarmaco || '';
+            document.getElementById('cust-prepara').value = f.prepara || '';
+            document.getElementById('cust-verifica').value = f.verifica || '';
+            document.getElementById('cust-traslada').value = f.traslada || '';
+            document.getElementById('cust-recibe-area').value = f.recibeArea || '';
+            document.getElementById('cust-ministra').value = f.ministra || '';
+
+            document.getElementById('cust-obs-tipo').value = f.observacion || 'Sin eventualidad';
+            document.getElementById('cust-obs-nota').value = f.notaObs || '';
+            document.getElementById('cust-aplicado-chk').checked = !!f.aplicado;
+
+            document.getElementById('modal-custodia').classList.remove('hidden');
+            document.getElementById('modal-custodia').classList.add('flex');
+        }
+
+        function cerrarModalCustodia() {
+            document.getElementById('modal-custodia').classList.add('hidden');
+            document.getElementById('modal-custodia').classList.remove('flex');
+        }
+
+        function guardarCustodiaFarmaco() {
+            const tratId = document.getElementById('cust-trat-id').value;
+            const tomaId = document.getElementById('cust-toma-idx').value;
+            const lista = obtenerTratamientos();
+            const t = lista.find(x => x.id === tratId);
+            const f = t ? (t.tomas || []).find(x => x.id === tomaId) : null;
+            if (f) {
+                f.gramaje = document.getElementById('cust-gramaje').value.trim();
+                f.origen = document.getElementById('cust-origen').value;
+                f.lote = document.getElementById('cust-lote').value.trim().toUpperCase();
+                f.caducidad = document.getElementById('cust-caducidad').value;
+
+                f.horaRecepcion = document.getElementById('cust-h-recep').value;
+                f.horaIngresoCabina = document.getElementById('cust-h-cabina').value;
+                f.horaPreparacion = document.getElementById('cust-h-prep').value;
+                f.horaTraslado = document.getElementById('cust-h-trasl').value;
+                f.horaRecepcionArea = document.getElementById('cust-h-rec-area').value;
+                f.horaInstalacion = document.getElementById('cust-h-instal').value;
+                f.horaAplicacion = document.getElementById('cust-h-aplic').value;
+                if (f.horaAplicacion) f.turno = determinarTurnoPorHora(f.horaAplicacion);
+                f.minCabina = parseInt(document.getElementById('cust-min-cabina').value || 0, 10);
+                const dilReal = document.getElementById('cust-dilucion-real').value.trim();
+                if (dilReal) {
+                    f.dilucionReal = dilReal;
+                    f.solucion = dilReal;
+                }
+
+                f.insumoConfirmado = document.getElementById('cust-insumo-confirmado').checked;
+
+                f.recibeFarmaco = document.getElementById('cust-recibe-farmaco').value.trim();
+                f.prepara = document.getElementById('cust-prepara').value.trim();
+                f.verifica = document.getElementById('cust-verifica').value.trim();
+                f.traslada = document.getElementById('cust-traslada').value.trim();
+                f.recibeArea = document.getElementById('cust-recibe-area').value.trim();
+                f.ministra = document.getElementById('cust-ministra').value.trim();
+
+                f.observacion = document.getElementById('cust-obs-tipo').value;
+                f.notaObs = document.getElementById('cust-obs-nota').value.trim();
+                f.aplicado = document.getElementById('cust-aplicado-chk').checked;
+                if (f.aplicado && !f.insumoConfirmado) f.insumoConfirmado = true;
+                guardarTratamientos(lista);
+            }
+            cerrarModalCustodia();
+        }
+
+        function imprimirMembreteDesdeModal() {
+            const tratId = document.getElementById('cust-trat-id').value;
+            const tomaId = document.getElementById('cust-toma-idx').value;
+            guardarCustodiaFarmaco();
+            imprimirMembrete(tratId, tomaId);
+        }
+
+        function imprimirMembrete(tratId, tomaId) {
+            const t = obtenerTratamientos().find(x => x.id === tratId);
+            const f = t ? (t.tomas || []).find(x => x.id === tomaId) : null;
+            if (!f) return;
+
+            document.getElementById('membrete-contenido').innerHTML = `
+                <div class="border-b-2 border-slate-900 pb-1.5 flex justify-between items-center">
+                    <div>
+                        <p class="text-[10px] font-black uppercase tracking-wider text-purple-900">${instNombre} · CENTRAL DE MEZCLAS</p>
+                        <p class="font-black text-sm text-slate-950">MEMBRETE DE PREPARACIÓN ONCOLÓGICA</p>
+                    </div>
+                    <span class="border border-slate-900 px-2 py-0.5 text-[10px] font-black uppercase">${f.tipo} · ${f.riesgo}</span>
+                </div>
+                <div class="grid grid-cols-2 gap-1 text-[11px] border-b border-slate-300 pb-1.5">
+                    <p><strong>Paciente:</strong> ${t.paciente}</p>
+                    <p><strong>Exp:</strong> ${t.expediente}</p>
+                    <p><strong>Área/Cama:</strong> ${t.cama}</p>
+                    <p><strong>SC:</strong> ${t.sc}</p>
+                </div>
+                <div class="space-y-0.5 text-[11px] border-b border-slate-300 pb-1.5">
+                    <p class="text-sm font-black text-slate-950">${f.nombre} ${f.gramaje ? `(${f.gramaje})` : ''}</p>
+                    <p><strong>Dosis:</strong> ${f.dosis} · <strong>Vía:</strong> ${f.via} · <strong>Duración:</strong> ${f.duracionMin} min</p>
+                    <p><strong>Dilución:</strong> ${f.dilucionReal || f.solucion}</p>
+                    <p><strong>Origen:</strong> ${f.origen || 'Farmacia'} · <strong>Lote:</strong> ${f.lote || '---'} · <strong>Cad:</strong> ${f.caducidad || '---'}</p>
+                    <p><strong>Fecha Programada:</strong> ${f.fechaProg} · <strong>Toma:</strong> ${f.tomaNum}</p>
+                </div>
+                <div class="grid grid-cols-3 gap-1 text-[10px] font-mono bg-slate-50 p-1.5 rounded border border-slate-300">
+                    <span>Prep: <strong>${f.horaPreparacion || f.sugPrep || '--:--'}</strong></span>
+                    <span>Trasl: <strong>${f.horaTraslado || f.sugTrasl || '--:--'}</strong></span>
+                    <span>Aplic: <strong>${f.horaAplicacion || f.sugAplic || '--:--'}</strong></span>
+                </div>
+                <div class="text-[10px] space-y-0.5">
+                    <p><strong>Prepara:</strong> ${f.prepara || '---'} · <strong>Verifica:</strong> ${f.verifica || '---'}</p>
+                    <p><strong>Ministra:</strong> ${f.ministra || '---'}</p>
+                </div>
+                <p class="text-[9px] font-black text-center uppercase bg-slate-900 text-white py-1 rounded">
+                    VERIFICAR IDENTIDAD, VÍA Y RETORNO VENOSO ANTES DE INFUNDIR
+                </p>
+            `;
+
+            document.body.classList.add('modo-membrete');
+            const visor = document.getElementById('visor-impresion-membrete');
+            visor.classList.remove('hidden');
+            visor.classList.add('flex');
+        }
+
+        function imprimirMembreteAhora() { window.print(); }
+
+        function cerrarMembrete() {
+            document.body.classList.remove('modo-membrete');
+            const visor = document.getElementById('visor-impresion-membrete');
+            visor.classList.add('hidden');
+            visor.classList.remove('flex');
+        }
+
+        function abrirModalExtra(tratId) {
+            document.getElementById('extra-trat-id').value = tratId;
+            document.getElementById('modal-farmaco-extra').classList.remove('hidden');
+            document.getElementById('modal-farmaco-extra').classList.add('flex');
+        }
+
+        function cerrarModalExtra() {
+            document.getElementById('modal-farmaco-extra').classList.add('hidden');
+            document.getElementById('modal-farmaco-extra').classList.remove('flex');
+        }
+
+        function guardarFarmacoExtra() {
+            const tratId = document.getElementById('extra-trat-id').value;
+            const nombre = document.getElementById('extra-nombre').value.trim();
+            if (!nombre) return;
+
+            const lista = obtenerTratamientos();
+            const t = lista.find(x => x.id === tratId);
+            if (t) {
+                const fechaBase = document.getElementById('filtro-fecha').value || t.fechaInicio || hoyISO;
+                const itemExtra = {
+                    tipo: document.getElementById('extra-tipo').value,
+                    nombre,
+                    dosis: document.getElementById('extra-dosis').value.trim() || 'Dosis prescrita',
+                    via: document.getElementById('extra-via').value,
+                    frecuencia: document.getElementById('extra-frecuencia').value,
+                    duracionMin: parseInt(document.getElementById('extra-duracion').value || 30, 10),
+                    dias: parseInt(document.getElementById('extra-dias').value || 1, 10),
+                    riesgo: document.getElementById('extra-riesgo').value,
+                    solucion: document.getElementById('extra-solucion').value,
+                    set: document.getElementById('extra-set').value,
+                    piezas: 1
+                };
+                t.itemsConfig = [...(t.itemsConfig || []), itemExtra];
+                const nuevasTomas = generarTomasDesdeItems([itemExtra], fechaBase, t.horaInicio || '09:00', t.enjuagueMin || 15);
+                t.tomas = [...(t.tomas || []), ...nuevasTomas].sort((a, b) => `${a.fechaProg} ${a.sugAplic}`.localeCompare(`${b.fechaProg} ${b.sugAplic}`));
+                guardarTratamientos(lista);
+            }
+            cerrarModalExtra();
+        }
+
+        function abrirModalCatalogoEsquemas() {
+            const cat = obtenerCatalogoEsquemas();
+            const sel = document.getElementById('cat-esq-selector');
+            sel.innerHTML = Object.entries(cat).map(([k, v]) => `<option value="${k}">${v.titulo}</option>`).join('');
+            cargarEsquemaEnEditor();
+            document.getElementById('modal-catalogo-esquemas').classList.remove('hidden');
+            document.getElementById('modal-catalogo-esquemas').classList.add('flex');
+        }
+
+        function cerrarModalCatalogoEsquemas() {
+            document.getElementById('modal-catalogo-esquemas').classList.add('hidden');
+            document.getElementById('modal-catalogo-esquemas').classList.remove('flex');
+        }
+
+        function cargarEsquemaEnEditor() {
+            const cat = obtenerCatalogoEsquemas();
+            const key = document.getElementById('cat-esq-selector').value;
+            const esq = cat[key];
+            if (!esq) return;
+            document.getElementById('cat-esq-titulo').value = esq.titulo;
+            const cont = document.getElementById('cat-esq-items-rows');
+            cont.innerHTML = '';
+            (esq.items || []).forEach(it => agregarFilaEditorItem(it));
+        }
+
+        function prepararNuevoEsquemaVacio() {
+            document.getElementById('cat-esq-titulo').value = '';
+            document.getElementById('cat-esq-items-rows').innerHTML = '';
+            agregarFilaEditorItem({ tipo: 'PREMEDICACION' });
+            agregarFilaEditorItem({ tipo: 'CITOTOXICO' });
+        }
+
+        function agregarFilaEditorItem(it = {}) {
+            const cont = document.getElementById('cat-esq-items-rows');
+            const div = document.createElement('div');
+            div.className = 'grid grid-cols-2 sm:grid-cols-8 gap-1.5 bg-slate-50 p-2 rounded-lg border border-slate-200 items-center text-xs';
+            div.innerHTML = `
+                <select class="ed-tipo border border-slate-300 rounded px-1.5 py-1 text-[10px] font-black bg-white">
+                    <option value="PREMEDICACION" ${it.tipo === 'PREMEDICACION' ? 'selected' : ''}>Premedicación</option>
+                    <option value="HIDRATACION" ${it.tipo === 'HIDRATACION' ? 'selected' : ''}>Hidratación</option>
+                    <option value="CITOTOXICO" ${(it.tipo || 'CITOTOXICO') === 'CITOTOXICO' ? 'selected' : ''}>Citotóxico</option>
+                </select>
+                <input type="text" placeholder="Medicamento" value="${it.nombre || ''}" class="ed-nombre border border-slate-300 rounded px-2 py-1 text-xs font-bold sm:col-span-2">
+                <input type="text" placeholder="Dosis" value="${it.dosis || ''}" class="ed-dosis border border-slate-300 rounded px-2 py-1 text-xs">
+                <select class="ed-via border border-slate-300 rounded px-1 py-1 text-[10px] font-bold bg-white">
+                    ${['IV', 'VO', 'SC', 'IM', 'IT'].map(v => `<option value="${v}" ${(it.via || 'IV') === v ? 'selected' : ''}>${v}</option>`).join('')}
+                </select>
+                <select class="ed-freq border border-slate-300 rounded px-1 py-1 text-[10px] font-bold bg-white">
+                    ${Object.entries(ETIQUETAS_FREQ).map(([fk, fv]) => `<option value="${fk}" ${(it.frecuencia || 'UNICA') === fk ? 'selected' : ''}>${fv}</option>`).join('')}
+                </select>
+                <input type="number" placeholder="Min" title="Duración en minutos" value="${it.duracionMin || 30}" class="ed-dur border border-slate-300 rounded px-1.5 py-1 text-xs font-bold">
+                <div class="flex gap-1">
+                    <input type="number" placeholder="Días" title="Días de tratamiento" value="${it.dias || 1}" min="1" class="ed-dias border border-slate-300 rounded px-1.5 py-1 text-xs font-bold w-full">
+                    <button type="button" onclick="this.parentElement.parentElement.remove()" class="text-rose-600 font-black px-1">✕</button>
+                </div>
+            `;
+            cont.appendChild(div);
+        }
+
+        function guardarEsquemaEnCatalogo() {
+            const titulo = document.getElementById('cat-esq-titulo').value.trim();
+            if (!titulo) return alert('Escribe el nombre del esquema.');
+            const cat = obtenerCatalogoEsquemas();
+            const selVal = document.getElementById('cat-esq-selector').value;
+            const clave = selVal && cat[selVal] && cat[selVal].titulo === titulo
+                ? selVal
+                : 'ESQ_' + titulo.toUpperCase().replace(/[^A-Z0-9]/g, '_').slice(0, 14) + '_' + Date.now().toString().slice(-3);
+
+            const items = [];
+            document.querySelectorAll('#cat-esq-items-rows > div').forEach(row => {
+                const nombre = row.querySelector('.ed-nombre').value.trim();
+                if (!nombre) return;
+                const tipo = row.querySelector('.ed-tipo').value;
+                items.push({
+                    tipo,
+                    nombre,
+                    dosis: row.querySelector('.ed-dosis').value.trim() || 'Dosis según protocolo',
+                    via: row.querySelector('.ed-via').value,
+                    frecuencia: row.querySelector('.ed-freq').value,
+                    duracionMin: parseInt(row.querySelector('.ed-dur').value || 30, 10),
+                    dias: parseInt(row.querySelector('.ed-dias').value || 1, 10),
+                    riesgo: tipo === 'CITOTOXICO' ? 'IRRITANTE' : 'ESTANDAR',
+                    solucion: tipo === 'HIDRATACION' ? 'NaCl 0.9% 500 mL' : 'NaCl 0.9% 250 mL',
+                    set: 'Set Normogotero Estándar',
+                    piezas: 1
+                });
+            });
+
+            cat[clave] = { titulo, items };
+            localStorage.setItem(KEY_ESQUEMAS, JSON.stringify(cat));
+            poblarSelectPlantillas();
+            cerrarModalCatalogoEsquemas();
+        }
+
+        function calcularConsumiblesTomas(tomas, enjuagueMin) {
+            const estimados = {};
+            const confirmados = {};
+
+            tomas.forEach(f => {
+                if (f.via === 'IV') {
+                    const sol = f.dilucionReal || f.solucion || 'NaCl 0.9% 250 mL';
+                    const setEq = f.set || 'Set Normogotero Estándar';
+                    estimados[sol] = (estimados[sol] || 0) + 1;
+                    estimados[setEq] = (estimados[setEq] || 0) + 1;
+                    if (f.insumoConfirmado || f.aplicado) {
+                        confirmados[sol] = (confirmados[sol] || 0) + 1;
+                        confirmados[setEq] = (confirmados[setEq] || 0) + 1;
+                    }
+                }
+            });
+
+            const citotoxicosCount = tomas.filter(f => f.tipo === 'CITOTOXICO').length;
+            const citotoxicosConfirmados = tomas.filter(f => f.tipo === 'CITOTOXICO' && (f.insumoConfirmado || f.aplicado)).length;
+            const numEnjEst = Math.max(0, citotoxicosCount - 1);
+            const numEnjConf = Math.max(0, citotoxicosConfirmados - 1);
+
+            if (numEnjEst > 0 && enjuagueMin > 0) {
+                const solEnj = enjuagueMin >= 30 ? 'NaCl 0.9% 250 mL (Enjuague)' : 'NaCl 0.9% 100 mL (Enjuague)';
+                estimados[solEnj] = (estimados[solEnj] || 0) + numEnjEst;
+                if (numEnjConf > 0) confirmados[solEnj] = (confirmados[solEnj] || 0) + numEnjConf;
+            }
+            return { estimados, confirmados };
+        }
+
+        function cambiarPestana(tab) {
+            ['PROGRAMACION', 'BITACORA', 'PRODUCTIVIDAD'].forEach(k => {
+                document.getElementById(`vista-${k}`).classList.toggle('hidden', k !== tab);
+                document.getElementById(`tab-${k}`).className = (k === tab)
+                    ? 'flex-1 min-w-[160px] py-2 px-3 rounded-lg text-xs font-black bg-purple-700 text-white transition'
+                    : 'flex-1 min-w-[160px] py-2 px-3 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+            });
+            if (tab === 'PRODUCTIVIDAD') renderizarProductividad();
+        }
+
+        function renderizarTodo() {
+            const fechaSel = document.getElementById('filtro-fecha').value || hoyISO;
+            const turnoSel = document.getElementById('filtro-turno').value;
+            const areaSel = document.getElementById('filtro-area').value;
+            const busq = (document.getElementById('filtro-busqueda').value || '').toLowerCase();
+
+            const todos = obtenerTratamientos();
+            const pacientesHoy = todos.filter(t => (t.tomas || []).some(f => f.fechaProg === fechaSel));
+
+            let totalTomasHoy = 0, aplicadasHoy = 0, iccTotal = 0, alertas = 0, jornadasCompletas = 0;
+            const horaAhora = new Date().toTimeString().slice(0, 5);
+
+            pacientesHoy.forEach(t => {
+                const tomasDia = (t.tomas || []).filter(f => f.fechaProg === fechaSel);
+                const aplic = tomasDia.filter(f => f.aplicado).length;
+                totalTomasHoy += tomasDia.length;
+                aplicadasHoy += aplic;
+                if (aplic === tomasDia.length && tomasDia.length > 0) jornadasCompletas++;
+                tomasDia.forEach(f => {
+                    iccTotal += (f.icc || 0);
+                    const sug = f.sugAplic || f.horaAplicacion;
+                    const diff = f.aplicado ? diferenciaMinutos(sug, f.horaAplicacion) : diferenciaMinutos(sug, horaAhora);
+                    if (fechaSel === hoyISO && diff !== null && diff > 15) alertas++;
+                });
+            });
+
+            document.getElementById('kpi-pacientes').textContent = pacientesHoy.length;
+            document.getElementById('kpi-mezclas').textContent = `${aplicadasHoy} / ${totalTomasHoy}`;
+            document.getElementById('kpi-icc').textContent = iccTotal.toFixed(1);
+            document.getElementById('kpi-alertas').textContent = alertas;
+            document.getElementById('kpi-completos').textContent = jornadasCompletas;
+
+            const filtrados = pacientesHoy.filter(t => {
+                const tomasDia = (t.tomas || []).filter(f => f.fechaProg === fechaSel);
+                if (turnoSel !== 'TODOS' && !tomasDia.some(f => f.turno === turnoSel)) return false;
+                if (areaSel !== 'TODAS' && t.area !== areaSel) return false;
+                if (busq && !`${t.paciente} ${t.expediente} ${t.esquemaTitulo} ${t.cama}`.toLowerCase().includes(busq)) return false;
+                return true;
+            });
+
+            const cont = document.getElementById('lista-pacientes-dia');
+            if (filtrados.length === 0) {
+                cont.innerHTML = `<div class="bg-white rounded-xl p-8 text-center text-slate-400 border border-slate-200 text-xs font-semibold">No hay tomas programadas para esta fecha o filtro. Usa <strong>+ Programar Paciente</strong> arriba.</div>`;
+            } else {
+                cont.innerHTML = filtrados.map(t => {
+                    const tomasDia = (t.tomas || []).filter(f => f.fechaProg === fechaSel);
+                    const aplic = tomasDia.filter(f => f.aplicado).length;
+                    const tot = tomasDia.length;
+                    const completo = aplic === tot && tot > 0;
+                    const tieneVesicante = tomasDia.some(f => f.riesgo === 'VESICANTE');
+                    const abierto = !!expandidos[t.id];
+                    const ins = calcularConsumiblesTomas(tomasDia, t.enjuagueMin || 15);
+                    const primeraHora = tomasDia[0]?.sugAplic || t.horaInicio;
+
+                    const etapaBadge = completo
+                        ? `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-black px-2 py-0.5 rounded-full">✅ Día Completo (${aplic}/${tot})</span>`
+                        : aplic > 0
+                            ? `<span class="bg-indigo-100 text-indigo-800 border border-indigo-300 text-[10px] font-black px-2 py-0.5 rounded-full">💉 En Curso (${aplic}/${tot})</span>`
+                            : `<span class="bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-black px-2 py-0.5 rounded-full">⏳ Programado (0/${tot})</span>`;
+
+                    return `
+                    <div class="bg-white rounded-xl shadow-xs border ${completo ? 'border-emerald-300' : 'border-slate-200'} overflow-hidden">
+                        <div onclick="toggleExpandir('${t.id}')" class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:bg-slate-50 transition">
+                            <div class="flex items-center gap-3 min-w-[220px]">
+                                <span class="bg-slate-900 text-white font-black text-xs px-2.5 py-1 rounded-lg">${primeraHora}</span>
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <p class="font-black text-slate-900 text-xs">${t.paciente}</p>
+                                        <span class="text-[10px] font-bold text-slate-500">(${t.sexo} · ${t.edad}a)</span>
+                                        ${tieneVesicante ? `<span class="bg-rose-100 text-rose-800 text-[9px] font-black px-1.5 py-0.5 rounded">🔴 VESICANTE</span>` : ''}
+                                    </div>
+                                    <p class="text-[10px] text-slate-500 font-bold">${t.expediente} · ${t.area === 'SALA_AMBULATORIA' ? '💺 Sala' : '🛏️ Hosp.'} (${t.cama}) · SC: ${t.sc}</p>
+                                </div>
+                            </div>
+
+                            <div class="text-xs font-bold text-purple-900">${t.esquemaTitulo}</div>
+
+                            <div class="flex items-center gap-2">
+                                ${etapaBadge}
+                                <button type="button" class="bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-[11px] font-black px-2.5 py-1 rounded-lg">
+                                    ${abierto ? '▲ Ocultar Hoja' : '📋 Ver Esquema'}
+                                </button>
+                            </div>
+                        </div>
+
+                        ${abierto ? `
+                        <div class="border-t border-slate-200 bg-slate-50/70 p-3.5 space-y-3 text-xs">
+                            <div class="bg-white rounded-xl p-3 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                                <div class="space-y-0.5">
+                                    <p class="text-[10px] font-black text-slate-400 uppercase">Ficha Clínica · ${t.dx} · Inicio Ciclo: ${t.fechaInicio}</p>
+                                    <p class="font-bold text-slate-800">Peso: ${t.peso} kg · Talla: ${t.talla} cm · SC: <span class="text-indigo-700">${t.sc}</span> · Vía: <span class="text-teal-700">${t.via}</span></p>
+                                    <p class="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded px-2 py-0.5 mt-1"><strong>Indicaciones:</strong> ${t.indicaciones}</p>
+                                    ${t.motivoAjuste ? `<p class="text-[10px] text-indigo-900 bg-indigo-50 border border-indigo-200 rounded px-2 py-0.5 mt-1"><strong>Ajuste individual:</strong> ${t.motivoAjuste}</p>` : ''}
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <div class="bg-amber-50 border border-amber-300 rounded-xl px-2.5 py-1.5 flex items-center gap-1.5">
+                                        <span class="text-[10px] font-black text-amber-950 uppercase">🕒 Ajuste Inicio:</span>
+                                        <input type="time" id="ajuste-hora-${t.id}" value="${t.horaInicio}" class="border border-amber-300 rounded px-1.5 py-0.5 text-xs font-mono font-bold bg-white">
+                                        <button type="button" onclick="recalcularHorarioTratamiento('${t.id}')" class="bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-black px-2 py-1 rounded-lg">
+                                            Recalcular
+                                        </button>
+                                    </div>
+                                    <button type="button" onclick="abrirModalAjustePaciente('${t.id}')" class="bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-black px-3 py-2 rounded-xl shadow-xs">
+                                        ✏️ Ajustar Esquema
+                                    </button>
+                                    <button type="button" onclick="abrirModalExtra('${t.id}')" class="bg-purple-700 hover:bg-purple-800 text-white text-[11px] font-black px-3 py-2 rounded-xl shadow-xs">
+                                        + Medicamento Extra
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+                                <div class="px-3 py-2 bg-slate-100 border-b border-slate-200 flex justify-between items-center">
+                                    <span class="text-[10px] font-black uppercase text-slate-700">📅 Tomas Programadas para ${fechaSel} (Ciclo total: ${(t.tomas || []).length} tomas · Cabina sugerida -60 min)</span>
+                                </div>
+                                <table class="w-full text-left border-collapse text-[11px]">
+                                    <thead>
+                                        <tr class="bg-slate-800 text-white text-[9px] uppercase">
+                                            <th class="p-2">Tipo / Medicamento</th>
+                                            <th class="p-2">Dosis / Dilución</th>
+                                            <th class="p-2 bg-amber-900/60">🕒 Sugerido (Algoritmo)</th>
+                                            <th class="p-2 bg-purple-900/60">⏱️ Control de Tiempos Reales (1 Toque)</th>
+                                            <th class="p-2">Desfase / Observación</th>
+                                            <th class="p-2 text-center">Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-200">
+                                        ${tomasDia.map(f => {
+                                            const badgeTipo = ETIQUETAS_TIPO[f.tipo] || ETIQUETAS_TIPO.CITOTOXICO;
+                                            const sugA = f.sugAplic || f.horaAplicacion;
+                                            const realA = f.aplicado ? f.horaAplicacion : '';
+                                            const diff = realA ? diferenciaMinutos(sugA, realA) : null;
+
+                                            let badgeDesfase = `<span class="text-[10px] text-slate-400">Pendiente</span>`;
+                                            if (diff !== null) {
+                                                if (diff > 15) badgeDesfase = `<span class="bg-rose-100 text-rose-800 font-black px-1.5 py-0.5 rounded text-[10px]">⚠️ +${diff} min retraso</span>`;
+                                                else if (diff < -15) badgeDesfase = `<span class="bg-sky-100 text-sky-800 font-bold px-1.5 py-0.5 rounded text-[10px]">⚡ ${Math.abs(diff)} min antes</span>`;
+                                                else badgeDesfase = `<span class="bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded text-[10px]">✓ En tiempo (${diff >= 0 ? '+' + diff : diff}m)</span>`;
+                                            }
+
+                                            const etapasRapidas = [
+                                                { campo: 'horaRecepcion', lbl: 'Recep', val: f.horaRecepcion },
+                                                { campo: 'horaIngresoCabina', lbl: 'Cabina', val: f.horaIngresoCabina },
+                                                { campo: 'horaPreparacion', lbl: 'Prep', val: f.horaPreparacion },
+                                                { campo: 'horaTraslado', lbl: 'Trasl', val: f.horaTraslado },
+                                                { campo: 'horaRecepcionArea', lbl: 'Rec.Área', val: f.horaRecepcionArea },
+                                                { campo: 'horaInstalacion', lbl: 'Instal', val: f.horaInstalacion }
+                                            ];
+
+                                            return `
+                                            <tr class="${f.aplicado ? 'bg-emerald-50/40' : ''}">
+                                                <td class="p-2">
+                                                    <span class="text-[9px] font-black px-1.5 py-0.5 rounded border ${badgeTipo.cls}">${badgeTipo.txt}</span>
+                                                    <p class="font-black text-slate-900 mt-1">${f.nombre} ${f.gramaje ? `<span class="text-slate-500 font-semibold">(${f.gramaje})</span>` : ''}</p>
+                                                    <p class="text-[9px] text-slate-500 font-bold">${ETIQUETAS_FREQ[f.frecuencia] || f.frecuencia} · Toma ${f.tomaNum} ${f.riesgo === 'VESICANTE' ? '· 🔴 VESICANTE' : ''}</p>
+                                                </td>
+                                                <td class="p-2">
+                                                    <p class="font-bold text-slate-800">${f.dosis} (${f.via})</p>
+                                                    <p class="text-[10px] text-indigo-900">${f.dilucionReal || f.solucion}</p>
+                                                    <p class="text-[9px] text-slate-500">${f.lote ? `Lote: ${f.lote}` : f.origen || 'Farmacia'}</p>
+                                                </td>
+                                                <td class="p-2 bg-amber-50/50 font-mono text-[10px]">
+                                                    <p class="text-amber-900">Prep (-60m): <strong>${f.sugPrep || '--:--'}</strong></p>
+                                                    <p class="text-amber-900">Trasl (-20m): <strong>${f.sugTrasl || '--:--'}</strong></p>
+                                                    <p class="text-amber-950 font-black text-xs mt-0.5">Aplic: ${sugA || '--:--'}</p>
+                                                </td>
+                                                <td class="p-2 bg-purple-50/30">
+                                                    <div class="grid grid-cols-3 gap-1">
+                                                        ${etapasRapidas.map(et => `
+                                                            <button type="button" onclick="capturarTiempoFila('${t.id}', '${f.id}', '${et.campo}')"
+                                                                class="${et.val ? 'bg-purple-800 text-white' : 'bg-purple-100 hover:bg-purple-200 text-purple-950 border border-purple-300'} px-1.5 py-1 rounded text-[9px] font-black text-center leading-tight">
+                                                                ${et.lbl}<br><span class="font-mono font-normal">${et.val || '--:--'}</span>
+                                                            </button>
+                                                        `).join('')}
+                                                    </div>
+                                                </td>
+                                                <td class="p-2">
+                                                    ${badgeDesfase}
+                                                    <p class="text-[10px] font-bold text-slate-700 mt-1">${f.observacion || 'Sin eventualidad'}</p>
+                                                    ${f.ministra ? `<p class="text-[9px] text-slate-500">Min: ${f.ministra}</p>` : ''}
+                                                </td>
+                                                <td class="p-2 text-center">
+                                                    <div class="flex flex-col items-center gap-1.5">
+                                                        <button type="button" onclick="toggleCheckRapidoToma('${t.id}', '${f.id}')"
+                                                            class="${f.aplicado ? 'bg-emerald-700 text-white border-emerald-800' : 'bg-purple-700 hover:bg-purple-800 text-white border-purple-900'} border px-2.5 py-1.5 rounded-xl font-black text-[11px] w-full shadow-xs">
+                                                            ${f.aplicado ? `✅ Aplicado ${f.horaAplicacion}` : '⏱️ Ministrar Ahora'}
+                                                        </button>
+                                                        <div class="flex gap-1.5 w-full">
+                                                            <button type="button" onclick="abrirModalCustodia('${t.id}', '${f.id}')" class="flex-1 bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-black px-2 py-1.5 rounded-xl">
+                                                                ✍️ Editar / Datos
+                                                            </button>
+                                                            <button type="button" onclick="imprimirMembrete('${t.id}', '${f.id}')" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-black px-2 py-1.5 rounded-xl" title="Imprimir Membrete">
+                                                                🏷️
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                            </tr>`;
+                                        }).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px]">
+                                <div>
+                                    <p class="font-black text-indigo-950 uppercase text-[10px] mb-1">📋 Soluciones y Sets Programados Hoy:</p>
+                                    ${Object.keys(ins.estimados).length === 0 ? '<p class="text-slate-400 italic">Sin infusiones IV hoy.</p>' : Object.entries(ins.estimados).map(([k, v]) => `<p>• ${k}: <strong>${v}</strong></p>`).join('')}
+                                </div>
+                                <div>
+                                    <p class="font-black text-teal-900 uppercase text-[10px] mb-1">✓ Soluciones y Sets Confirmados como Utilizados:</p>
+                                    ${Object.keys(ins.confirmados).length === 0 ? '<p class="text-slate-400 italic">Aún sin confirmación de uso en este día.</p>' : Object.entries(ins.confirmados).map(([k, v]) => `<p>• ${k}: <strong class="text-teal-900">${v}</strong></p>`).join('')}
+                                </div>
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>`;
+                }).join('');
+            }
+
+            renderizarBitacoraCabina(todos, fechaSel);
+        }
+
+        function renderizarBitacoraCabina(todos, fechaSel) {
+            const filas = [];
+            const mapaPersonal = {};
+
+            todos.forEach(t => {
+                (t.tomas || []).filter(f => f.fechaProg === fechaSel).forEach(f => {
+                    if (f.tipo === 'CITOTOXICO' || f.prepara) filas.push({ t, f });
+                    if (f.prepara) {
+                        if (!mapaPersonal[f.prepara]) mapaPersonal[f.prepara] = { mezclas: 0, minCabina: 0, ministradas: 0 };
+                        mapaPersonal[f.prepara].mezclas++;
+                        mapaPersonal[f.prepara].minCabina += (f.minCabina || 0);
+                    }
+                    if (f.ministra && f.aplicado) {
+                        if (!mapaPersonal[f.ministra]) mapaPersonal[f.ministra] = { mezclas: 0, minCabina: 0, ministradas: 0 };
+                        mapaPersonal[f.ministra].ministradas++;
+                    }
+                });
+            });
+
+            filas.sort((a, b) => (a.f.sugPrep || '').localeCompare(b.f.sugPrep || ''));
+
+            document.getElementById('tabla-bitacora-cabina').innerHTML = filas.length === 0
+                ? `<tr><td colspan="8" class="p-4 text-center text-slate-400">Sin mezclas citotóxicas programadas en esta fecha.</td></tr>`
+                : filas.map(({ t, f }) => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-2 font-mono font-bold">${f.horaPreparacion || f.sugPrep || '--:--'} → ${f.horaAplicacion || f.sugAplic || '--:--'}</td>
+                        <td class="p-2"><strong>${t.paciente}</strong><br><span class="text-slate-500">${t.expediente} · ${t.cama}</span></td>
+                        <td class="p-2 font-bold text-purple-900">${f.nombre} (${f.via})<br><span class="text-slate-600 font-normal">${f.dosis} · ${f.duracionMin} min</span></td>
+                        <td class="p-2 font-mono">${f.origen || 'Farmacia'} · ${f.lote || '--'}<br><span class="text-slate-500">Cad: ${f.caducidad || '--'}</span></td>
+                        <td class="p-2">${f.dilucionReal || f.solucion}</td>
+                        <td class="p-2">Prep: ${f.prepara || '--'}<br>Verif: ${f.verifica || '--'}</td>
+                        <td class="p-2">Trasl: ${f.traslada || '--'} · Rec: ${f.recibeArea || '--'}<br>Min: ${f.ministra || '--'}</td>
+                        <td class="p-2">${f.aplicado ? '<span class="text-emerald-700 font-black">✅ Aplicado</span>' : '<span class="text-amber-700 font-bold">⏳ Pendiente</span>'}</td>
+                    </tr>
+                `).join('');
+
+            const entradas = Object.entries(mapaPersonal);
+            document.getElementById('resumen-personal-dia').innerHTML = entradas.length === 0
+                ? `<p class="text-slate-400 italic">Registra responsables en la custodia de tomas para calcular tiempos de exposición y productividad por persona.</p>`
+                : entradas.map(([nombre, st]) => `
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                        <p class="font-black text-slate-800">${nombre}</p>
+                        <p class="text-[11px] text-purple-800 mt-1">🧪 Mezclas preparadas: <strong>${st.mezclas}</strong> · Exposición cabina: <strong>${st.minCabina} min</strong></p>
+                        <p class="text-[11px] text-emerald-800">💉 Tomas ministradas: <strong>${st.ministradas}</strong></p>
+                    </div>
+                `).join('');
+        }
+
+        function setPeriodo(p) {
+            periodoProd = p;
+            ['DIA', 'SEMANA', 'QUINCENA', 'MES', 'TRIMESTRE', 'SEMESTRE', 'ANUAL'].forEach(k => {
+                document.getElementById(`per-${k}`).className = (k === p)
+                    ? 'px-2.5 py-1 rounded text-[11px] font-bold bg-purple-700 text-white'
+                    : 'px-2.5 py-1 rounded text-[11px] font-bold bg-slate-100 text-slate-700';
+            });
+            renderizarProductividad();
+        }
+
+        function renderizarProductividad() {
+            const diasPeriodo = { DIA: 1, SEMANA: 7, QUINCENA: 15, MES: 30, TRIMESTRE: 90, SEMESTRE: 180, ANUAL: 365 }[periodoProd] || 1;
+            const limiteFecha = new Date(Date.now() - (diasPeriodo - 1) * 86400000).toISOString().slice(0, 10);
+
+            const areaF = document.getElementById('cruce-area').value;
+            const turnoF = document.getElementById('cruce-turno').value;
+            const sexoF = document.getElementById('cruce-sexo').value;
+
+            let completos = 0, parciales = 0, totalTomasAplic = 0;
+            const conteoFarmacos = {};
+            const conteoConsumiblesConfirmados = {};
+
+            obtenerTratamientos().forEach(t => {
+                if (areaF !== 'TODAS' && t.area !== areaF) return;
+                if (sexoF !== 'TODOS' && t.sexo !== sexoF) return;
+
+                const tomasPeriodo = (t.tomas || []).filter(f => {
+                    if (f.fechaProg < limiteFecha) return false;
+                    if (turnoF !== 'TODOS' && f.turno !== turnoF) return false;
+                    return true;
+                });
+                if (tomasPeriodo.length === 0) return;
+
+                const aplic = tomasPeriodo.filter(f => f.aplicado).length;
+                if (aplic === tomasPeriodo.length) completos++;
+                else if (aplic > 0) parciales++;
+
+                tomasPeriodo.forEach(f => {
+                    if (f.aplicado) {
+                        totalTomasAplic++;
+                        conteoFarmacos[f.nombre] = (conteoFarmacos[f.nombre] || 0) + 1;
+                    }
+                });
+
+                const ins = calcularConsumiblesTomas(tomasPeriodo, t.enjuagueMin || 15);
+                Object.entries(ins.confirmados).forEach(([k, v]) => conteoConsumiblesConfirmados[k] = (conteoConsumiblesConfirmados[k] || 0) + v);
+            });
+
+            document.getElementById('prod-resumen-tratamientos').innerHTML = `
+                <div class="bg-emerald-50 border border-emerald-200 p-2.5 rounded-lg flex justify-between"><span>Esquemas / Jornadas Completas:</span><strong class="text-emerald-900 text-sm">${completos}</strong></div>
+                <div class="bg-amber-50 border border-amber-200 p-2.5 rounded-lg flex justify-between"><span>En Curso / Parciales:</span><strong class="text-amber-900 text-sm">${parciales}</strong></div>
+                <div class="bg-purple-50 border border-purple-200 p-2.5 rounded-lg flex justify-between"><span>Total Tomas Aplicadas:</span><strong class="text-purple-900 text-sm">${totalTomasAplic}</strong></div>
+            `;
+
+            const ranking = Object.entries(conteoFarmacos).sort((a, b) => b[1] - a[1]);
+            document.getElementById('prod-ranking-farmacos').innerHTML = ranking.length === 0
+                ? `<p class="text-slate-400 italic">Sin tomas aplicadas en este cruce.</p>`
+                : ranking.map(([nom, cant], i) => `
+                    <div class="flex justify-between items-center bg-slate-50 px-2.5 py-1.5 rounded border border-slate-200">
+                        <span><strong>#${i + 1}</strong> ${nom}</span>
+                        <span class="bg-purple-700 text-white font-black px-2 py-0.5 rounded-full text-[10px]">${cant}</span>
+                    </div>
+                `).join('');
+
+            const consList = Object.entries(conteoConsumiblesConfirmados).sort((a, b) => b[1] - a[1]);
+            document.getElementById('prod-consumibles').innerHTML = consList.length === 0
+                ? `<p class="text-slate-400 italic">Sin consumibles confirmados como utilizados en este filtro.</p>`
+                : consList.map(([nom, cant]) => `
+                    <div class="flex justify-between items-center bg-teal-50/60 px-2.5 py-1.5 rounded border border-teal-200">
+                        <span class="truncate pr-2">${nom}</span>
+                        <strong class="text-teal-900 shrink-0">${cant}</strong>
+                    </div>
+                `).join('');
+        }
+
+        function exportarCSVGeneral() {
+            const lista = obtenerTratamientos();
+            const headers = ['FechaToma', 'Turno', 'Area', 'Cama', 'Paciente', 'Sexo', 'Edad', 'Expediente', 'Esquema', 'Tipo', 'Medicamento', 'Gramaje', 'Dosis', 'Via', 'Frecuencia', 'DuracionMin', 'Toma', 'Riesgo', 'Origen', 'Lote', 'Caducidad', 'Dilucion', 'SugPrep', 'SugTrasl', 'SugAplic', 'HoraRecep', 'HoraCabina', 'HoraPrep', 'HoraTraslado', 'HoraRecArea', 'HoraInstal', 'HoraAplic', 'Prepara', 'Verifica', 'Traslada', 'RecibeArea', 'Ministra', 'InsumoConfirmado', 'Aplicado', 'Observacion'];
+            const rows = [];
+            lista.forEach(t => {
+                (t.tomas || []).forEach(f => {
+                    rows.push([
+                        f.fechaProg, f.turno, t.area, `"${t.cama}"`, `"${t.paciente}"`, t.sexo, t.edad, `"${t.expediente}"`, `"${t.esquemaTitulo}"`,
+                        f.tipo, `"${f.nombre}"`, `"${f.gramaje || ''}"`, `"${f.dosis}"`, f.via, f.frecuencia, f.duracionMin, `"${f.tomaNum}"`, f.riesgo, f.origen || 'Farmacia', `"${f.lote}"`, f.caducidad, `"${f.dilucionReal || f.solucion}"`,
+                        f.sugPrep || '', f.sugTrasl || '', f.sugAplic || '',
+                        f.horaRecepcion || '', f.horaIngresoCabina || '', f.horaPreparacion || '', f.horaTraslado || '', f.horaRecepcionArea || '', f.horaInstalacion || '', f.horaAplicacion || '',
+                        `"${f.prepara}"`, `"${f.verifica}"`, `"${f.traslada}"`, `"${f.recibeArea}"`, `"${f.ministra}"`,
+                        (f.insumoConfirmado || f.aplicado) ? 'SI' : 'NO', f.aplicado ? 'SI' : 'NO', `"${f.observacion}"`
+                    ].join(','));
+                });
+            });
+            const blob = new Blob([headers.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Quimioterapia_Tomas_Bitacora_${instCodigo}_${hoyISO}.csv`;
+            a.click();
+        }
+
+        const paramQ = new URLSearchParams(window.location.search).get('q');
+        if (paramQ) document.getElementById('filtro-busqueda').value = paramQ;
+
+        poblarSelectPlantillas();
+        renderizarTodo();
+    </script>
+
+    <!-- SINCRONIZACIÓN EN TIEMPO REAL CON FIREBASE (MUVIELGEST) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAId47LBGxSwPOUcibhGNd3yvoq8ZdwvIs",
+            authDomain: "muvielgest.firebaseapp.com",
+            projectId: "muvielgest",
+            storageBucket: "muvielgest.firebasestorage.app",
+            messagingSenderId: "12277752970",
+            appId: "1:12277752970:web:c1d73d1398a3c3a73c3e87",
+            measurementId: "G-JHNT9GF7DF"
+        };
+
+        try {
+            const app = initializeApp(firebaseConfig);
+            const db = getFirestore(app);
+            const badge = document.getElementById('badge-nube');
+            const docIdDeLlave = (k) => k.replace(/[^a-zA-Z0-9_-]/g, "_");
+
+            const ref = doc(db, "muviel_red_hospitalaria_v1", docIdDeLlave(KEY_QUIMIO));
+            let ignorarEco = false;
+
+            onSnapshot(ref, (snap) => {
+                badge.textContent = "🟢 Red Activa · Sincronizado";
+                badge.className = "text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-950 border border-emerald-600 text-emerald-300";
+                if (snap.exists() && !ignorarEco) {
+                    const remoto = snap.data().payload;
+                    if (remoto && remoto !== localStorage.getItem(KEY_QUIMIO)) {
+                        localStorage.setItem(KEY_QUIMIO, remoto);
+                        renderizarTodo();
+                    }
+                }
+                ignorarEco = false;
+            });
+
+            const origSetItem = localStorage.setItem.bind(localStorage);
+            localStorage.setItem = function(k, v) {
+                origSetItem(k, v);
+                if (k === KEY_QUIMIO) {
+                    ignorarEco = true;
+                    setDoc(ref, { key: k, payload: v, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+                }
+            };
+        } catch (err) {
+            console.warn("Modo local sin red:", err);
+        }
+    </script>
+</body>
+</html>
