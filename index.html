@@ -426,7 +426,7 @@
 <span id="badge-telemetria-demo" class="hidden bg-teal-950 text-teal-200 border border-teal-500/50 px-2.5 py-1 rounded text-[10px] font-bold">
     📈 Demo: 0 visitas · 0 guardados
 </span>
-       
+                           <button type="button" onclick="abrirModalSugerenciaMuviel()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs px-2.5 py-1 rounded font-bold shadow transition">💬 Sugerencias / Dificultades</button>
         <button type="button" onclick="cerrarSesionMuviel()" class="bg-rose-700 hover:bg-rose-600 text-white font-bold px-2.5 py-1 rounded text-[11px] transition">
             🔒 Cerrar Sesión
         </button>
@@ -588,6 +588,7 @@
                     <button type="button" onclick="abrirModalSolicitudCEYE()" class="bg-indigo-700 hover:bg-indigo-800 text-white text-xs px-3 py-1.5 rounded-lg font-bold shadow transition border border-indigo-500">
                         🧼 Solicitar Material a CEyE
                     </button>
+                           <button type="button" onclick="abrirModalInformeSBARArea()" class="bg-cyan-700 hover:bg-cyan-800 text-white text-xs px-3 py-1.5 rounded-lg font-bold shadow transition border border-cyan-500">📋 Informe SBAR Área</button>
                     <button onclick="abrirModalBalanceoCargas()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs px-3 py-1.5 rounded-lg font-bold shadow transition">⚖️ Balancear Cargas</button>
                     <button onclick="imprimirReporteTurnoArea()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs px-3 py-1.5 rounded-lg font-bold shadow transition">🖨️ Imprimir Entrega</button>
                 </div>
@@ -884,6 +885,32 @@
                     <div id="live-estancia" class="mt-1 text-xs font-extrabold px-2 py-1 rounded bg-indigo-600 text-white">1 Día</div>
                 </div>
             </div>
+<!-- RESUMEN DINÁMICO DE VALORACIÓN Y CARGA ASISTENCIAL DEL PACIENTE -->
+<div id="panel-resumen-carga-paciente" class="grid grid-cols-2 md:grid-cols-4 gap-3 bg-indigo-50/80 border border-indigo-200 p-3.5 rounded-2xl shadow-sm text-xs">
+    <div class="bg-white/90 border border-slate-200 rounded-xl p-2.5">
+        <p class="text-[10px] font-extrabold text-slate-500 uppercase">Estado General</p>
+        <p id="res-estado-general" class="text-sm font-black text-slate-900 mt-1">Estable (11 pts)</p>
+        <p id="res-sub-estado" class="text-[10px] text-slate-500 mt-0.5">Sin alerta crítica</p>
+    </div>
+
+    <div class="bg-white/90 border border-indigo-200 rounded-xl p-2.5">
+        <p class="text-[10px] font-extrabold text-indigo-900 uppercase">Puntuación Carga Laboral</p>
+        <p id="res-puntaje-carga" class="text-sm font-black text-indigo-950 mt-1">0 pts · Baja</p>
+        <p id="res-sub-carga" class="text-[10px] text-slate-500 mt-0.5">Complejidad + Riesgos</p>
+    </div>
+
+    <div class="bg-white/90 border border-teal-200 rounded-xl p-2.5">
+        <p class="text-[10px] font-extrabold text-teal-900 uppercase">Intervenciones Estimadas</p>
+        <p id="res-num-intervenciones" class="text-sm font-black text-teal-950 mt-1">0 activas</p>
+        <p id="res-sub-intervenciones" class="text-[10px] text-slate-500 mt-0.5">Disp. / Dosis / Tareas</p>
+    </div>
+
+    <div class="bg-white/90 border border-amber-200 rounded-xl p-2.5">
+        <p class="text-[10px] font-extrabold text-amber-900 uppercase">Tiempo Estimado</p>
+        <p id="res-tiempo-estimado" class="text-sm font-black text-amber-950 mt-1">0.80 hrs</p>
+        <p id="res-sub-tiempo" class="text-[10px] text-slate-500 mt-0.5">Carga directa del turno</p>
+    </div>
+</div>
 
             <form id="form-paciente" onsubmit="guardarPaciente(event)" oninput="autoGuardarBorrador()" class="space-y-6">
                 <input type="hidden" id="edit-cama-id">
@@ -894,7 +921,8 @@
                         <div class="flex gap-2">
 <button type="button" id="btn-exp-quimio" onclick="window.location.href='quimioterapia.html?q=' + encodeURIComponent(this.dataset.paciente || '')" class="hidden bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow transition">
     ☣️ Quimioterapia
-</button>                      
+</button>                  
+                               <button type="button" id="btn-soapie-paciente" onclick="abrirModalSOAPIEPacienteActual()" class="bg-cyan-700 hover:bg-cyan-800 text-white text-xs px-3 py-1.5 rounded font-bold shadow">🩺 Nota SOAPIE</button> 
                             <button type="button" id="btn-trasladar" onclick="abrirModalTraslado()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs px-3 py-1.5 rounded font-bold shadow hidden">🔄 Trasladar</button>
                             <button type="button" id="btn-egresar" onclick="ejecutarEgreso()" class="bg-red-600 hover:bg-red-700 text-white text-xs px-3 py-1.5 rounded font-bold shadow hidden">⚠️ Registrar Egreso</button>
                         </div>
@@ -1950,7 +1978,199 @@
                 </div>
             </div>
         </div>
-    </div>    
+    </div>  
+     <!-- MODAL DUAL: INFORME SBAR DE ÁREA Y NOTA CLÍNICA SOAPIE POR PACIENTE (VOCABULARIO PROPIO MUVIEL) -->
+    <div id="modal-informes-muviel" class="fixed inset-0 bg-black/75 z-[65] hidden items-center justify-center p-3 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[94vh] overflow-y-auto p-6 space-y-4 custom-scroll border-t-8 border-cyan-700 text-xs">
+            <div class="flex flex-wrap justify-between items-center border-b pb-3 gap-2">
+                <div>
+                    <h3 id="inf-modal-titulo" class="text-base font-black text-slate-900 uppercase">📋 Informe Estructurado de Supervisión MUVIEL</h3>
+                    <p id="inf-modal-subtitulo" class="text-[11px] text-slate-500">Nomenclatura clínica y operativa propia · Trazabilidad con Firma Electrónica</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="tab-inf-sbar" onclick="cambiarModoInformeMuviel('SBAR')" class="px-3 py-1.5 rounded-full font-bold bg-cyan-700 text-white shadow">🏛️ SBAR Servicio</button>
+                    <button type="button" id="tab-inf-soapie" onclick="cambiarModoInformeMuviel('SOAPIE')" class="px-3 py-1.5 rounded-full font-bold bg-slate-100 text-slate-700 border">🩺 SOAPIE Paciente</button>
+                    <button type="button" onclick="cerrarModalInformesMuviel()" class="text-slate-400 hover:text-slate-800 text-2xl font-bold leading-none ml-2">&times;</button>
+                </div>
+            </div>
+
+            <!-- VISTA 1: INFORME SBAR DEL SERVICIO / ÁREA -->
+            <div id="vista-informe-sbar" class="space-y-4">
+                <div class="bg-cyan-50/70 border border-cyan-200 rounded-xl p-3 flex flex-wrap justify-between items-center gap-2">
+                    <div>
+                        <span class="text-[10px] font-bold text-cyan-900 uppercase block">Servicio / Turno Activo:</span>
+                        <strong id="sbar-encabezado-servicio" class="text-sm text-slate-900">--</strong>
+                    </div>
+                    <button type="button" onclick="autocompletarSBARArea()" class="bg-cyan-700 hover:bg-cyan-800 text-white font-bold px-3 py-1.5 rounded-lg shadow text-[11px]">
+                        🔄 Actualizar con Datos en Vivo del Área
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
+                        <label class="font-black text-indigo-950 uppercase block">S — Situación Operativa Actual</label>
+                        <textarea id="sbar-txt-s" rows="4" class="w-full p-2 bg-white border rounded-lg text-xs leading-relaxed"></textarea>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
+                        <label class="font-black text-indigo-950 uppercase block">B — Antecedentes y Dinámica de Turno</label>
+                        <textarea id="sbar-txt-b" rows="4" class="w-full p-2 bg-white border rounded-lg text-xs leading-relaxed"></textarea>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
+                        <label class="font-black text-indigo-950 uppercase block">A — Evaluación de Riesgos, Calidad y Omisiones</label>
+                        <textarea id="sbar-txt-a" rows="4" class="w-full p-2 bg-white border rounded-lg text-xs leading-relaxed"></textarea>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
+                        <label class="font-black text-indigo-950 uppercase block">R — Recomendaciones y Enlace de Turno</label>
+                        <textarea id="sbar-txt-r" rows="4" class="w-full p-2 bg-white border rounded-lg text-xs leading-relaxed"></textarea>
+                    </div>
+                </div>
+
+                <!-- ACCIONES DE GESTIÓN Y SUPERVISIÓN MUVIEL (SINÓNIMOS LIBRES DE LICENCIA) -->
+                <div class="bg-indigo-50/60 border border-indigo-200 rounded-xl p-3.5 space-y-2">
+                    <span class="font-black text-indigo-950 uppercase block">🛡️ Acciones de Supervisión y Gestión Ejecutadas (Vocabulario MUVIEL)</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-[11px] font-semibold text-slate-800">
+                        <label class="flex items-center gap-2 bg-white p-2 rounded-lg border cursor-pointer"><input type="checkbox" class="chk-accion-sbar" value="Balanceo y redistribución equitativa de cargas asistenciales"> Balanceo y redistribución de cargas</label>
+                        <label class="flex items-center gap-2 bg-white p-2 rounded-lg border cursor-pointer"><input type="checkbox" class="chk-accion-sbar" value="Auditoría de barreras de seguridad y paquetes preventivos activos"> Auditoría de paquetes preventivos</label>
+                        <label class="flex items-center gap-2 bg-white p-2 rounded-lg border cursor-pointer"><input type="checkbox" class="chk-accion-sbar" value="Verificación de suficiencia en carro de emergencia y biomedicina"> Verificación de carro rojo y equipos</label>
+                        <label class="flex items-center gap-2 bg-white p-2 rounded-lg border cursor-pointer"><input type="checkbox" class="chk-accion-sbar" value="Gestión de abastecimiento prioritario con CEyE y farmacia"> Gestión de suministro CEyE / farmacia</label>
+                        <label class="flex items-center gap-2 bg-white p-2 rounded-lg border cursor-pointer"><input type="checkbox" class="chk-accion-sbar" value="Acompañamiento clínico y supervisión de competencias en turno"> Acompañamiento clínico al personal</label>
+                        <label class="flex items-center gap-2 bg-white p-2 rounded-lg border cursor-pointer"><input type="checkbox" class="chk-accion-sbar" value="Resguardo documental de incidentes y exención por capacidad instalada"> Resguardo legal de incidencias</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VISTA 2: NOTA CLÍNICA SOAPIE POR PACIENTE INDIVIDUAL -->
+            <div id="vista-informe-soapie" class="hidden space-y-4">
+                <div class="bg-teal-50/70 border border-teal-200 rounded-xl p-3 flex flex-wrap justify-between items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="font-bold text-teal-950 uppercase">Cama / Paciente del Área:</label>
+                        <select id="soapie-select-cama" onchange="autocompletarSOAPIEPaciente(this.value)" class="p-1.5 bg-white border border-teal-300 rounded-lg font-bold text-indigo-950"></select>
+                    </div>
+                    <button type="button" onclick="autocompletarSOAPIEPaciente()" class="bg-teal-700 hover:bg-teal-800 text-white font-bold px-3 py-1.5 rounded-lg shadow text-[11px]">
+                        🔄 Sincronizar Valoración del Paciente
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+                        <label class="font-black text-teal-950 uppercase block">S — Subjetivo (Síntomas, dolor, percepción y entorno)</label>
+                        <textarea id="soapie-txt-s" rows="3" class="w-full p-2 bg-white border rounded-lg text-xs" placeholder="Refiere comodidad / dolor / ansiedad / manifestación del paciente o familiar..."></textarea>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+                        <label class="font-black text-teal-950 uppercase block">O — Objetivo (Signos vitales, escalas, dispositivos y barreras)</label>
+                        <textarea id="soapie-txt-o" rows="3" class="w-full p-2 bg-white border rounded-lg text-xs"></textarea>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+                        <label class="font-black text-teal-950 uppercase block">A — Análisis Clínico (Prioridades de cuidado y riesgos activos)</label>
+                        <textarea id="soapie-txt-a" rows="3" class="w-full p-2 bg-white border rounded-lg text-xs"></textarea>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+                        <label class="font-black text-teal-950 uppercase block">P — Plan y Metas Esperadas (Resultados MUVIEL)</label>
+                        <textarea id="soapie-txt-p" rows="3" class="w-full p-2 bg-white border rounded-lg text-xs"></textarea>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+                        <label class="font-black text-teal-950 uppercase block">I — Intervenciones Ejecutadas (Acciones de cuidado MUVIEL)</label>
+                        <textarea id="soapie-txt-i" rows="3" class="w-full p-2 bg-white border rounded-lg text-xs"></textarea>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+                        <label class="font-black text-teal-950 uppercase block">E — Evaluación de Respuesta y Pendientes de Enlace</label>
+                        <textarea id="soapie-txt-e" rows="3" class="w-full p-2 bg-white border rounded-lg text-xs"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PIE CON FIRMA ELECTRÓNICA, BITÁCORA GUARDADA E IMPRESIÓN -->
+            <div class="bg-slate-900 text-slate-100 rounded-xl p-3 flex flex-wrap justify-between items-center gap-2">
+                <div class="text-[11px]">
+                    <span class="text-slate-400">Responsable y Firma Electrónica:</span>
+                    <strong id="inf-firma-responsable" class="text-cyan-300 font-mono ml-1">--</strong>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="guardarInformeMuvielActual()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-1.5 rounded-lg shadow">💾 Guardar en Bitácora</button>
+                    <button type="button" onclick="imprimirInformeMuvielActual()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-1.5 rounded-lg shadow">🖨️ Imprimir Informe</button>
+                </div>
+            </div>
+
+            <details class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <summary class="font-bold text-slate-800 cursor-pointer select-none">📚 Historial de Informes SBAR / SOAPIE Guardados en esta Institución</summary>
+                <div id="lista-historial-informes-muviel" class="mt-2.5 space-y-2 max-h-48 overflow-y-auto custom-scroll"></div>
+            </details>
+        </div>
+    </div>
+       <!-- MODAL BUZÓN DE SUGERENCIAS Y DIFICULTADES OPERATIVAS -->
+    <div id="modal-sugerencia-muviel" class="fixed inset-0 bg-black/75 z-[66] hidden items-center justify-center p-3 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-5 space-y-3 border-t-8 border-amber-600 text-xs">
+            <div class="flex justify-between items-center border-b pb-2">
+                <div>
+                    <h3 class="text-sm font-black text-slate-900 uppercase">💬 Buzón de Sugerencias y Dificultades</h3>
+                    <p class="text-[11px] text-slate-500">Comparte mejoras, dudas o dificultades detectadas en la operación diaria</p>
+                </div>
+                <button type="button" onclick="cerrarModalSugerenciaMuviel()" class="text-slate-400 hover:text-slate-800 text-2xl font-bold leading-none">&times;</button>
+            </div>
+
+            <div class="space-y-2.5">
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Tipo de reporte:</label>
+                    <select id="sug-tipo" class="w-full p-2 bg-slate-50 border rounded-lg font-semibold">
+                        <option value="Sugerencia de mejora">💡 Sugerencia de mejora</option>
+                        <option value="Dificultad operativa">⚠️ Dificultad operativa en el turno</option>
+                        <option value="Falta de catálogo o campo">📋 Falta de catálogo, área o campo</option>
+                        <option value="Incidencia técnica">🛠️ Incidencia técnica / pantalla</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Módulo o sección:</label>
+                    <input type="text" id="sug-modulo" placeholder="Ej. Censo por área, SBAR, SOAPIE, Carros Rojos..." class="w-full p-2 bg-slate-50 border rounded-lg">
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700 block mb-1">Descripción detallada:</label>
+                    <textarea id="sug-detalle" rows="4" placeholder="Describe qué ocurrió, qué dificultad tuviste o qué mejora propones..." class="w-full p-2 bg-slate-50 border rounded-lg"></textarea>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t">
+                <button type="button" onclick="cerrarModalSugerenciaMuviel()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-bold">Cancelar</button>
+                <button type="button" onclick="enviarSugerenciaMuviel()" class="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold shadow">Enviar Reporte</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANEL MASTER DE TELEMETRÍA, INSTITUCIONES VIGENTES Y RETROALIMENTACIÓN -->
+    <div id="modal-telemetria-master" class="fixed inset-0 bg-black/75 z-[67] hidden items-center justify-center p-3 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[92vh] overflow-y-auto p-5 space-y-4 custom-scroll border-t-8 border-indigo-900 text-xs">
+            <div class="flex flex-wrap justify-between items-center border-b pb-3 gap-2">
+                <div>
+                    <h3 class="text-base font-black text-slate-900 uppercase">📡 Centro de Telemetría y Control Institucional MUVIEL</h3>
+                    <p class="text-[11px] text-slate-500">Consulta de instituciones vigentes, interacciones registradas, dificultades y sugerencias</p>
+                </div>
+                <button type="button" onclick="cerrarModalTelemetriaMaster()" class="text-slate-400 hover:text-slate-800 text-2xl font-bold leading-none">&times;</button>
+            </div>
+
+            <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 flex flex-wrap justify-between items-center gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="font-black text-indigo-950 uppercase">Institución vigente:</label>
+                    <select id="master-select-institucion" onchange="renderizarPanelTelemetriaMaster()" class="p-2 bg-white border border-indigo-300 rounded-lg font-bold text-slate-900"></select>
+                </div>
+                <button type="button" onclick="renderizarPanelTelemetriaMaster()" class="bg-indigo-900 hover:bg-indigo-950 text-white font-bold px-3 py-1.5 rounded-lg shadow">🔄 Refrescar Datos</button>
+            </div>
+
+            <!-- KPIs RÁPIDOS -->
+            <div id="master-kpis-telemetria" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+            <!-- SUGERENCIAS Y DIFICULTADES -->
+            <div class="space-y-2">
+                <h4 class="font-black text-slate-800 uppercase">💬 Sugerencias y Dificultades Reportadas</h4>
+                <div id="master-lista-sugerencias" class="space-y-2 max-h-48 overflow-y-auto custom-scroll"></div>
+            </div>
+
+            <!-- INTERACCIONES / TELEMETRÍA -->
+            <div class="space-y-2">
+                <h4 class="font-black text-slate-800 uppercase">📊 Últimas Interacciones Registradas</h4>
+                <div id="master-lista-interacciones" class="space-y-1.5 max-h-56 overflow-y-auto custom-scroll"></div>
+            </div>
+        </div>
+    </div>
+  
     <div id="printable-area" class="hidden"></div>
       <div id="modal-gestion-biomedica" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-5 custom-scroll">
@@ -4483,6 +4703,107 @@ function actualizarDemandaLoteMedicacion() {
             const semG = obtenerSemaforoGravedad(totalG);
             const elG = document.getElementById('live-gravedad'); if (elG) { elG.className = `mt-1 text-xs font-extrabold px-2 py-1 rounded ${semG.colorFuerte} text-white`; elG.innerText = `${totalG} Pts - ${semG.texto}`; }
             const elC = document.getElementById('live-complejidad'); if (elC) { elC.className = `mt-1 text-xs font-extrabold px-2 py-1 rounded bg-indigo-600 text-white`; elC.innerText = `${totalC} Pts`; }
+                if (typeof actualizarResumenFichaPaciente === 'function') {
+        actualizarResumenFichaPaciente();
+    }
+function actualizarResumenFichaPaciente() {
+    // 1. Estado general (gravedad)
+    let totalG = 0;
+    CRITERIOS_GRAVEDAD.forEach(c => {
+        const el = document.getElementById(`g_${c.id}`);
+        if (el) totalG += Number(el.value) || 0;
+    });
+    const semG = obtenerSemaforoGravedad(totalG);
+
+    // 2. Complejidad y factores de carga laboral
+    let totalC = 0;
+    CRITERIOS_COMPLEJIDAD.forEach(c => {
+        const el = document.getElementById(`c_${c.id}`);
+        if (el) totalC += Number(el.value) || 0;
+    });
+
+    const aislamiento = document.getElementById('p-aislamiento')?.value || 'Estandar';
+    const braden = calcularEscalaBraden();
+    const downton = calcularEscalaDownton();
+    const cantDispositivos = Array.isArray(dispositivosActivos) ? dispositivosActivos.length : 0;
+    const cantEstudiosPend = Array.isArray(estudiosActivos)
+        ? estudiosActivos.filter(s => s.estatus === 'Pendiente').length
+        : 0;
+    const cantTransfActivas = Array.isArray(transfusionesActivas)
+        ? transfusionesActivas.filter(t => t.estatus === 'EnCurso' || t.estatus === 'ReaccionAdversa').length
+        : 0;
+
+    // Dosis programadas en el turno actual
+    const turno = obtenerTurnoActivoInformacion().nombre;
+    let horasTurno = [8, 10, 12, 14];
+    if (turno === 'Vespertino') horasTurno = [14, 16, 18, 20];
+    else if (turno === 'Nocturno') horasTurno = [22, 0, 2, 4, 6];
+
+    let dosisTurno = 0;
+    if (Array.isArray(tratamientosActivos)) {
+        tratamientosActivos.forEach(t => {
+            if (Array.isArray(t.horariosMarcados)) {
+                t.horariosMarcados.forEach(h => {
+                    if (horasTurno.includes(Number(h))) dosisTurno++;
+                });
+            }
+        });
+    }
+
+    // Puntuación compuesta de carga laboral (orientativa)
+    let puntajeCarga = totalC + Math.max(0, totalG - 11);
+    if (aislamiento !== 'Estandar') puntajeCarga += 2;
+    if (braden.score <= 12) puntajeCarga += 2;
+    if (downton.score >= 2) puntajeCarga += 1;
+    puntajeCarga += cantDispositivos + cantEstudiosPend + (cantTransfActivas * 2);
+
+    let etiquetaCarga = 'Baja';
+    if (puntajeCarga >= 18) etiquetaCarga = 'Crítica';
+    else if (puntajeCarga >= 12) etiquetaCarga = 'Alta';
+    else if (puntajeCarga >= 6) etiquetaCarga = 'Moderada';
+
+    // 3. Conteo de intervenciones estimadas
+    const higieneTipo = document.getElementById('p-higiene-tipo')?.value || 'Regadera';
+    let numIntervenciones = cantDispositivos + dosisTurno + cantEstudiosPend + cantTransfActivas;
+    if (higieneTipo === 'Esponja' || higieneTipo === 'Genital') numIntervenciones += 1;
+    if (aislamiento !== 'Estandar') numIntervenciones += 1;
+
+    // 4. Tiempo estimado en horas (reutilizando lógica base + dosis/dispositivos)
+    const pacienteTemp = {
+        gravedadValores: Object.fromEntries(
+            CRITERIOS_GRAVEDAD.map(c => [c.id, Number(document.getElementById(`g_${c.id}`)?.value) || 1])
+        ),
+        aislamiento,
+        higiene: { tipo: higieneTipo },
+        dispositivos: dispositivosActivos,
+        tratamientos: tratamientosActivos.map(t => ({
+            ...t,
+            horariosMarcados: (t.horariosMarcados || []).filter(h => horasTurno.includes(Number(h)))
+        })),
+        transfusiones: transfusionesActivas,
+        bradenScore: braden.score,
+        downtonScore: downton.score
+    };
+    const horasEstimadas = calcularCargaHorariaNicPaciente(pacienteTemp);
+
+    const setT = (id, txt) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+    };
+
+    setT('res-estado-general', `${semG.texto} (${totalG} pts)`);
+    setT('res-sub-estado', totalG > 25 ? 'Vigilancia intensiva' : totalG > 17 ? 'Seguimiento estrecho' : 'Parámetros basales');
+
+    setT('res-puntaje-carga', `${puntajeCarga} pts · ${etiquetaCarga}`);
+    setT('res-sub-carga', `Complejidad: ${totalC} pts · Disp.: ${cantDispositivos}`);
+
+    setT('res-num-intervenciones', `${numIntervenciones} estimadas`);
+    setT('res-sub-intervenciones', `${cantDispositivos} disp. · ${dosisTurno} dosis · ${cantEstudiosPend} est.`);
+
+    setT('res-tiempo-estimado', `${horasEstimadas.toFixed(2)} hrs`);
+    setT('res-sub-tiempo', `Estimación directa (${turno})`);
+}
+
         }
 
                 function actualizarDashboardMacro() {
@@ -5469,7 +5790,568 @@ if (contPeritaje) {
             const ctx = canvas.getContext('2d');
             ctx.clearRect(0, 0, canvas.width, canvas.height);
         }
+        // =========================================================================
+        // MOTOR DE INFORMES ESTRUCTURADOS SBAR (ÁREA) Y SOAPIE (PACIENTE) - MUVIEL
+        // =========================================================================
+        let modoInformeMuvielActivo = 'SBAR';
 
+        function obtenerFirmaYResponsableInforme() {
+            let ses = null;
+            try {
+                ses = JSON.parse(sessionStorage.getItem('MUVIEL_SESION_ACTIVA_V1') || localStorage.getItem('MUVIEL_SESION_ACTIVA_V1') || 'null');
+            } catch (e) {}
+            const nombre = ses?.nombre || 'Supervisión / Enfermería';
+            const rol = ses?.rol || 'Operativo';
+            const inst = ses?.institucionCodigo || 'HOSP-01';
+            const firma = ses?.firmaElectronica || `MUV-SIG-${inst}`;
+            return { nombre, rol, inst, firma, etiqueta: `${nombre} (${rol}) · ${firma}` };
+        }
+
+        function cambiarModoInformeMuviel(modo) {
+            modoInformeMuvielActivo = modo;
+            const vSbar = document.getElementById('vista-informe-sbar');
+            const vSoapie = document.getElementById('vista-informe-soapie');
+            const tSbar = document.getElementById('tab-inf-sbar');
+            const tSoapie = document.getElementById('tab-inf-soapie');
+            if (vSbar) vSbar.classList.toggle('hidden', modo !== 'SBAR');
+            if (vSoapie) vSoapie.classList.toggle('hidden', modo !== 'SOAPIE');
+            if (tSbar) tSbar.className = modo === 'SBAR' ? 'px-3 py-1.5 rounded-full font-bold bg-cyan-700 text-white shadow' : 'px-3 py-1.5 rounded-full font-bold bg-slate-100 text-slate-700 border';
+            if (tSoapie) tSoapie.className = modo === 'SOAPIE' ? 'px-3 py-1.5 rounded-full font-bold bg-teal-700 text-white shadow' : 'px-3 py-1.5 rounded-full font-bold bg-slate-100 text-slate-700 border';
+        }
+
+        function abrirModalInformeSBARArea() {
+            if (!areaSeleccionadaId) return alert('Selecciona primero un área hospitalaria.');
+            const resp = obtenerFirmaYResponsableInforme();
+            const elFirma = document.getElementById('inf-firma-responsable');
+            if (elFirma) elFirma.innerText = resp.etiqueta;
+
+            poblarSelectorCamasSOAPIE();
+            cambiarModoInformeMuviel('SBAR');
+            autocompletarSBARArea();
+            renderHistorialInformesMuviel();
+
+            const m = document.getElementById('modal-informes-muviel');
+            if (m) m.classList.add('modal-active');
+        }
+
+        function abrirModalSOAPIEPacienteActual() {
+            const numCama = document.getElementById('edit-cama-id')?.value;
+            if (!areaSeleccionadaId || !numCama) return alert('Guarda o abre primero un paciente en cama.');
+            const resp = obtenerFirmaYResponsableInforme();
+            const elFirma = document.getElementById('inf-firma-responsable');
+            if (elFirma) elFirma.innerText = resp.etiqueta;
+
+            poblarSelectorCamasSOAPIE(numCama);
+            cambiarModoInformeMuviel('SOAPIE');
+            autocompletarSOAPIEPaciente(numCama);
+            renderHistorialInformesMuviel();
+
+            const m = document.getElementById('modal-informes-muviel');
+            if (m) m.classList.add('modal-active');
+        }
+
+        function cerrarModalInformesMuviel() {
+            const m = document.getElementById('modal-informes-muviel');
+            if (m) m.classList.remove('modal-active');
+        }
+
+        function poblarSelectorCamasSOAPIE(camaPreferida = '') {
+            const sel = document.getElementById('soapie-select-cama');
+            if (!sel || !areaSeleccionadaId) return;
+            const area = areasHospitalarias.find(a => a.id === areaSeleccionadaId);
+            if (!area) return;
+            const entradas = Object.entries(area.pacientes || {}).filter(([, p]) => p && p.nombre);
+            sel.innerHTML = entradas.length
+                ? entradas.map(([cama, p]) => `<option value="${cama}" ${cama === camaPreferida ? 'selected' : ''}>${cama} — ${p.nombre} (${p.diagnostico || 'Sin diag.'})</option>`).join('')
+                : '<option value="">-- Sin pacientes ocupando cama en esta área --</option>';
+        }
+
+        function autocompletarSBARArea() {
+            const area = areasHospitalarias.find(a => a.id === areaSeleccionadaId);
+            if (!area) return;
+            const infoTurno = obtenerTurnoActivoInformacion();
+            const esNocturno = infoTurno.nombre === 'Nocturno';
+            const topeHoras = esNocturno ? 8.5 : 5.5;
+            const pacientes = Object.entries(area.pacientes || {}).filter(([, p]) => p && p.nombre);
+            const ocupadas = pacientes.length;
+            const stock = area.stockCamas || 0;
+            const pctOcup = stock > 0 ? Math.round((ocupadas / stock) * 100) : 0;
+
+            let horasPacientes = 0;
+            let estables = 0, delicados = 0, criticos = 0;
+            let aislamientos = 0, cvcCount = 0, cvpCount = 0, foleyCount = 0;
+            let alertasActivas = [], omisionesLista = [];
+
+            pacientes.forEach(([cama, p]) => {
+                horasPacientes += calcularCargaHorariaNicPaciente(p);
+                const scoreG = Object.values(p.gravedadValores || {}).reduce((a, b) => Number(a) + Number(b), 0);
+                if (scoreG > 25) criticos++;
+                else if (scoreG > 17) delicados++;
+                else estables++;
+
+                if (p.aislamiento && p.aislamiento !== 'Estandar') aislamientos++;
+
+                let tieneCvc = false, tieneCvp = false, tieneFoley = false;
+                (p.dispositivos || []).forEach(d => {
+                    const tipoUpper = String(d.tipo || d.nombre || '').toUpperCase();
+                    if (tipoUpper.includes('CVC') || tipoUpper.includes('PICC') || tipoUpper.includes('PUERTO')) {
+                        cvcCount++;
+                        tieneCvc = true;
+                    }
+                    if (tipoUpper.includes('CVP') || tipoUpper.includes('PERIF')) {
+                        cvpCount++;
+                        tieneCvp = true;
+                    }
+                    if (tipoUpper.includes('FOLEY') || tipoUpper.includes('VESICAL') || tipoUpper.includes('SONDA')) {
+                        foleyCount++;
+                        tieneFoley = true;
+                    }
+                });
+
+                const b = p.bundlesNOM045 || {};
+                const aud = p.auditoriaPaseVisita || {};
+                if (!tieneCvc && (aud.cvcCuracion || b.cvc)) {
+                    cvcCount++;
+                    alertasActivas.push(`${cama}: seguimiento CVC`);
+                }
+                if (!tieneFoley && (b.foley || p.riesgoFoley)) {
+                    foleyCount++;
+                    alertasActivas.push(`${cama}: vigilancia Foley`);
+                }
+                if (p.bradenScore && p.bradenScore <= 12) {
+                    alertasActivas.push(`${cama}: riesgo cutáneo alto (Braden ${p.bradenScore})`);
+                }
+
+                (p.planTurno || []).forEach(t => {
+                    if (t.estatus === 'Omitida') {
+                        omisionesLista.push(`${cama} (${p.nombre.split(' ')[0]}): ${t.nombre} [${t.omision?.causaRaiz || 'Causa institucional'}]`);
+                    }
+                });
+            });
+
+            const giro = area.eventosGiro || { ingresos: 0, egresos: 0, traslados: 0 };
+            const horasGiro = (giro.ingresos * 0.75) + (giro.egresos * 0.50) + (giro.traslados * 0.50);
+            const cargaTotal = horasPacientes + horasGiro;
+            const presentes = Object.keys(area.asignacionesBal || {}).length;
+            const requeridos = Math.max(1, Math.ceil(cargaTotal / topeHoras));
+            const isoPct = presentes > 0 ? Math.round((cargaTotal / (presentes * topeHoras)) * 100) : 0;
+
+            const enc = document.getElementById('sbar-encabezado-servicio');
+            if (enc) enc.innerText = `${area.nombre} · Turno ${infoTurno.nombre} · ${new Date().toLocaleString('es-MX')}`;
+
+            document.getElementById('sbar-txt-s').value =
+                `Servicio ${area.nombre} con ocupación de ${ocupadas}/${stock} camas (${pctOcup}%). Demanda asistencial estimada en ${cargaTotal.toFixed(1)} hrs directas. Plantilla en guardia: ${presentes} profesional(es) presente(s) frente a ${requeridos} requerido(s) (Índice operativo ISO: ${presentes > 0 ? isoPct + '%' : 'Sin guardia asignada'}).`;
+
+            document.getElementById('sbar-txt-b').value =
+                `Dinámica de giro de cama en turno: ${giro.ingresos || 0} ingreso(s), ${giro.egresos || 0} egreso(s) y ${giro.traslados || 0} traslado(s) (+${horasGiro.toFixed(2)} hrs de movilidad). Distribución clínica del censo: ${criticos} crítico(s), ${delicados} delicado(s) y ${estables} estable(s).`;
+
+            document.getElementById('sbar-txt-a').value =
+                `Barreras y dispositivos activos: ${aislamientos} paciente(s) en aislamiento (NOM-045), ${cvcCount} acceso(s) central(es), ${cvpCount} acceso(s) periférico(s) y ${foleyCount} sonda(s) vesical(es). ` +
+                (alertasActivas.length > 0 ? `Alertas en seguimiento: ${alertasActivas.join(', ')}. ` : '') +
+                (omisionesLista.length > 0
+                    ? `Se documentan ${omisionesLista.length} cuidado(s) postergado(s)/omitido(s) por causas institucionales: ${omisionesLista.join('; ')}.`
+                    : `Sin cuidados críticos omitidos reportados al corte del turno.`);
+
+            document.getElementById('sbar-txt-r').value =
+                (presentes < requeridos
+                    ? `1. Gestionar apoyo flotante o cobertura por déficit de plantilla (${area.justificacionDeficit || 'Pendiente justificación en balanceo'}). `
+                    : `1. Mantener distribución equitativa de cargas por complejidad clínica. `) +
+                `2. Dar continuidad a vigilancia de accesos vasculares, paquetes preventivos y estudios pendientes en el enlace de turno.`;
+        }
+
+        function autocompletarSOAPIEPaciente(camaParam) {
+            const area = areasHospitalarias.find(a => a.id === areaSeleccionadaId);
+            if (!area) return;
+            const sel = document.getElementById('soapie-select-cama');
+            const cama = camaParam || sel?.value;
+            const p = cama ? area.pacientes?.[cama] : null;
+            if (!p) {
+                ['soapie-txt-s', 'soapie-txt-o', 'soapie-txt-a', 'soapie-txt-p', 'soapie-txt-i', 'soapie-txt-e'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
+                return;
+            }
+
+            const scoreG = Object.values(p.gravedadValores || {}).reduce((a, b) => Number(a) + Number(b), 0);
+            const estadoTxt = scoreG > 25 ? 'Crítico' : (scoreG > 17 ? 'Delicado' : 'Estable');
+            const cargaHrs = calcularCargaHorariaNicPaciente(p).toFixed(2);
+            const disps = (p.dispositivos || []).map(d => `${d.tipo}${d.calibre ? ' ' + d.calibre : ''}${d.sitio ? ' (' + d.sitio + ')' : ''}`).join(', ') || 'Sin dispositivos invasivos';
+            const farmacos = (p.tratamientos || []).map(t => `${t.familia} (${t.via || 'IV'} c/${t.frecuencia || '8'}h)`).join(', ') || 'Sin esquemas registrados';
+            const realizadas = (p.planTurno || []).filter(t => t.estatus === 'Cumplida').map(t => t.nombre).join('; ') || 'Valoración integral y vigilancia continua de turno';
+            const omitidas = (p.planTurno || []).filter(t => t.estatus === 'Omitida').map(t => `${t.nombre} (${t.omision?.causaRaiz || 'Causa institucional'})`).join('; ');
+
+            document.getElementById('soapie-txt-s').value =
+                `Paciente ${p.nombre} (${p.edad || '--'} años, Exp. ${p.expediente || 'S/E'}) en cama ${cama}. Motivo de atención: ${p.motivo || p.diagnostico || 'Seguimiento hospitalario'}. Alergias: ${p.alergias || 'Negadas / Sin registro'}.`;
+
+            document.getElementById('soapie-txt-o').value =
+                `Estado general ${estadoTxt} (${scoreG} pts · Demanda directa ${cargaHrs} hrs). Aislamiento: ${p.aislamiento || 'Estándar'}. Escalas: Braden ${p.bradenScore || '--'} pts, Downton ${p.downtonScore || 0} pts. Dispositivos: ${disps}.`;
+
+            document.getElementById('soapie-txt-a').value =
+                `Diagnóstico: ${p.diagnostico || 'En estudio'}. Prioridades de seguridad: vigilancia hemodinámica/respiratoria, prevención de infecciones asociadas a dispositivos (NOM-045/NOM-022), integridad cutánea y prevención de caídas.`;
+
+            document.getElementById('soapie-txt-p').value =
+                `Metas esperadas MUVIEL: mantener estabilidad fisiológica, permeabilidad y antisepsia de accesos sin signos de complicación, cumplimiento oportuno de terapéutica (${farmacos}) y cero eventos adversos prevenibles.`;
+
+            document.getElementById('soapie-txt-i').value =
+                `Acciones ejecutadas en turno: ${realizadas}. Control de barreras de seguridad y registro contemporáneo en bitácora MUVIEL.`;
+
+            document.getElementById('soapie-txt-e').value =
+                (omitidas
+                    ? `Incidencias / Cuidados postergados documentados: ${omitidas}. `
+                    : `Evolución acorde al plan del turno sin omisiones críticas. `) +
+                `Se entrega paciente bajo vigilancia continua al turno entrante.`;
+        }
+
+        function guardarInformeMuvielActual() {
+            const area = areasHospitalarias.find(a => a.id === areaSeleccionadaId);
+            if (!area) return;
+            const resp = obtenerFirmaYResponsableInforme();
+            const infoTurno = obtenerTurnoActivoInformacion();
+            const lista = JSON.parse(localStorage.getItem('MUVIEL_INFORMES_SUPERVISION_V1') || '[]');
+
+            if (modoInformeMuvielActivo === 'SBAR') {
+                const accionesMarcadas = Array.from(document.querySelectorAll('.chk-accion-sbar:checked')).map(c => c.value);
+                lista.unshift({
+                    id: 'INF-SBAR-' + Date.now().toString().slice(-6),
+                    tipo: 'SBAR_AREA',
+                    fechaHora: new Date().toLocaleString('es-MX'),
+                    turno: infoTurno.nombre,
+                    servicioId: area.id,
+                    servicioNombre: area.nombre,
+                    s: document.getElementById('sbar-txt-s')?.value || '',
+                    b: document.getElementById('sbar-txt-b')?.value || '',
+                    a: document.getElementById('sbar-txt-a')?.value || '',
+                    r: document.getElementById('sbar-txt-r')?.value || '',
+                    accionesGestion: accionesMarcadas,
+                    responsable: resp.nombre,
+                    rol: resp.rol,
+                    firmaElectronica: resp.firma
+                });
+            } else {
+                const cama = document.getElementById('soapie-select-cama')?.value || '';
+                const pac = area.pacientes?.[cama];
+                if (!pac) return alert('Selecciona una cama ocupada para guardar la nota SOAPIE.');
+                lista.unshift({
+                    id: 'INF-SOAPIE-' + Date.now().toString().slice(-6),
+                    tipo: 'SOAPIE_PACIENTE',
+                    fechaHora: new Date().toLocaleString('es-MX'),
+                    turno: infoTurno.nombre,
+                    servicioId: area.id,
+                    servicioNombre: area.nombre,
+                    cama,
+                    pacienteNombre: pac.nombre,
+                    expediente: pac.expediente || '',
+                    s: document.getElementById('soapie-txt-s')?.value || '',
+                    o: document.getElementById('soapie-txt-o')?.value || '',
+                    a: document.getElementById('soapie-txt-a')?.value || '',
+                    p: document.getElementById('soapie-txt-p')?.value || '',
+                    i: document.getElementById('soapie-txt-i')?.value || '',
+                    e: document.getElementById('soapie-txt-e')?.value || '',
+                    responsable: resp.nombre,
+                    rol: resp.rol,
+                    firmaElectronica: resp.firma
+                });
+            }
+
+            localStorage.setItem('MUVIEL_INFORMES_SUPERVISION_V1', JSON.stringify(lista));
+            renderHistorialInformesMuviel();
+            alert('✓ Informe guardado y firmado electrónicamente en la bitácora institucional.');
+        }
+
+        function renderHistorialInformesMuviel() {
+            const cont = document.getElementById('lista-historial-informes-muviel');
+            if (!cont) return;
+            const lista = JSON.parse(localStorage.getItem('MUVIEL_INFORMES_SUPERVISION_V1') || '[]');
+            if (!lista.length) {
+                cont.innerHTML = '<p class="text-slate-400 italic text-center py-2">Aún no hay informes SBAR o SOAPIE guardados en este hospital.</p>';
+                return;
+            }
+            cont.innerHTML = lista.slice(0, 20).map(inf => {
+                const esSbar = inf.tipo === 'SBAR_AREA';
+                return `
+                    <div class="bg-white border border-slate-200 rounded-xl p-2.5 space-y-1 text-[11px]">
+                        <div class="flex flex-wrap justify-between items-center gap-1">
+                            <span class="font-black ${esSbar ? 'text-cyan-900' : 'text-teal-900'}">
+                                ${esSbar ? '🏛️ SBAR Servicio' : '🩺 SOAPIE (' + inf.cama + ' · ' + inf.pacienteNombre + ')'} · ${inf.servicioNombre}
+                            </span>
+                            <span class="text-[10px] text-slate-500">${inf.fechaHora} (${inf.turno})</span>
+                        </div>
+                        <p class="text-slate-700 line-clamp-2">${esSbar ? inf.s : inf.a}</p>
+                        <div class="text-[10px] font-mono text-indigo-900">🔏 ${inf.responsable} · ${inf.firmaElectronica}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function imprimirInformeMuvielActual() {
+            const printArea = document.getElementById('printable-area');
+            if (!printArea) return window.print();
+            const area = areasHospitalarias.find(a => a.id === areaSeleccionadaId);
+            const resp = obtenerFirmaYResponsableInforme();
+            const infoTurno = obtenerTurnoActivoInformacion();
+
+            if (modoInformeMuvielActivo === 'SBAR') {
+                const acciones = Array.from(document.querySelectorAll('.chk-accion-sbar:checked')).map(c => `<li>${c.value}</li>`).join('');
+                printArea.innerHTML = `
+                    <div style="font-family: sans-serif; color: #0f172a; line-height: 1.45;">
+                        <h2 style="margin:0; border-bottom: 2px solid #0f172a; padding-bottom: 6px;">INFORME DE SUPERVISIÓN DE SERVICIO (FORMATO SBAR - MUVIEL)</h2>
+                        <p style="font-size: 12px; margin: 6px 0 14px;"><strong>Institución:</strong> ${resp.inst} | <strong>Servicio:</strong> ${area?.nombre || ''} | <strong>Turno:</strong> ${infoTurno.nombre} | <strong>Fecha:</strong> ${new Date().toLocaleString('es-MX')}</p>
+                        <p><strong>S — Situación Operativa:</strong><br>${document.getElementById('sbar-txt-s')?.value || ''}</p>
+                        <p><strong>B — Antecedentes y Dinámica:</strong><br>${document.getElementById('sbar-txt-b')?.value || ''}</p>
+                        <p><strong>A — Evaluación de Riesgos y Calidad:</strong><br>${document.getElementById('sbar-txt-a')?.value || ''}</p>
+                        <p><strong>R — Recomendaciones y Enlace:</strong><br>${document.getElementById('sbar-txt-r')?.value || ''}</p>
+                        ${acciones ? `<p><strong>Acciones de Gestión Ejecutadas:</strong><ul>${acciones}</ul></p>` : ''}
+                        <div style="margin-top: 24px; padding-top: 8px; border-top: 1px solid #64748b; font-size: 11px;">
+                            <strong>Firma Electrónica:</strong> ${resp.etiqueta}
+                        </div>
+                    </div>`;
+            } else {
+                const cama = document.getElementById('soapie-select-cama')?.value || '';
+                const pac = area?.pacientes?.[cama];
+                printArea.innerHTML = `
+                    <div style="font-family: sans-serif; color: #0f172a; line-height: 1.45;">
+                        <h2 style="margin:0; border-bottom: 2px solid #0f172a; padding-bottom: 6px;">NOTA CLÍNICA DE ENFERMERÍA (FORMATO SOAPIE - MUVIEL)</h2>
+                        <p style="font-size: 12px; margin: 6px 0 14px;"><strong>Institución:</strong> ${resp.inst} | <strong>Servicio / Cama:</strong> ${area?.nombre || ''} (${cama}) | <strong>Paciente:</strong> ${pac?.nombre || ''} | <strong>Fecha:</strong> ${new Date().toLocaleString('es-MX')}</p>
+                        <p><strong>S — Subjetivo:</strong><br>${document.getElementById('soapie-txt-s')?.value || ''}</p>
+                        <p><strong>O — Objetivo:</strong><br>${document.getElementById('soapie-txt-o')?.value || ''}</p>
+                        <p><strong>A — Análisis Clínico:</strong><br>${document.getElementById('soapie-txt-a')?.value || ''}</p>
+                        <p><strong>P — Plan y Metas Esperadas:</strong><br>${document.getElementById('soapie-txt-p')?.value || ''}</p>
+                        <p><strong>I — Intervenciones Ejecutadas:</strong><br>${document.getElementById('soapie-txt-i')?.value || ''}</p>
+                        <p><strong>E — Evaluación y Enlace:</strong><br>${document.getElementById('soapie-txt-e')?.value || ''}</p>
+                        <div style="margin-top: 24px; padding-top: 8px; border-top: 1px solid #64748b; font-size: 11px;">
+                            <strong>Firma Electrónica:</strong> ${resp.etiqueta}
+                        </div>
+                    </div>`;
+            }
+
+            const limpiarImpresion = () => {
+                printArea.classList.add('hidden');
+                printArea.innerHTML = '';
+                window.removeEventListener('afterprint', limpiarImpresion);
+            };
+            window.addEventListener('afterprint', limpiarImpresion);
+
+            printArea.classList.remove('hidden');
+            setTimeout(() => {
+                window.print();
+                setTimeout(limpiarImpresion, 1200);
+            }, 250);
+        }
+        // =========================================================================
+        // TELEMETRÍA, BUZÓN DE SUGERENCIAS Y PANEL MASTER POR INSTITUCIÓN
+        // =========================================================================
+        const CLAVE_TELEMETRIA_MUVIEL = 'MUVIEL_TELEMETRIA_EVENTOS_V1';
+        const CLAVE_SUGERENCIAS_MUVIEL = 'MUVIEL_SUGERENCIAS_REPORTES_V1';
+
+        function obtenerSesionActualSegura() {
+            try {
+                return JSON.parse(sessionStorage.getItem('MUVIEL_SESION_ACTIVA_V1') || localStorage.getItem('MUVIEL_SESION_ACTIVA_V1') || 'null') || {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function registrarInteraccionMuviel(modulo, accion, detalleExtra = '') {
+            const ses = obtenerSesionActualSegura();
+            const codigoInst = String(ses.institucionCodigo || 'HOSP-01').trim().toUpperCase();
+            const evento = {
+                id: 'EVT-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                codigoInstitucion: codigoInst,
+                nombreInstitucion: ses.institucionNombre || codigoInst,
+                modulo: modulo || 'General',
+                accion: accion || 'INTERACCION',
+                detalle: detalleExtra,
+                usuario: ses.nombre || 'Usuario',
+                rol: ses.rol || (ses.esMaestro ? 'Maestro' : 'Operativo'),
+                firmaElectronica: ses.firmaElectronica || `MUV-SIG-${codigoInst}`,
+                fechaHora: new Date().toLocaleString('es-MX'),
+                timestamp: Date.now()
+            };
+
+            try {
+                const actual = JSON.parse(localStorage.getItem(CLAVE_TELEMETRIA_MUVIEL) || '[]');
+                actual.unshift(evento);
+                localStorage.setItem(CLAVE_TELEMETRIA_MUVIEL, JSON.stringify(actual.slice(0, 400)));
+            } catch (e) {}
+
+            if (window.MUVIEL_NUBE && typeof window.MUVIEL_NUBE.encolarYSincronizar === 'function') {
+                window.MUVIEL_NUBE.encolarYSincronizar('TELEMETRIA_' + evento.accion);
+            }
+        }
+
+        function abrirModalSugerenciaMuviel() {
+            const m = document.getElementById('modal-sugerencia-muviel');
+            if (m) m.classList.add('modal-active');
+            registrarInteraccionMuviel('Buzón', 'ABRIR_BUZON_SUGERENCIAS');
+        }
+
+        function cerrarModalSugerenciaMuviel() {
+            const m = document.getElementById('modal-sugerencia-muviel');
+            if (m) m.classList.remove('modal-active');
+        }
+
+        function enviarSugerenciaMuviel() {
+            const tipo = document.getElementById('sug-tipo')?.value || 'Sugerencia de mejora';
+            const modulo = (document.getElementById('sug-modulo')?.value || '').trim() || 'General';
+            const detalle = (document.getElementById('sug-detalle')?.value || '').trim();
+            if (!detalle) return alert('Escribe brevemente tu sugerencia o dificultad antes de enviar.');
+
+            const ses = obtenerSesionActualSegura();
+            const codigoInst = String(ses.institucionCodigo || 'HOSP-01').trim().toUpperCase();
+            const registro = {
+                id: 'SUG-' + Date.now().toString().slice(-6),
+                codigoInstitucion: codigoInst,
+                nombreInstitucion: ses.institucionNombre || codigoInst,
+                tipo,
+                modulo,
+                detalle,
+                usuario: ses.nombre || 'Usuario',
+                rol: ses.rol || (ses.esMaestro ? 'Maestro' : 'Operativo'),
+                firmaElectronica: ses.firmaElectronica || `MUV-SIG-${codigoInst}`,
+                fechaHora: new Date().toLocaleString('es-MX')
+            };
+
+            try {
+                const lista = JSON.parse(localStorage.getItem(CLAVE_SUGERENCIAS_MUVIEL) || '[]');
+                lista.unshift(registro);
+                localStorage.setItem(CLAVE_SUGERENCIAS_MUVIEL, JSON.stringify(lista));
+            } catch (e) {}
+
+            registrarInteraccionMuviel(modulo, 'ENVIAR_SUGERENCIA_REPORTE', tipo);
+            document.getElementById('sug-detalle').value = '';
+            document.getElementById('sug-modulo').value = '';
+            cerrarModalSugerenciaMuviel();
+            alert('✓ Tu reporte ha sido registrado y vinculado a tu institución y firma electrónica.');
+        }
+
+        function abrirModalTelemetriaMaster() {
+            const ses = obtenerSesionActualSegura();
+            if (!ses.esMaestro && String(ses.rol || '').toLowerCase() !== 'maestro') {
+                return alert('Este panel de control global está reservado para el rol Maestro.');
+            }
+            poblarSelectorInstitucionesMaster();
+            renderizarPanelTelemetriaMaster();
+            const m = document.getElementById('modal-telemetria-master');
+            if (m) m.classList.add('modal-active');
+            registrarInteraccionMuviel('Panel Master', 'ABRIR_TELEMETRIA_MASTER');
+        }
+
+        function cerrarModalTelemetriaMaster() {
+            const m = document.getElementById('modal-telemetria-master');
+            if (m) m.classList.remove('modal-active');
+        }
+
+        function poblarSelectorInstitucionesMaster() {
+            const sel = document.getElementById('master-select-institucion');
+            if (!sel) return;
+
+            const institucionesSet = new Map();
+            institucionesSet.set('TODAS', '🌐 Todas las instituciones vigentes');
+
+            try {
+                const catalogos = JSON.parse(localStorage.getItem('MUVIEL_INSTITUCIONES_VIGENTES_V1') || '[]');
+                catalogos.forEach(inst => {
+                    const cod = String(inst.codigo || inst.codigoInstitucion || inst).trim().toUpperCase();
+                    if (cod) institucionesSet.set(cod, `${cod}${inst.nombre ? ' — ' + inst.nombre : ''}`);
+                });
+            } catch (e) {}
+
+            try {
+                const eventos = JSON.parse(localStorage.getItem(CLAVE_TELEMETRIA_MUVIEL) || '[]');
+                eventos.forEach(ev => {
+                    const cod = String(ev.codigoInstitucion || '').trim().toUpperCase();
+                    if (cod && !institucionesSet.has(cod)) {
+                        institucionesSet.set(cod, `${cod}${ev.nombreInstitucion && ev.nombreInstitucion !== cod ? ' — ' + ev.nombreInstitucion : ''}`);
+                    }
+                });
+            } catch (e) {}
+
+            const ses = obtenerSesionActualSegura();
+            if (ses.institucionCodigo) {
+                const codAct = String(ses.institucionCodigo).trim().toUpperCase();
+                if (!institucionesSet.has(codAct)) {
+                    institucionesSet.set(codAct, `${codAct}${ses.institucionNombre ? ' — ' + ses.institucionNombre : ''}`);
+                }
+            }
+
+            sel.innerHTML = Array.from(institucionesSet.entries())
+                .map(([val, label]) => `<option value="${val}">${label}</option>`)
+                .join('');
+        }
+
+        function renderizarPanelTelemetriaMaster() {
+            const selVal = document.getElementById('master-select-institucion')?.value || 'TODAS';
+            const eventos = JSON.parse(localStorage.getItem(CLAVE_TELEMETRIA_MUVIEL) || '[]');
+            const sugerencias = JSON.parse(localStorage.getItem(CLAVE_SUGERENCIAS_MUVIEL) || '[]');
+
+            const evFiltrados = selVal === 'TODAS'
+                ? eventos
+                : eventos.filter(e => String(e.codigoInstitucion || '').toUpperCase() === selVal);
+
+            const sugFiltradas = selVal === 'TODAS'
+                ? sugerencias
+                : sugerencias.filter(s => String(s.codigoInstitucion || '').toUpperCase() === selVal);
+
+            const institucionesUnicas = new Set(eventos.map(e => String(e.codigoInstitucion || '').toUpperCase()).filter(Boolean));
+            const dificultadesCount = sugFiltradas.filter(s => s.tipo && s.tipo.toLowerCase().includes('dificultad')).length;
+
+            const kpis = document.getElementById('master-kpis-telemetria');
+            if (kpis) {
+                kpis.innerHTML = `
+                    <div class="bg-slate-50 border rounded-xl p-3">
+                        <span class="text-[10px] text-slate-500 uppercase font-bold block">Instituciones con actividad</span>
+                        <strong class="text-lg font-black text-indigo-950">${institucionesUnicas.size}</strong>
+                    </div>
+                    <div class="bg-slate-50 border rounded-xl p-3">
+                        <span class="text-[10px] text-slate-500 uppercase font-bold block">Interacciones registradas</span>
+                        <strong class="text-lg font-black text-cyan-800">${evFiltrados.length}</strong>
+                    </div>
+                    <div class="bg-slate-50 border rounded-xl p-3">
+                        <span class="text-[10px] text-slate-500 uppercase font-bold block">Sugerencias / Reportes</span>
+                        <strong class="text-lg font-black text-amber-700">${sugFiltradas.length}</strong>
+                    </div>
+                    <div class="bg-slate-50 border rounded-xl p-3">
+                        <span class="text-[10px] text-slate-500 uppercase font-bold block">Dificultades operativas</span>
+                        <strong class="text-lg font-black text-rose-700">${dificultadesCount}</strong>
+                    </div>
+                `;
+            }
+
+            const contSug = document.getElementById('master-lista-sugerencias');
+            if (contSug) {
+                contSug.innerHTML = sugFiltradas.length
+                    ? sugFiltradas.map(s => `
+                        <div class="bg-amber-50/50 border border-amber-200 rounded-xl p-2.5 space-y-1">
+                            <div class="flex flex-wrap justify-between items-center gap-1">
+                                <span class="font-black text-slate-900">[${s.codigoInstitucion}] ${s.tipo} · <span class="text-indigo-900">${s.modulo}</span></span>
+                                <span class="text-[10px] text-slate-500">${s.fechaHora}</span>
+                            </div>
+                            <p class="text-slate-700">${s.detalle}</p>
+                            <div class="text-[10px] font-mono text-slate-600">🔏 ${s.usuario} (${s.rol}) · ${s.firmaElectronica}</div>
+                        </div>
+                    `).join('')
+                    : '<p class="text-slate-400 italic text-center py-2">No hay sugerencias ni dificultades registradas para este filtro.</p>';
+            }
+
+            const contEv = document.getElementById('master-lista-interacciones');
+            if (contEv) {
+                contEv.innerHTML = evFiltrados.length
+                    ? evFiltrados.slice(0, 60).map(ev => `
+                        <div class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 flex flex-wrap justify-between items-center gap-2 text-[11px]">
+                            <div>
+                                <span class="font-black text-indigo-950">[${ev.codigoInstitucion}]</span>
+                                <span class="font-bold text-slate-800 ml-1">${ev.accion}</span>
+                                <span class="text-slate-500 ml-1">(${ev.modulo}${ev.detalle ? ' · ' + ev.detalle : ''})</span>
+                            </div>
+                            <div class="text-[10px] text-slate-500">
+                                ${ev.usuario} · ${ev.fechaHora}
+                            </div>
+                        </div>
+                    `).join('')
+                    : '<p class="text-slate-400 italic text-center py-2">Aún no hay interacciones registradas para este filtro.</p>';
+            }
+        }
 
         function cerrarActaCalidad() {
             const modal = document.getElementById('modal-acta-calidad');
