@@ -161,6 +161,9 @@
                     <button type="button" onclick="abrirBitacoraQuirurgica()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-3.5 py-2 rounded-full shadow transition">
                         📖 Bitácora Qx
                     </button>
+                   <button type="button" onclick="abrirProductividadQx()" class="bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold px-3.5 py-2 rounded-full shadow transition">
+    📊 Productividad Qx
+</button> 
                     <button type="button" onclick="guardarYSincronizarTodo(true)" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-full shadow transition">
                         💾 Guardar y Sincronizar Cama
                     </button>
@@ -828,6 +831,106 @@
             </div>
         </div>
     </div>
+    <!-- MODAL PRODUCTIVIDAD DEL BLOQUE QUIRÚRGICO -->
+    <div id="modal-productividad-qx" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-6xl w-full p-5 shadow-2xl space-y-4 max-h-[92vh] flex flex-col">
+            <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 pb-3">
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-cyan-700">Horas Efectivas por Tramo y Relevos de Turno</span>
+                    <h3 class="text-base font-extrabold text-slate-900">📊 Productividad del Bloque Quirúrgico</h3>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="prod-filtro-perfil" onchange="renderProductividadQx()" class="clean-select !w-48 text-xs font-bold">
+                        <option value="TODOS">Todos los perfiles</option>
+                        <option value="Instrumentista">Enfermero(a) Quirúrgico / Instrumentista</option>
+                        <option value="Circulante">Enfermero(a) Circulante</option>
+                    </select>
+                    <input type="text" id="prod-filtro-nombre" oninput="renderProductividadQx()" placeholder="Buscar profesional o cirugía..." class="clean-input !w-52 text-xs">
+                    <input type="date" id="prod-fecha-desde" onchange="renderProductividadQx()" class="clean-input !w-36 text-xs" title="Fecha desde">
+                    <input type="date" id="prod-fecha-hasta" onchange="renderProductividadQx()" class="clean-input !w-36 text-xs" title="Fecha hasta">
+                    <button type="button" onclick="limpiarFiltrosProductividadQx()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-2.5 py-2 rounded-xl border border-slate-300">
+                        Limpiar
+                    </button>
+                    <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-600 bg-slate-100 px-2.5 py-1.5 rounded-lg border border-slate-200">
+                        Jornada (h):
+                        <input type="number" id="prod-horas-jornada" value="7" min="1" max="24" step="0.5" onchange="renderProductividadQx()" class="w-12 bg-white border border-slate-300 rounded px-1 py-0.5 text-center font-extrabold text-slate-900">
+                    </label>
+                    <button type="button" onclick="imprimirProductividadQx()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl">
+                        🖨️ Imprimir
+                    </button>
+                    <button type="button" onclick="cerrarProductividadQx()" class="text-slate-400 hover:text-slate-700 font-extrabold text-lg px-2">✕</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+                <div class="p-2.5 rounded-xl bg-cyan-50 border border-cyan-200">
+                    <span class="block text-[10px] font-bold text-cyan-800 uppercase">Horas Efectivas (Tramos)</span>
+                    <strong id="kpi-prod-horas-ef" class="text-lg font-extrabold text-cyan-950">0.00 h</strong>
+                </div>
+                <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200">
+                    <span class="block text-[10px] font-bold text-indigo-800 uppercase">Horas Totales Intervenciones</span>
+                    <strong id="kpi-prod-horas-tot" class="text-lg font-extrabold text-indigo-950">0.00 h</strong>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <span class="block text-[10px] font-bold text-slate-600 uppercase">Participaciones</span>
+                    <strong id="kpi-prod-participaciones" class="text-lg font-extrabold text-slate-900">0</strong>
+                </div>
+                <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <span class="block text-[10px] font-bold text-emerald-700 uppercase">Profesionales Activos</span>
+                    <strong id="kpi-prod-profesionales" class="text-lg font-extrabold text-emerald-900">0</strong>
+                </div>
+            </div>
+
+            <div class="overflow-auto flex-1 space-y-4 pr-1">
+                <div class="border border-slate-200 rounded-xl overflow-hidden">
+                    <div class="bg-slate-800 text-white px-3 py-2 text-[11px] font-extrabold uppercase tracking-wide">
+                        1. Resumen Consolidado por Perfil (Tiempo Efectivo vs. Horas Laborales)
+                    </div>
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead class="bg-slate-100 text-slate-700 uppercase text-[10px]">
+                            <tr>
+                                <th class="p-2.5 border-b">Perfil</th>
+                                <th class="p-2.5 border-b text-center">Profesionales</th>
+                                <th class="p-2.5 border-b text-center">Participaciones</th>
+                                <th class="p-2.5 border-b text-center">Tiempo Efectivo en Sala</th>
+                                <th class="p-2.5 border-b text-center">Hrs Totales Intervenciones</th>
+                                <th class="p-2.5 border-b text-center">Hrs Laborales Ref.</th>
+                                <th class="p-2.5 border-b text-center">% Utilización Qx</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-prod-perfiles" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+
+                <div class="border border-slate-200 rounded-xl overflow-hidden">
+                    <div class="bg-slate-900 text-white px-3 py-2 text-[11px] font-extrabold uppercase tracking-wide">
+                        2. Detalle Individual por Tramo (Prorrateado en caso de Relevo)
+                    </div>
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead class="bg-slate-100 text-slate-700 uppercase text-[10px]">
+                            <tr>
+                                <th class="p-2.5 border-b">Nombre Completo</th>
+                                <th class="p-2.5 border-b">Perfil</th>
+                                <th class="p-2.5 border-b">Cirugía</th>
+                                <th class="p-2.5 border-b">Fecha</th>
+                                <th class="p-2.5 border-b text-center">Inicio – Término (Tramo)</th>
+                                <th class="p-2.5 border-b text-center">Hrs Efectivas</th>
+                                <th class="p-2.5 border-b text-center">Hrs Totales Cx</th>
+                                <th class="p-2.5 border-b text-center">Total Interv. Prof.</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-prod-detalle" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+                 <div class="border border-slate-200 rounded-xl overflow-hidden">
+                    <div class="bg-cyan-900 text-white px-3 py-2 text-[11px] font-extrabold uppercase tracking-wide">
+                        3. Listado de Intervenciones por Fecha
+                    </div>
+                    <div id="lista-prod-por-fecha" class="p-3 bg-slate-50 space-y-2 text-xs"></div>
+                </div>       
+        </div>
+    </div>
 
     <script>
         const ITEMS_PRE = [
@@ -893,6 +996,7 @@
             const faseInicial = datos.faseProtocolo || 'pre_mediata';
             return {
                 id: datos.id || ('QX-' + Date.now()),
+                fecha: datos.fecha || new Date().toISOString().split('T')[0],
                 origen: datos.origen || 'Registro Manual',
                 areaIdOrigen: datos.areaIdOrigen || '',
                 camaOrigen: datos.camaOrigen || '',
@@ -1279,7 +1383,6 @@ E: ${parseInt(c.aldrete) >= 9 ? 'Cumple criterios de alta UCPA (Aldrete >= 9) pa
             navigator.clipboard?.writeText(el.value);
             alert('✓ Nota SOAPIE copiada al portapapeles.');
         }
-
         function imprimirExpedienteQuirurgicoOficial() {
             generarTodasLasNotasSOAPIE(true);
             const c = obtenerCasoActivo();
@@ -1288,8 +1391,7 @@ E: ${parseInt(c.aldrete) >= 9 ? 'Cumple criterios de alta UCPA (Aldrete >= 9) pa
                 ? c.relevosTurno.map(r => `${r.turno} · ${r.rol}: ${r.nombre} (${r.hora}h)`).join(' | ')
                 : 'Sin relevos de turno';
 
-            const printEl = document.getElementById('print-sheet');
-            printEl.innerHTML = `
+            const html = `
                 <div style="border-bottom:2px solid #000; padding-bottom:5px; margin-bottom:8px;">
                     <h2 style="margin:0; font-size:12.5pt;">EXPEDIENTE CLÍNICO PERIOPERATORIO INTEGRAL Y NOTAS SOAPIE</h2>
                     <p style="margin:2px 0 0 0; font-size:8pt;">MUVIEL Gestión Hospitalaria · Cumplimiento NOM-004-SSA3-2012, NOM-019, NOM-045, NOM-022 y MECIC</p>
@@ -1331,9 +1433,9 @@ E: ${parseInt(c.aldrete) >= 9 ? 'Cumple criterios de alta UCPA (Aldrete >= 9) pa
                     </tr>
                 </table>
             `;
-            window.print();
+            ejecutarImpresionSegura(html, 'Expediente Quirúrgico');
         }
-
+   
         function seleccionarCaso(id) {
             casoActivoId = id;
             const c = obtenerCasoActivo();
@@ -1789,7 +1891,6 @@ E: ${parseInt(c.aldrete) >= 9 ? 'Cumple criterios de alta UCPA (Aldrete >= 9) pa
         }
 
         function imprimirBitacoraQuirurgica() {
-            const printEl = document.getElementById('print-sheet');
             const filas = casosQuirurgicos.map((c, i) => `
                 <tr>
                     <td>${i + 1}</td>
@@ -1803,7 +1904,7 @@ E: ${parseInt(c.aldrete) >= 9 ? 'Cumple criterios de alta UCPA (Aldrete >= 9) pa
                 </tr>
             `).join('');
 
-            printEl.innerHTML = `
+            const html = `
                 <div style="border-bottom:2px solid #000; padding-bottom:5px; margin-bottom:8px;">
                     <h2 style="margin:0; font-size:12pt;">LIBRO OFICIAL DE REGISTROS Y PRODUCTIVIDAD QUIRÚRGICA</h2>
                     <p style="margin:2px 0 0 0; font-size:8pt;">MUVIEL Gestión Hospitalaria · Cumplimiento NOM-004-SSA3-2012 y NOM-045-SSA2-2005</p>
@@ -1817,9 +1918,414 @@ E: ${parseInt(c.aldrete) >= 9 ? 'Cumple criterios de alta UCPA (Aldrete >= 9) pa
                     <tbody>${filas}</tbody>
                 </table>
             `;
-            window.print();
+            ejecutarImpresionSegura(html, 'Bitácora Qx');
         }
 
+        function obtenerFechaCaso(c) {
+            if (c.fecha) return c.fecha;
+            if (typeof c.id === 'string' && c.id.startsWith('QX-')) {
+                const ts = parseInt(c.id.replace('QX-', ''), 10);
+                if (!isNaN(ts) && ts > 1000000000000) {
+                    return new Date(ts).toISOString().split('T')[0];
+                }
+            }
+            return new Date().toISOString().split('T')[0];
+        }
+
+        function formatearHorasMin(mins) {
+            const m = Math.max(0, Math.round(mins || 0));
+            const hh = Math.floor(m / 60);
+            const mm = m % 60;
+            return `${(m / 60).toFixed(2)} h (${hh}h ${String(mm).padStart(2, '0')}m)`;
+        }
+
+        function calcularTramosProductividadQx() {
+            const filas = [];
+
+            casosQuirurgicos.forEach(c => {
+                if (c.faseProtocolo === 'diferida') return;
+                const inicio = c.tIngreso || c.tIncision;
+                const fin = c.tSalaEgreso || c.tCierre;
+                const duracionTotalMins = (inicio && fin) ? (calcularDiferenciaMinutos(inicio, fin) || 0) : 0;
+                const cx = c.cxReal || c.cxProg || 'Procedimiento sin especificar';
+                const fecha = obtenerFechaCaso(c);
+                const relevos = Array.isArray(c.relevosTurno) ? c.relevosTurno : [];
+
+                const roles = [
+                    { perfil: 'Instrumentista', titular: (c.instrumentista || '').trim(), filtroRelevo: 'Instrumentista' },
+                    { perfil: 'Circulante', titular: (c.circulante || '').trim(), filtroRelevo: 'Circulante' }
+                ];
+
+                roles.forEach(cfg => {
+                    const relPerfil = relevos
+                        .filter(r => r && (r.rol || '').includes(cfg.filtroRelevo) && (r.nombre || '').trim())
+                        .sort((a, b) => (a.hora || '').localeCompare(b.hora || ''));
+
+                    if (!cfg.titular && !relPerfil.length) return;
+
+                    // Construir línea de tiempo de tramos para este perfil
+                    const tramos = [];
+                    if (cfg.titular) {
+                        const finTramoTitular = relPerfil.length && relPerfil[0].hora ? relPerfil[0].hora : fin;
+                        const minsTit = (inicio && finTramoTitular) ? (calcularDiferenciaMinutos(inicio, finTramoTitular) || 0) : 0;
+                        tramos.push({
+                            nombre: cfg.titular,
+                            perfil: cfg.perfil,
+                            cirugia: cx,
+                            fecha,
+                            inicio: inicio || '--:--',
+                            fin: finTramoTitular || '--:--',
+                            minsEfectivos: minsTit,
+                            minsTotalCx: duracionTotalMins,
+                            tipo: relPerfil.length ? 'Inicio / Relevo' : 'Completa'
+                        });
+                    }
+
+                    relPerfil.forEach((rel, i) => {
+                        const iniRel = rel.hora || inicio;
+                        const finRel = (i + 1 < relPerfil.length && relPerfil[i + 1].hora) ? relPerfil[i + 1].hora : fin;
+                        const minsRel = (iniRel && finRel) ? (calcularDiferenciaMinutos(iniRel, finRel) || 0) : 0;
+                        tramos.push({
+                            nombre: rel.nombre.trim(),
+                            perfil: cfg.perfil,
+                            cirugia: cx,
+                            fecha,
+                            inicio: iniRel || '--:--',
+                            fin: finRel || '--:--',
+                            minsEfectivos: minsRel,
+                            minsTotalCx: duracionTotalMins,
+                            tipo: (i + 1 < relPerfil.length) ? 'Relevo Intermedio' : 'Relevo / Cierre'
+                        });
+                    });
+
+                    tramos.forEach(t => filas.push(t));
+                });
+            });
+
+            return filas;
+        }
+
+        function abrirProductividadQx() {
+            renderProductividadQx();
+            const m = document.getElementById('modal-productividad-qx');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function cerrarProductividadQx() {
+            const m = document.getElementById('modal-productividad-qx');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+        function renderProductividadQx() {
+            const filtroPerfil = document.getElementById('prod-filtro-perfil')?.value || 'TODOS';
+            const filtroTexto = (document.getElementById('prod-filtro-nombre')?.value || '').trim().toLowerCase();
+            const hrsJornada = parseFloat(document.getElementById('prod-horas-jornada')?.value) || 7;
+
+            let filas = calcularTramosProductividadQx();
+            if (filtroPerfil !== 'TODOS') filas = filas.filter(f => f.perfil === filtroPerfil);
+            if (filtroTexto) {
+                filas = filas.filter(f =>
+                    f.nombre.toLowerCase().includes(filtroTexto) ||
+                    f.cirugia.toLowerCase().includes(filtroTexto)
+                );
+            }
+            const fechaDesde = document.getElementById('prod-fecha-desde')?.value || '';
+            const fechaHasta = document.getElementById('prod-fecha-hasta')?.value || '';
+            if (fechaDesde) filas = filas.filter(f => (f.fecha || '') >= fechaDesde);
+            if (fechaHasta) filas = filas.filter(f => (f.fecha || '') <= fechaHasta);
+
+            const gruposMap = new Map();
+            let sumaMinsEf = 0;
+            let sumaMinsTotCx = 0;
+
+            filas.forEach(f => {
+                const key = `${f.perfil}__${f.nombre.toLowerCase()}`;
+                if (!gruposMap.has(key)) {
+                    gruposMap.set(key, {
+                        key,
+                        nombre: f.nombre,
+                        perfil: f.perfil,
+                        minsEfectivos: 0,
+                        minsTotalCx: 0,
+                        items: []
+                    });
+                }
+                const g = gruposMap.get(key);
+                g.minsEfectivos += f.minsEfectivos;
+                g.minsTotalCx += f.minsTotalCx;
+                g.items.push(f);
+
+                sumaMinsEf += f.minsEfectivos;
+                sumaMinsTotCx += f.minsTotalCx;
+            });
+
+            const grupos = Array.from(gruposMap.values()).sort((a, b) => b.minsEfectivos - a.minsEfectivos);
+
+            document.getElementById('kpi-prod-horas-ef').textContent = `${(sumaMinsEf / 60).toFixed(2)} h`;
+            document.getElementById('kpi-prod-horas-tot').textContent = `${(sumaMinsTotCx / 60).toFixed(2)} h`;
+            document.getElementById('kpi-prod-participaciones').textContent = filas.length;
+            document.getElementById('kpi-prod-profesionales').textContent = grupos.length;
+
+            const perfiles = ['Instrumentista', 'Circulante'].filter(p => filtroPerfil === 'TODOS' || filtroPerfil === p);
+            document.getElementById('tbody-prod-perfiles').innerHTML = perfiles.map(perfil => {
+                const sub = filas.filter(f => f.perfil === perfil);
+                const profsUnicos = new Set(sub.map(f => f.nombre.toLowerCase())).size;
+                const minsEf = sub.reduce((acc, x) => acc + x.minsEfectivos, 0);
+                const minsTot = sub.reduce((acc, x) => acc + x.minsTotalCx, 0);
+                const hrsLabRef = profsUnicos * hrsJornada;
+                const pct = hrsLabRef > 0 ? (((minsEf / 60) / hrsLabRef) * 100).toFixed(1) : '0.0';
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-2.5 font-extrabold text-slate-900">${perfil === 'Instrumentista' ? 'Enfermero(a) Quirúrgico / Instrumentista' : 'Enfermero(a) Circulante'}</td>
+                        <td class="p-2.5 text-center font-bold">${profsUnicos}</td>
+                        <td class="p-2.5 text-center font-bold">${sub.length}</td>
+                        <td class="p-2.5 text-center font-extrabold text-cyan-800">${formatearHorasMin(minsEf)}</td>
+                        <td class="p-2.5 text-center font-bold text-indigo-800">${formatearHorasMin(minsTot)}</td>
+                        <td class="p-2.5 text-center font-bold text-slate-700">${hrsLabRef.toFixed(1)} h</td>
+                        <td class="p-2.5 text-center font-extrabold ${parseFloat(pct) > 100 ? 'text-rose-700' : 'text-emerald-700'}">${pct}%</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const tbodyDetalle = document.getElementById('tbody-prod-detalle');
+            if (!grupos.length) {
+                tbodyDetalle.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400">No hay registros quirúrgicos con personal/horarios asignados para este filtro.</td></tr>`;
+                renderListadoPorFechaQx(filas);
+                return;
+            }
+
+            tbodyDetalle.innerHTML = grupos.map(g => {
+                const pctProf = hrsJornada > 0 ? (((g.minsEfectivos / 60) / hrsJornada) * 100).toFixed(0) : '0';
+                const rangoFechas = (() => {
+                    const fechas = g.items.map(i => i.fecha).filter(Boolean).sort();
+                    if (!fechas.length) return '--';
+                    return fechas[0] === fechas[fechas.length - 1] ? fechas[0] : `${fechas[0]} a ${fechas[fechas.length - 1]}`;
+                })();
+
+                const subFilas = g.items.map(it => `
+                    <div class="flex flex-wrap items-center justify-between gap-2 py-1.5 px-3 bg-white rounded-lg border border-slate-200 text-[11px]">
+                        <div class="min-w-[200px]">
+                            <span class="font-extrabold text-slate-900">${it.cirugia}</span>
+                            <span class="ml-2 text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold">${it.tipo}</span>
+                        </div>
+                        <div class="text-slate-600 font-semibold">${it.fecha}</div>
+                        <div class="font-mono text-slate-800">${it.inicio} – ${it.fin}</div>
+                        <div class="font-extrabold text-cyan-800">Ef: ${(it.minsEfectivos / 60).toFixed(2)} h</div>
+                        <div class="font-bold text-indigo-700">Total Cx: ${(it.minsTotalCx / 60).toFixed(2)} h</div>
+                    </div>
+                `).join('');
+
+                return `
+                    <tr class="hover:bg-slate-50/80">
+                        <td colspan="8" class="p-0">
+                            <details class="group">
+                                <summary class="list-none cursor-pointer grid grid-cols-8 items-center p-2.5 select-none">
+                                    <div class="col-span-2 font-extrabold text-slate-900 flex items-center gap-2">
+                                        <span class="text-cyan-700 transition-transform group-open:rotate-90">▸</span>
+                                        <span>${g.nombre}</span>
+                                    </div>
+                                    <div>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${g.perfil === 'Instrumentista' ? 'bg-rose-100 text-rose-800' : 'bg-purple-100 text-purple-800'}">
+                                            ${g.perfil}
+                                        </span>
+                                    </div>
+                                    <div class="text-[11px] font-semibold text-slate-600">${rangoFechas}</div>
+                                    <div class="text-center font-mono text-[11px] text-slate-500">${g.items.length} tramo(s)</div>
+                                    <div class="text-center font-extrabold text-cyan-800">${(g.minsEfectivos / 60).toFixed(2)} h</div>
+                                    <div class="text-center font-bold text-indigo-700">${(g.minsTotalCx / 60).toFixed(2)} h</div>
+                                    <div class="text-center font-extrabold text-slate-900">${g.items.length} <span class="text-[10px] text-slate-500">(${pctProf}%)</span></div>
+                                </summary>
+                                <div class="px-4 pb-3 pt-1 bg-slate-50 border-t border-slate-100 space-y-1.5">
+                                    ${subFilas}
+                                </div>
+                            </details>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+           renderListadoPorFechaQx(filas);
+        }
+
+        function imprimirProductividadQx() {
+            renderProductividadQx();
+            document.querySelectorAll('#modal-productividad-qx details').forEach(d => d.open = true);
+            const html = `
+                <div style="border-bottom:2px solid #000; padding-bottom:5px; margin-bottom:8px;">
+                    <h2 style="margin:0; font-size:12pt;">REPORTE DE PRODUCTIVIDAD DEL BLOQUE QUIRÚRGICO</h2>
+                    <p style="margin:2px 0 0 0; font-size:8pt;">MUVIEL Gestión Hospitalaria · Horas Efectivas por Tramo y Relevos de Turno</p>
+                </div>
+                <div style="font-size:8pt; margin-bottom:10px;">
+                    <strong>Horas Efectivas (Tramos):</strong> ${document.getElementById('kpi-prod-horas-ef').textContent} |
+                    <strong>Horas Totales de Intervenciones:</strong> ${document.getElementById('kpi-prod-horas-tot').textContent} |
+                    <strong>Participaciones:</strong> ${document.getElementById('kpi-prod-participaciones').textContent}
+                </div>
+                <h3 style="font-size:9.5pt; margin:6px 0;">1. Resumen Consolidado por Perfil</h3>
+                <table style="width:100%; border-collapse:collapse; font-size:7.8pt; margin-bottom:10px;" border="1" cellpadding="4">
+                    ${document.getElementById('tbody-prod-perfiles').parentElement.innerHTML}
+                </table>
+                <h3 style="font-size:9.5pt; margin:6px 0;">2. Detalle Individual por Tramo</h3>
+                <table style="width:100%; border-collapse:collapse; font-size:7.5pt; margin-bottom:10px;" border="1" cellpadding="3">
+                    ${document.getElementById('tbody-prod-detalle').parentElement.innerHTML}
+                </table>
+                <h3 style="font-size:9.5pt; margin:6px 0;">3. Listado de Intervenciones por Fecha</h3>
+                <div>${document.getElementById('lista-prod-por-fecha').innerHTML}</div>
+            `;
+            ejecutarImpresionSegura(html, 'Productividad Qx');
+        }
+        
+        function limpiarFiltrosProductividadQx() {
+            const ids = ['prod-filtro-perfil', 'prod-filtro-nombre', 'prod-fecha-desde', 'prod-fecha-hasta'];
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.value = id === 'prod-filtro-perfil' ? 'TODOS' : '';
+            });
+            renderProductividadQx();
+        }
+
+        function renderListadoPorFechaQx(filas) {
+            const cont = document.getElementById('lista-prod-por-fecha');
+            if (!cont) return;
+            if (!filas.length) {
+                cont.innerHTML = `<p class="text-slate-400 italic">Sin intervenciones en el rango de fechas seleccionado.</p>`;
+                return;
+            }
+
+            const porFecha = new Map();
+            filas.forEach(f => {
+                const k = f.fecha || 'Sin fecha';
+                if (!porFecha.has(k)) porFecha.set(k, []);
+                porFecha.get(k).push(f);
+            });
+
+            const fechasOrdenadas = Array.from(porFecha.keys()).sort((a, b) => b.localeCompare(a));
+            cont.innerHTML = fechasOrdenadas.map(fecha => {
+                const regs = porFecha.get(fecha);
+                const minsDia = regs.reduce((acc, r) => acc + r.minsEfectivos, 0);
+                return `
+                    <details class="bg-white rounded-xl border border-slate-200" open>
+                        <summary class="cursor-pointer px-3 py-2 font-extrabold text-slate-900 flex flex-wrap justify-between items-center gap-2 select-none">
+                            <span>📅 ${fecha}</span>
+                            <span class="text-[11px] text-cyan-800">${regs.length} tramo(s) · ${(minsDia / 60).toFixed(2)} h efectivas</span>
+                        </summary>
+                        <div class="px-3 pb-2.5 space-y-1.5 border-t border-slate-100 pt-2">
+                            ${regs.map(r => `
+                                <div class="flex flex-wrap justify-between items-center gap-2 text-[11px] bg-slate-50 px-2.5 py-1.5 rounded-lg">
+                                    <span><strong>${r.cirugia}</strong> · ${r.nombre} <span class="text-slate-500">(${r.perfil})</span></span>
+                                    <span class="font-mono text-slate-700">${r.inicio} – ${r.fin} · ${(r.minsEfectivos / 60).toFixed(2)} h</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </details>
+                `;
+            }).join('');
+        }
+        function ejecutarImpresionSegura(htmlContenido, titulo = 'MUVIEL · Reporte') {
+            const printEl = document.getElementById('print-sheet');
+            if (printEl) {
+                printEl.innerHTML = htmlContenido;
+                printEl.style.display = 'block';
+            }
+
+            const restaurar = () => {
+                if (printEl) printEl.style.display = 'none';
+            };
+
+            try {
+                window.onafterprint = restaurar;
+                window.print();
+                setTimeout(restaurar, 1200);
+            } catch (e) {
+                restaurar();
+                abrirVistaImpresionExterna(htmlContenido, titulo);
+            }
+        }
+        function ejecutarImpresionSegura(htmlContenido, titulo = 'MUVIEL · Reporte') {
+            const printEl = document.getElementById('print-sheet');
+            if (printEl) {
+                printEl.innerHTML = htmlContenido;
+                printEl.style.display = 'block';
+            }
+
+            const restaurar = () => {
+                if (printEl) printEl.style.display = 'none';
+            };
+
+            let printOk = false;
+            const onAfterPrint = () => {
+                printOk = true;
+                restaurar();
+            };
+
+            try {
+                window.addEventListener('afterprint', onAfterPrint, { once: true });
+                window.print();
+                setTimeout(() => {
+                    window.removeEventListener('afterprint', onAfterPrint);
+                    if (!printOk) {
+                        restaurar();
+                        abrirVistaImpresionExterna(htmlContenido, titulo);
+                    }
+                }, 700);
+            } catch (e) {
+                window.removeEventListener('afterprint', onAfterPrint);
+                restaurar();
+                abrirVistaImpresionExterna(htmlContenido, titulo);
+            }
+        }
+
+        function abrirVistaImpresionExterna(htmlContenido, titulo) {
+            let overlay = document.getElementById('muviel-visor-impresion-local');
+            if (!overlay) {
+                overlay = document.createElement('div');
+                overlay.id = 'muviel-visor-impresion-local';
+                overlay.style.cssText = [
+                    'position:fixed', 'inset:0', 'z-index:999999',
+                    'background:rgba(15,23,42,0.92)', 'display:flex',
+                    'flex-direction:column', 'padding:12px', 'gap:10px'
+                ].join(';');
+                overlay.innerHTML = `
+                    <div style="background:#0f172a;color:#fff;padding:10px 14px;border-radius:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:1px solid #334155;">
+                        <strong id="muviel-visor-titulo" style="font-size:13px;"></strong>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button type="button" id="muviel-btn-reintentar-print" style="background:#10b981;color:#fff;border:0;padding:7px 12px;border-radius:8px;font-weight:700;cursor:pointer;">🖨️ Reintentar Print</button>
+                            <button type="button" id="muviel-btn-copiar-reporte" style="background:#0284c7;color:#fff;border:0;padding:7px 12px;border-radius:8px;font-weight:700;cursor:pointer;">📋 Copiar Texto</button>
+                            <button type="button" id="muviel-btn-cerrar-visor" style="background:#e11d48;color:#fff;border:0;padding:7px 12px;border-radius:8px;font-weight:700;cursor:pointer;">✕ Cerrar</button>
+                        </div>
+                    </div>
+                    <div id="muviel-visor-cuerpo" style="background:#fff;color:#000;flex:1;overflow:auto;border-radius:12px;padding:16px;font-family:Arial,sans-serif;font-size:12px;"></div>
+                `;
+                document.body.appendChild(overlay);
+
+                document.getElementById('muviel-btn-cerrar-visor').onclick = () => {
+                    overlay.style.display = 'none';
+                };
+                document.getElementById('muviel-btn-reintentar-print').onclick = () => {
+                    const printEl = document.getElementById('print-sheet');
+                    const cuerpo = document.getElementById('muviel-visor-cuerpo');
+                    if (printEl && cuerpo) {
+                        printEl.innerHTML = cuerpo.innerHTML;
+                        printEl.style.display = 'block';
+                        try { window.print(); } catch (_) {}
+                        setTimeout(() => { printEl.style.display = 'none'; }, 1200);
+                    }
+                };
+                document.getElementById('muviel-btn-copiar-reporte').onclick = () => {
+                    const cuerpo = document.getElementById('muviel-visor-cuerpo');
+                    const texto = cuerpo ? (cuerpo.innerText || '') : '';
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(texto).then(() => alert('✓ Reporte copiado.')).catch(() => {});
+                    }
+                };
+            }
+
+            document.getElementById('muviel-visor-titulo').textContent = `${titulo} (Vista local sin pestaña externa)`;
+            document.getElementById('muviel-visor-cuerpo').innerHTML = htmlContenido;
+            overlay.style.display = 'flex';
+        }
+
+      
         window.onload = function() {
             let sesion = null;
             try {
@@ -1889,4 +2395,5 @@ E: ${parseInt(c.aldrete) >= 9 ? 'Cumple criterios de alta UCPA (Aldrete >= 9) pa
     <script src="muviel-cloud-sync.js"></script>
 </body>
 </html>
+
 
