@@ -140,9 +140,8 @@
             color: #334155 !important;
             border-color: rgba(255, 255, 255, 0.9) !important;
         }
-    </style>
-    
-</style>
+    </style>   
+3 </style>          
 <script>
 (function() {
     const KEY_INSTITUCIONES = 'MUVIEL_GLOBAL_INSTITUCIONES_V1';
@@ -1547,7 +1546,7 @@
             </div>
         </div>
     </div>
-</div>
+  </div>    
     <!-- MODALES DE APOYO -->
     <div id="modal-retiro-motivo" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4 no-print">
         <div class="bg-white rounded-lg p-5 max-w-md w-full space-y-3 text-xs">
@@ -3857,6 +3856,13 @@ if (btnQuimio) {
             const bro = document.getElementById('pacu-bromage-sel')?.value || 'Grado 0';
             bitacoraQuirurgicaTemporal.aldreteVal = ald; bitacoraQuirurgicaTemporal.ramsayVal = ram; bitacoraQuirurgicaTemporal.bromageVal = bro;
         }
+function abrirPizarraDesdeFicha(areaId, camaId) {
+    if (typeof guardarYSincronizarTodo === 'function') {
+        try { guardarYSincronizarTodo(false); } catch (e) {}
+    }
+    const url = `Quirofano.html?area=${encodeURIComponent(areaId)}&cama=${encodeURIComponent(camaId)}`;
+    window.location.href = url;
+}
 
         // =========================================================================
         // MOTOR DE INTERVENCIONES VASCULARES (NOM-022 / NOM-045)
@@ -4696,116 +4702,141 @@ function actualizarDemandaLoteMedicacion() {
             return { color: 'bg-red-100 text-red-800 border-red-300', colorFuerte: 'bg-red-600', texto: 'Crítico' };
         }
 
-
         function calcularLiveScores() {
-            let totalG = 0; CRITERIOS_GRAVEDAD.forEach(c => { const el = document.getElementById(`g_${c.id}`); if(el) totalG += Number(el.value); });
-            let totalC = 0; CRITERIOS_COMPLEJIDAD.forEach(c => { const el = document.getElementById(`c_${c.id}`); if(el) totalC += Number(el.value); });
+            let totalG = 0;
+            CRITERIOS_GRAVEDAD.forEach(c => {
+                const el = document.getElementById(`g_${c.id}`);
+                if (el) totalG += Number(el.value);
+            });
+
+            let totalC = 0;
+            CRITERIOS_COMPLEJIDAD.forEach(c => {
+                const el = document.getElementById(`c_${c.id}`);
+                if (el) totalC += Number(el.value);
+            });
+
             const semG = obtenerSemaforoGravedad(totalG);
-            const elG = document.getElementById('live-gravedad'); if (elG) { elG.className = `mt-1 text-xs font-extrabold px-2 py-1 rounded ${semG.colorFuerte} text-white`; elG.innerText = `${totalG} Pts - ${semG.texto}`; }
-            const elC = document.getElementById('live-complejidad'); if (elC) { elC.className = `mt-1 text-xs font-extrabold px-2 py-1 rounded bg-indigo-600 text-white`; elC.innerText = `${totalC} Pts`; }
-                if (typeof actualizarResumenFichaPaciente === 'function') {
-        actualizarResumenFichaPaciente();
-    }
-function actualizarResumenFichaPaciente() {
-    // 1. Estado general (gravedad)
-    let totalG = 0;
-    CRITERIOS_GRAVEDAD.forEach(c => {
-        const el = document.getElementById(`g_${c.id}`);
-        if (el) totalG += Number(el.value) || 0;
-    });
-    const semG = obtenerSemaforoGravedad(totalG);
-
-    // 2. Complejidad y factores de carga laboral
-    let totalC = 0;
-    CRITERIOS_COMPLEJIDAD.forEach(c => {
-        const el = document.getElementById(`c_${c.id}`);
-        if (el) totalC += Number(el.value) || 0;
-    });
-
-    const aislamiento = document.getElementById('p-aislamiento')?.value || 'Estandar';
-    const braden = calcularEscalaBraden();
-    const downton = calcularEscalaDownton();
-    const cantDispositivos = Array.isArray(dispositivosActivos) ? dispositivosActivos.length : 0;
-    const cantEstudiosPend = Array.isArray(estudiosActivos)
-        ? estudiosActivos.filter(s => s.estatus === 'Pendiente').length
-        : 0;
-    const cantTransfActivas = Array.isArray(transfusionesActivas)
-        ? transfusionesActivas.filter(t => t.estatus === 'EnCurso' || t.estatus === 'ReaccionAdversa').length
-        : 0;
-
-    // Dosis programadas en el turno actual
-    const turno = obtenerTurnoActivoInformacion().nombre;
-    let horasTurno = [8, 10, 12, 14];
-    if (turno === 'Vespertino') horasTurno = [14, 16, 18, 20];
-    else if (turno === 'Nocturno') horasTurno = [22, 0, 2, 4, 6];
-
-    let dosisTurno = 0;
-    if (Array.isArray(tratamientosActivos)) {
-        tratamientosActivos.forEach(t => {
-            if (Array.isArray(t.horariosMarcados)) {
-                t.horariosMarcados.forEach(h => {
-                    if (horasTurno.includes(Number(h))) dosisTurno++;
-                });
+            const elG = document.getElementById('live-gravedad');
+            if (elG) {
+                elG.className = `mt-1 text-xs font-extrabold px-2 py-1 rounded ${semG.colorFuerte} text-white`;
+                elG.innerText = `${totalG} Pts - ${semG.texto}`;
             }
-        });
-    }
 
-    // Puntuación compuesta de carga laboral (orientativa)
-    let puntajeCarga = totalC + Math.max(0, totalG - 11);
-    if (aislamiento !== 'Estandar') puntajeCarga += 2;
-    if (braden.score <= 12) puntajeCarga += 2;
-    if (downton.score >= 2) puntajeCarga += 1;
-    puntajeCarga += cantDispositivos + cantEstudiosPend + (cantTransfActivas * 2);
+            const elC = document.getElementById('live-complejidad');
+            if (elC) {
+                elC.className = `mt-1 text-xs font-extrabold px-2 py-1 rounded bg-indigo-600 text-white`;
+                elC.innerText = `${totalC} Pts`;
+            }
 
-    let etiquetaCarga = 'Baja';
-    if (puntajeCarga >= 18) etiquetaCarga = 'Crítica';
-    else if (puntajeCarga >= 12) etiquetaCarga = 'Alta';
-    else if (puntajeCarga >= 6) etiquetaCarga = 'Moderada';
-
-    // 3. Conteo de intervenciones estimadas
-    const higieneTipo = document.getElementById('p-higiene-tipo')?.value || 'Regadera';
-    let numIntervenciones = cantDispositivos + dosisTurno + cantEstudiosPend + cantTransfActivas;
-    if (higieneTipo === 'Esponja' || higieneTipo === 'Genital') numIntervenciones += 1;
-    if (aislamiento !== 'Estandar') numIntervenciones += 1;
-
-    // 4. Tiempo estimado en horas (reutilizando lógica base + dosis/dispositivos)
-    const pacienteTemp = {
-        gravedadValores: Object.fromEntries(
-            CRITERIOS_GRAVEDAD.map(c => [c.id, Number(document.getElementById(`g_${c.id}`)?.value) || 1])
-        ),
-        aislamiento,
-        higiene: { tipo: higieneTipo },
-        dispositivos: dispositivosActivos,
-        tratamientos: tratamientosActivos.map(t => ({
-            ...t,
-            horariosMarcados: (t.horariosMarcados || []).filter(h => horasTurno.includes(Number(h)))
-        })),
-        transfusiones: transfusionesActivas,
-        bradenScore: braden.score,
-        downtonScore: downton.score
-    };
-    const horasEstimadas = calcularCargaHorariaNicPaciente(pacienteTemp);
-
-    const setT = (id, txt) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = txt;
-    };
-
-    setT('res-estado-general', `${semG.texto} (${totalG} pts)`);
-    setT('res-sub-estado', totalG > 25 ? 'Vigilancia intensiva' : totalG > 17 ? 'Seguimiento estrecho' : 'Parámetros basales');
-
-    setT('res-puntaje-carga', `${puntajeCarga} pts · ${etiquetaCarga}`);
-    setT('res-sub-carga', `Complejidad: ${totalC} pts · Disp.: ${cantDispositivos}`);
-
-    setT('res-num-intervenciones', `${numIntervenciones} estimadas`);
-    setT('res-sub-intervenciones', `${cantDispositivos} disp. · ${dosisTurno} dosis · ${cantEstudiosPend} est.`);
-
-    setT('res-tiempo-estimado', `${horasEstimadas.toFixed(2)} hrs`);
-    setT('res-sub-tiempo', `Estimación directa (${turno})`);
-}
-
+            if (typeof actualizarResumenFichaPaciente === 'function') {
+                actualizarResumenFichaPaciente();
+            }
         }
 
+        function actualizarResumenFichaPaciente() {
+            // 1. Estado general (gravedad)
+            let totalG = 0;
+            CRITERIOS_GRAVEDAD.forEach(c => {
+                const el = document.getElementById(`g_${c.id}`);
+                if (el) totalG += Number(el.value) || 0;
+            });
+            const semG = obtenerSemaforoGravedad(totalG);
+
+            // 2. Complejidad y factores de carga laboral
+            let totalC = 0;
+            CRITERIOS_COMPLEJIDAD.forEach(c => {
+                const el = document.getElementById(`c_${c.id}`);
+                if (el) totalC += Number(el.value) || 0;
+            });
+
+            const aislamiento = document.getElementById('p-aislamiento')?.value || 'Estandar';
+            const braden = calcularEscalaBraden();
+            const downton = calcularEscalaDownton();
+            const cantDispositivos = Array.isArray(dispositivosActivos) ? dispositivosActivos.length : 0;
+            const cantEstudiosPend = Array.isArray(estudiosActivos)
+                ? estudiosActivos.filter(s => s.estatus === 'Pendiente').length
+                : 0;
+            const cantTransfActivas = Array.isArray(transfusionesActivas)
+                ? transfusionesActivas.filter(t => t.estatus === 'EnCurso' || t.estatus === 'ReaccionAdversa').length
+                : 0;
+
+            // 3. Franja horaria / dosis programadas en el turno actual
+            const turno = obtenerTurnoActivoInformacion().nombre;
+            let horasTurno = [8, 10, 12, 14];
+            if (turno === 'Vespertino') horasTurno = [14, 16, 18, 20];
+            else if (turno === 'Nocturno') horasTurno = [22, 0, 2, 4, 6];
+
+            let dosisTurno = 0;
+            if (Array.isArray(tratamientosActivos)) {
+                tratamientosActivos.forEach(t => {
+                    if (Array.isArray(t.horariosMarcados)) {
+                        t.horariosMarcados.forEach(h => {
+                            if (horasTurno.includes(Number(h))) dosisTurno++;
+                        });
+                    }
+                });
+            }
+
+            // Puntuación compuesta de carga laboral (orientativa)
+            let puntajeCarga = totalC + Math.max(0, totalG - 11);
+            if (aislamiento !== 'Estandar') puntajeCarga += 2;
+            if (braden.score <= 12) puntajeCarga += 2;
+            if (downton.score >= 2) puntajeCarga += 1;
+            puntajeCarga += cantDispositivos + cantEstudiosPend + (cantTransfActivas * 2);
+
+            let etiquetaCarga = 'Baja';
+            if (puntajeCarga >= 18) etiquetaCarga = 'Crítica';
+            else if (puntajeCarga >= 12) etiquetaCarga = 'Alta';
+            else if (puntajeCarga >= 6) etiquetaCarga = 'Moderada';
+
+            // Conteo de intervenciones estimadas
+            const higieneTipo = document.getElementById('p-higiene-tipo')?.value || 'Regadera';
+            let numIntervenciones = cantDispositivos + dosisTurno + cantEstudiosPend + cantTransfActivas;
+            if (higieneTipo === 'Esponja' || higieneTipo === 'Genital') numIntervenciones += 1;
+            if (aislamiento !== 'Estandar') numIntervenciones += 1;
+
+            // Tiempo estimado en horas en la franja/turno actual
+            const pacienteTemp = {
+                gravedadValores: Object.fromEntries(
+                    CRITERIOS_GRAVEDAD.map(c => [c.id, Number(document.getElementById(`g_${c.id}`)?.value) || 1])
+                ),
+                aislamiento,
+                higiene: { tipo: higieneTipo },
+                dispositivos: dispositivosActivos,
+                tratamientos: tratamientosActivos.map(t => ({
+                    ...t,
+                    horariosMarcados: (t.horariosMarcados || []).filter(h => horasTurno.includes(Number(h)))
+                })),
+                transfusiones: transfusionesActivas,
+                bradenScore: braden.score,
+                downtonScore: downton.score
+            };
+
+            const tiempoBaseTurno = calcularCargaHorariaNicPaciente(pacienteTemp);
+            // Ajuste conservador opcional por agrupación en franja cuando hay >= 2 dosis en el turno (delta = 0.05)
+            const deltaFranja = dosisTurno >= 2 ? 0.05 : 0;
+            const horasEstimadas = tiempoBaseTurno * (1 - deltaFranja);
+
+            const setT = (id, txt) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = txt;
+            };
+
+            setT('res-estado-general', `${semG.texto} (${totalG} pts)`);
+            setT('res-sub-estado', totalG > 25 ? 'Vigilancia intensiva' : totalG > 17 ? 'Seguimiento estrecho' : 'Parámetros basales');
+
+            setT('res-puntaje-carga', `${puntajeCarga} pts · ${etiquetaCarga}`);
+            setT('res-sub-carga', `Complejidad: ${totalC} pts · Disp.: ${cantDispositivos}`);
+
+            setT('res-num-intervenciones', `${numIntervenciones} estimadas`);
+            setT('res-sub-intervenciones', `${cantDispositivos} disp. · ${dosisTurno} dosis · ${cantEstudiosPend} est.`);
+
+            setT('res-tiempo-estimado', `${horasEstimadas.toFixed(2)} hrs`);
+            setT('res-sub-tiempo', deltaFranja > 0
+                ? `${turno} · Agrup. franja (-${Math.round(deltaFranja * 100)}%)`
+                : `Estimación directa (${turno})`);
+        }
+        
                 function actualizarDashboardMacro() {
             const contenedor = document.getElementById('contenedor-areas'); if (!contenedor) return;
             contenedor.innerHTML = '';
@@ -4976,8 +5007,133 @@ function guardarReconfiguracionArea(e) {
         }
 
         function cerrarModal() { const m = document.getElementById('modal-paciente'); if(m) m.classList.remove('modal-active'); }
-        function imprimirReporteTurnoArea() { window.print(); }
+ function imprimirReporteTurnoArea() {
+    const area = typeof areasHospitalarias !== 'undefined'
+        ? areasHospitalarias.find(a => a.id === areaSeleccionadaId)
+        : null;
+    if (!area) {
+        alert('Selecciona primero un área para imprimir el enlace de turno.');
+        return;
+    }
 
+    const areaPrint = document.getElementById('printable-area');
+    if (!areaPrint) {
+        window.print();
+        return;
+    }
+
+    const turnoInfo = typeof obtenerTurnoActivoInformacion === 'function'
+        ? obtenerTurnoActivoInformacion()
+        : { nombre: 'Turno Activo' };
+    const ses = JSON.parse(
+        sessionStorage.getItem('MUVIEL_SESION_ACTIVA_V1') ||
+        localStorage.getItem('MUVIEL_SESION_ACTIVA_V1') ||
+        '{}'
+    ) || {};
+    const instNombre = ses.institucionNombre || 'Institución Hospitalaria MUVIEL';
+    const instCodigo = ses.institucionCodigo || 'SIN-COD';
+    const esDemo = instCodigo === 'DEMO-MUVIEL' || Boolean(ses.esDemo);
+    const logoUrl = typeof window.obtenerLogoInstitucionActiva === 'function'
+        ? window.obtenerLogoInstitucionActiva()
+        : '';
+
+    const pacs = Object.entries(area.pacientes || {});
+    const stock = parseInt(area.stockCamas, 10) || pacs.length || 0;
+    const ocup = pacs.length;
+    const ocupPct = stock > 0 ? Math.round((ocup / stock) * 100) : 0;
+    const giro = area.eventosGiro || { ingresos: 0, egresos: 0, traslados: 0 };
+
+    let diasTot = 0;
+    let nicTot = 0;
+    let pendientes = [];
+
+    const filas = pacs.map(([cama, p]) => {
+        const dEst = parseInt(p.diasEstancia, 10) || 1;
+        const hNic = typeof calcularCargaHorariaNicPaciente === 'function'
+            ? calcularCargaHorariaNicPaciente(p)
+            : 0;
+        diasTot += dEst;
+        nicTot += hNic;
+
+        const tPend = (p.planTurno || []).filter(t => t.estatus !== 'Cumplida');
+        if (tPend.length > 0 || (p.aislamiento && p.aislamiento !== 'Estandar')) {
+            pendientes.push(
+                `${cama} (${p.nombre}): ${tPend.map(t => t.nombre).join(', ') || 'Vigilancia'}`
+            );
+        }
+
+        return `<tr>
+            <td style="padding:4px;border-bottom:1px solid #cbd5e1;font-weight:bold;">${cama}</td>
+            <td style="padding:4px;border-bottom:1px solid #cbd5e1;">${p.nombre || ''} (${p.expediente || 'S/E'})</td>
+            <td style="padding:4px;border-bottom:1px solid #cbd5e1;">${p.diagnostico || ''}</td>
+            <td style="padding:4px;border-bottom:1px solid #cbd5e1;text-align:center;">${dEst} d</td>
+            <td style="padding:4px;border-bottom:1px solid #cbd5e1;text-align:right;">${hNic.toFixed(1)} h</td>
+        </tr>`;
+    }).join('');
+
+    const horasGiro = (giro.ingresos * 0.75) + (giro.egresos * 0.50) + (giro.traslados * 0.50);
+    const cargaTotal = nicTot + horasGiro;
+
+    const logoHtml = logoUrl
+        ? `<img src="${logoUrl}" alt="Logo" style="max-height:48px;max-width:110px;object-fit:contain;">`
+        : `<div style="padding:6px 10px;border:1px solid #334155;font-weight:bold;">${instCodigo}</div>`;
+
+    const demoAviso = esDemo
+        ? `<div style="border:1px dashed #92400e;padding:4px 8px;margin-bottom:8px;font-size:10px;font-weight:bold;">SIMULACIÓN DEMO-MUVIEL</div>`
+        : '';
+
+    areaPrint.innerHTML = `<div style="font-family:sans-serif;color:#0f172a;font-size:11px;">
+        ${demoAviso}
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:6px;margin-bottom:8px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+                ${logoHtml}
+                <div>
+                    <div style="font-size:14px;font-weight:900;">${instNombre}</div>
+                    <div>Enlace de Turno · ${area.nombre} · Turno: <strong>${turnoInfo.nombre}</strong></div>
+                </div>
+            </div>
+            <div style="text-align:right;font-size:10px;">${new Date().toLocaleString('es-MX')}</div>
+        </div>
+        <div style="margin-bottom:8px;">
+            <strong>Actividades y Giro:</strong> Censo ${ocup}/${stock} (${ocupPct}%) · Ingresos: ${giro.ingresos || 0} · Egresos: ${giro.egresos || 0} · Traslados: ${giro.traslados || 0}
+        </div>
+        <div style="margin-bottom:8px;">
+            <strong>Productividad:</strong> Estancia acumulada: ${diasTot} d · Carga NIC: ${cargaTotal.toFixed(1)} h
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:10px;margin-bottom:8px;">
+            <thead>
+                <tr style="background:#f1f5f9;text-align:left;">
+                    <th style="padding:4px;">Cama</th>
+                    <th style="padding:4px;">Paciente / Exp.</th>
+                    <th style="padding:4px;">Diagnóstico</th>
+                    <th style="padding:4px;text-align:center;">Estancia</th>
+                    <th style="padding:4px;text-align:right;">Carga NIC</th>
+                </tr>
+            </thead>
+            <tbody>${filas || '<tr><td colspan="5" style="padding:6px;text-align:center;">Sin pacientes activos</td></tr>'}</tbody>
+        </table>
+        <div style="margin-bottom:12px;font-size:10px;">
+            <strong>Pendientes / Aislamientos:</strong> ${pendientes.length ? pendientes.join(' | ') : 'Sin pendientes críticos'}
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid #64748b;padding-top:8px;font-size:10px;">
+            <div>Entrega turno (Nombre y firma): ______________________</div>
+            <div>Recibe turno (Nombre y firma): ______________________</div>
+        </div>
+    </div>`;
+
+    const limpiar = () => {
+        areaPrint.classList.add('hidden');
+        areaPrint.innerHTML = '';
+        window.removeEventListener('afterprint', limpiar);
+    };
+    window.addEventListener('afterprint', limpiar);
+
+    areaPrint.classList.remove('hidden');
+    setTimeout(() => {
+        window.print();
+        setTimeout(limpiar, 1200);
+    }, 250);
+}       
         function abrirModalTraslado() {
             const numCama = document.getElementById('edit-cama-id')?.value;
             const areaOrigen = areasHospitalarias.find(a => a.id === areaSeleccionadaId);
@@ -4992,45 +5148,86 @@ function guardarReconfiguracionArea(e) {
             }
             const m = document.getElementById('modal-traslado-paciente'); if(m) m.classList.add('modal-active');
         }
-
         function poblarCamasDisponiblesDestino(areaIdDestino) {
-            const selectCamas = document.getElementById('traslado-cama-destino'); if(!selectCamas) return; selectCamas.innerHTML = '';
-            if(!areaIdDestino) return;
-            const areaDestino = areasHospitalarias.find(a => a.id === areaIdDestino); if(!areaDestino) return;
-            for(let i = 1; i <= areaDestino.stockCamas; i++) {
-                const numCama = `${areaDestino.id}-${i.toString().padStart(2, '0')}`;
-                if(!areaDestino.pacientes[numCama]) selectCamas.innerHTML += `<option value="${numCama}">Cama ${numCama}</option>`;
-            }
+            const selectCamas = document.getElementById('traslado-cama-destino');
+            if (!selectCamas) return;
+            selectCamas.innerHTML = '';
+            if (!areaIdDestino) return;
+
+            const areaDestino = areasHospitalarias.find(a => a.id === areaIdDestino);
+            if (!areaDestino) return;
+
+            const esQx = areaDestino.id === 'QX' || areaDestino.nombre.toLowerCase().includes('quir');
+            const listaCamas = esQx
+                ? (Array.isArray(areaDestino.camas) && areaDestino.camas.length
+                    ? areaDestino.camas
+                    : ['PRE-01', 'PRE-02', 'SALA-01', 'SALA-02', 'PACU-01', 'PACU-02'])
+                : Array.from({ length: areaDestino.stockCamas || 4 }, (_, i) =>
+                    `${areaDestino.id}-${String(i + 1).padStart(2, '0')}`
+                  );
+
+            listaCamas.forEach(numCama => {
+                if (!areaDestino.pacientes?.[numCama]) {
+                    selectCamas.innerHTML += `<option value="${numCama}">Cama ${numCama}</option>`;
+                }
+            });
         }
 
         function ejecutarTrasladoPaciente(e) {
-            if(e) e.preventDefault();
+            if (e) e.preventDefault();
             const camaOrigen = document.getElementById('edit-cama-id')?.value;
             const areaOrigen = areasHospitalarias.find(a => a.id === areaSeleccionadaId);
-            if(!areaOrigen || !camaOrigen) return;
+            if (!areaOrigen || !camaOrigen) return;
             const paciente = areaOrigen.pacientes[camaOrigen];
+            if (!paciente) return;
 
             const areaDestinoId = document.getElementById('traslado-servicio-destino')?.value;
             const areaDestino = areasHospitalarias.find(a => a.id === areaDestinoId);
             const camaDestino = document.getElementById('traslado-cama-destino')?.value;
             const motivo = document.getElementById('traslado-motivo')?.value || 'Traslado interno';
 
-            if(!camaDestino || !areaDestino || areaDestino.pacientes[camaDestino]) return;
+            if (!camaDestino || !areaDestino || areaDestino.pacientes?.[camaDestino]) return;
 
-            areaDestino.pacientes[camaDestino] = JSON.parse(JSON.stringify(paciente));
+            const copia = JSON.parse(JSON.stringify(paciente));
+            if (areaDestino.id === 'QX') {
+                if (!Array.isArray(areaDestino.camas) || !areaDestino.camas.length) {
+                    areaDestino.camas = ['PRE-01', 'PRE-02', 'SALA-01', 'SALA-02', 'PACU-01', 'PACU-02'];
+                }
+                const faseAuto = camaDestino.startsWith('PRE')
+                    ? 'pre_inmediata'
+                    : (camaDestino.startsWith('PACU') ? 'post_inmediato' : 'transoperatorio');
+                copia.quirurgico = {
+                    ...(copia.quirurgico || {}),
+                    activo: true,
+                    faseProtocolo: faseAuto
+                };
+            }
+
+            if (!areaDestino.pacientes) areaDestino.pacientes = {};
+            areaDestino.pacientes[camaDestino] = copia;
             delete areaOrigen.pacientes[camaOrigen];
 
             registrarEventoGiroCama(areaOrigen.id, 'traslado');
             registrarEventoGiroCama(areaDestino.id, 'ingreso');
 
             historialEgresos.unshift({
-                fechaHora: new Date().toLocaleString('es-MX'), nombre: paciente.nombre, expediente: paciente.expediente,
-                servicioOrigen: areaOrigen.nombre, camaOrigen: camaOrigen, tipo: 'Traslado',
-                destinoMotivo: `Trasladado a ${areaDestino.nombre} (${camaDestino}) - ${motivo}`, responsable: 'Enf. Supervisora'
+                fechaHora: new Date().toLocaleString('es-MX'),
+                nombre: paciente.nombre,
+                expediente: paciente.expediente,
+                servicioOrigen: areaOrigen.nombre,
+                camaOrigen: camaOrigen,
+                tipo: 'Traslado',
+                destinoMotivo: `Trasladado a ${areaDestino.nombre} (${camaDestino}) - ${motivo}`,
+                responsable: 'Enf. Supervisora'
             });
 
-            const m = document.getElementById('modal-traslado-paciente'); if(m) m.classList.remove('modal-active');
-            cerrarModal(); renderHistorialEgresosTabla(); actualizarDashboardMacro();
+            guardarMemoriaLocal();
+
+            const m = document.getElementById('modal-traslado-paciente');
+            if (m) m.classList.remove('modal-active');
+            cerrarModal();
+            renderHistorialEgresosTabla();
+            actualizarDashboardMacro();
         }
 
         function ejecutarEgreso() {
@@ -5658,9 +5855,6 @@ if (contPeritaje) {
             
         }
 
-        function imprimirReporteConsolidadoJefatura() {
-            window.print();
-        }
 
         // =========================================================================
         // CONTROL DEL ACTA FORMAL DE CALIDAD / DICTAMEN LEGAL
